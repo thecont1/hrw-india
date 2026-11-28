@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hrw-timeline",
+  "compatibility_date": "2026-11-29",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    {
+      "pattern": "hrw.thecontrarian.in",
+      "custom_domain": true
+    }
+  ]
+}
