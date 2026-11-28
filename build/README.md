@@ -47,6 +47,18 @@ A broken source can never overwrite a working page.
 Output is written through a temporary file and moved into place, so an
 interrupted run cannot leave a truncated page.
 
+## What it writes
+
+| File | What it is |
+|---|---|
+| `hrw_india_timeline.html` | the page, and the single source of truth |
+| `hrw_india_timeline.md` | the same events as a markdown table |
+| `public/index.html` | the copy the Cloudflare Worker serves — regenerated too, so the deployed page can never lag the source |
+
+Because `public/` is gitignored, a fresh checkout has no deploy copy: the
+Workers build command should be `python3 build/build.py` so the copy is
+created before the assets are uploaded.
+
 ## Changing the app
 
 Edit `build/app.js` (the application) or `build/app.html` (the page shell), then

@@ -41,6 +41,7 @@ TEMPLATE = os.path.join(BUILD, "app.html")
 APP_JS = os.path.join(BUILD, "app.js")
 OUT_HTML = os.path.join(ROOT, "hrw_india_timeline.html")
 OUT_MD = os.path.join(ROOT, "hrw_india_timeline.md")
+PUBLIC_HTML = os.path.join(ROOT, "public", "index.html")   # what the Worker serves
 
 EVENT_COLUMNS = ["Date", "Date Precision", "Event Title", "Category",
                   "Key Entities", "Event Summary", "Citation Numbers"]
@@ -355,8 +356,13 @@ def run(check_only=False):
 
     atomic_write(OUT_HTML, html)
     atomic_write(OUT_MD, md)
+    # the Worker serves public/ — keep the deploy copy in step with the page
+    if not os.path.isdir(os.path.dirname(PUBLIC_HTML)):
+        os.makedirs(os.path.dirname(PUBLIC_HTML))
+    atomic_write(PUBLIC_HTML, html)
     print("wrote %s (%d bytes)" % (os.path.relpath(OUT_HTML, ROOT), len(html)))
     print("wrote %s (%d events)" % (os.path.relpath(OUT_MD, ROOT), len(events)))
+    print("wrote %s (the copy the Worker serves)" % os.path.relpath(PUBLIC_HTML, ROOT))
     print("      %d endnotes, %d of them cited by %d events"
           % (len(notes), len(used), sum(1 for e in events if e["Citation Numbers"].strip())))
     return 0
