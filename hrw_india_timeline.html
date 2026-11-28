@@ -118,19 +118,16 @@
   .canvas{position:relative;height:100vh;background:var(--paper)}
 
   /* ---------- swimlanes ---------- */
-  .lane{position:absolute;border-bottom:1px solid var(--rule);background:var(--paper)}
-  .lane:nth-of-type(even){background:var(--paper-2)}
+  /* One light colour for the whole category container; each category is a single
+     seamless bar, separated from the next by a hairline. */
+  .lane{position:absolute;border-bottom:1px solid var(--rule);background:var(--paper-2)}
 
-  .lane.collapsed{background:color-mix(in srgb, var(--lane) 7%, #fff);
-    border-top:2px solid var(--lane);cursor:pointer;display:flex;align-items:center}
-  .lane.collapsed:hover{background:color-mix(in srgb, var(--lane) 13%, #fff)}
-  .collapsed-note{position:absolute;left:0;right:0;padding-left:var(--lane-pad,16px);
-    font-family:var(--label);font-size:var(--t-micro);font-weight:600;letter-spacing:.09em;
-    text-transform:uppercase;color:var(--lane)}
+  .lane.collapsed{border-top:2px solid var(--lane);cursor:pointer}
+  .lane.collapsed:hover{background:#eef3fa}
 
   /* ---------- axis ---------- */
   .axis{position:absolute;left:0;pointer-events:none;overflow:visible;z-index:3}
-  .axis-line{stroke:var(--rule-2);stroke-width:1;shape-rendering:crispEdges}
+  .axis-line{stroke:var(--rule);stroke-width:1;shape-rendering:crispEdges}
   .axis .domain{display:none}
   .axis .month-tick{stroke:var(--rule-2);stroke-width:1;shape-rendering:crispEdges}
   .axis .month-label{font-family:var(--sans);font-weight:500;font-size:var(--t-cap);fill:var(--ink-3);
@@ -149,12 +146,12 @@
   .card:focus-visible{outline:2px solid var(--hrw);outline-offset:2px;z-index:6;
     box-shadow:0 6px 20px rgba(0,113,206,.22)}
   .card .bar{position:absolute;top:0;left:0;right:0;height:3px}
-  .card-meta{display:flex;align-items:center;gap:7px;padding:4px 8px 0;min-height:14px}
+  .card-meta{display:flex;align-items:center;gap:7px;padding:3px 8px 0;min-height:12px}
   .card-date{font-family:var(--mono);font-weight:500;font-size:var(--t-micro);line-height:1;color:var(--ink-3);
     letter-spacing:.01em;font-variant-numeric:tabular-nums}
   .card-cat{font-family:var(--label);font-weight:700;font-size:var(--t-micro);line-height:1;letter-spacing:.11em;
     text-transform:uppercase;margin-left:auto;white-space:nowrap}
-  .card-title{padding:3px 8px 4px;font-family:var(--sans);font-weight:600;font-size:var(--t-small);line-height:1.2;
+  .card-title{padding:2px 8px 3px;font-family:var(--sans);font-weight:600;font-size:var(--t-small);line-height:1.2;
     color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 
 
@@ -910,7 +907,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   var RIGHT_PAD = 40;
   var HEADER_H  = 54;
   var AXIS_BAND = 58;
-  var STACK_USE = 0.90;          // fraction of viewport height used by the card stack
+  var CARD_CHROME = 21;          // fixed vertical chrome of a card, in px (meta row + padding)
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
   function prefersReducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -1139,17 +1136,17 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 
     return html`
       <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
-        <line class="axis-line" x1=${L.pad} y1=${props.lineY} x2=${L.totalWidth} y2=${props.lineY} />
+        <line class="axis-line" x1=${props.left} y1=${props.lineY} x2=${L.totalWidth} y2=${props.lineY} />
         <g ref=${ref}></g>
         <g>
           ${L.years.map(function (yr) {
             return html`<g key=${yr.year}>
-              <line class="year-sep" x1=${yr.boundary} y1=${props.lineY - 22} x2=${yr.boundary} y2=${props.lineY + 18} />
+              <line class="year-sep" x1=${yr.boundary} y1=${props.lineY + 2} x2=${yr.boundary} y2=${props.lineY + 17} />
             </g>`;
           })}
         </g>
-        <text class="axis-dir" x=${L.pad + 4} y=${props.lineY - 8} text-anchor="start">← NEWER</text>
-        <text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY - 8} text-anchor="end">OLDER →</text>
+        <text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← NEWER</text>
+        <text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY + 16} text-anchor="end">OLDER →</text>
       </svg>`;
   }
 
@@ -1364,9 +1361,11 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     var s7 = useState(false); var dropOpen = s7[0], setDropOpen = s7[1];
     var s8 = useState(-1);   var activeIdx = s8[0], setActiveIdx = s8[1];
     var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
+    var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
     var s10 = useState({});  var collapsed = s10[0], setCollapsed = s10[1];
     var dropRef = useRef(null);
     var railRef = useRef(null);
+    var footRef = useRef(null);
 
     function toggleCollapse(k) {
       setCollapsed(function (o) {
@@ -1384,22 +1383,26 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 
     var metrics = useMemo(function () {
       var vh = window.innerHeight || 800;
-      var stack = STACK_USE * vh;
-      var usable = vh - HEADER_H;
-      var stackTop = HEADER_H + Math.max(0, (usable - stack) / 2);
-      var bandsBottom = stackTop + stack - AXIS_BAND;
+      /* The axis rule sits exactly on the top border of the logo + source block in
+         the rail, so the card stack ends there and one hairline runs unbroken
+         across the foot of the app. */
+      var footTop = Math.max(220, vh - (footH || 109));
+      var stackTop = HEADER_H;
+      var bandsBottom = footTop;
       var bandsHeight = Math.max(120, bandsBottom - stackTop);
       var totalSubRows = layout ? layout.totalSubRows : 1;
       var pitch = bandsHeight / totalSubRows;
       var cardH = Math.max(42, Math.min(96, Math.round(pitch - 8)));
-      var lines = Math.max(1, Math.min(5, Math.floor((cardH - 26) / 15.6)));
-      return { vh: vh, stackTop: stackTop, bandsBottom: bandsBottom, bandsHeight: bandsHeight,
-               pitch: pitch, cardH: cardH, lines: lines, totalSubRows: totalSubRows };
-    }, [layout, allEvents]);
+      var lines = Math.max(1, Math.min(5, Math.floor((cardH - CARD_CHROME) / 15.6)));
+      return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
+               bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
+               totalSubRows: totalSubRows };
+    }, [layout, allEvents, footH]);
 
     useEffect(function () {
       var onResize = function () {
         if (railRef.current) setRailW(railRef.current.offsetWidth);
+        if (footRef.current) setFootH(footRef.current.offsetHeight);
         setAllEvents(function (a) { return a.slice(); });
       };
       onResize();
@@ -1551,7 +1554,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         var h = isC ? COLLAPSED_H : Math.max(46, avail * lane.subRows / totalSub);
         var rowPitch = isC ? 0 : h / lane.subRows;
         var cardH = isC ? 0 : Math.max(34, Math.min(96, Math.round(rowPitch - 8)));
-        var lines = Math.max(1, Math.min(5, Math.floor((cardH - 26) / 15.6)));
+        var lines = Math.max(1, Math.min(5, Math.floor((cardH - CARD_CHROME) / 15.6)));
         out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
         y += h;
       });
@@ -1590,7 +1593,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             <span class="rail-count">${lm.lane.cards.length}</span>
           </div>`;
         })}
-        <div class="rail-foot">
+        <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
             Source: Human Rights Watch,
@@ -1609,7 +1612,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
                 onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>
               ${lm.collapsed
-                ? html`<span class="collapsed-note">${lm.lane.cards.length} events hidden</span>`
+                ? null
                 : lm.lane.cards.map(function (ev) {
                     return html`<${Card} key=${ev.id} ev=${ev}
                       x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - lm.cardH) / 2}
@@ -1619,8 +1622,8 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             </div>`;
           })}
           <div class="watermark" aria-hidden="true"><span>Human Rights Watch</span></div>
-          ${layout && html`<${Axis} layout=${layout} bandH=${AXIS_BAND}
-             top=${metrics.bandsBottom} lineY=${26} />`}
+          ${layout && html`<${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW}
+             top=${metrics.bandsBottom} lineY=${0} />`}
           ${!layout && html`<div class="empty">
             <p class="empty-title">No events to show</p>
             <p class="empty-body">The embedded dataset has no events dated ${MIN_DATE} or later.
