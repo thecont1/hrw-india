@@ -1,3 +1,5 @@
 # Build artifact: generated from hrw_india_timeline.html before deploy
 public/
 __pycache__/
+
+.DS_Store
