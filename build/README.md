@@ -27,6 +27,8 @@ none. Every number must exist in `hrw_citations.csv`.
 | `build/app.html` | the page template, with `__FONTS__`, `__CSV__`, `__REACT__`, `__REACTDOM__`, `__HTM__`, `__D3__`, `__APP__` and `__CITATIONS__` slots |
 | `build/app.js` | the application: layout, swimlanes, search, drawer, the Sources & Citations pane |
 | `build/vendor/` | React 18, ReactDOM, htm, D3 v7 and the base64 web fonts — all pinned here so the build needs no network |
+| `build/og.html` | the OpenGraph image source (1200×630): render it in a browser and save as `build/assets/og.png` |
+| `build/assets/` | files served from the site root — `favicon.svg` + PNG fallbacks, `apple-touch-icon.png`, `og.png`; copied into `public/` on every build |
 
 ## What the generator refuses
 

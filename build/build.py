@@ -39,6 +39,7 @@ EVENTS_CSV = os.path.join(ROOT, "hrw_india_timeline.csv")
 CITES_CSV = os.path.join(ROOT, "hrw_citations.csv")
 TEMPLATE = os.path.join(BUILD, "app.html")
 APP_JS = os.path.join(BUILD, "app.js")
+ASSETS = os.path.join(BUILD, "assets")   # favicon, OG image, etc. — served from public/
 OUT_HTML = os.path.join(ROOT, "hrw_india_timeline.html")
 OUT_MD = os.path.join(ROOT, "hrw_india_timeline.md")
 PUBLIC_HTML = os.path.join(ROOT, "public", "index.html")   # what the Worker serves
@@ -360,6 +361,13 @@ def run(check_only=False):
     if not os.path.isdir(os.path.dirname(PUBLIC_HTML)):
         os.makedirs(os.path.dirname(PUBLIC_HTML))
     atomic_write(PUBLIC_HTML, html)
+    # brand assets (favicon, OG image) are committed under build/assets and
+    # served from the site root alongside index.html
+    if os.path.isdir(ASSETS):
+        for name in sorted(os.listdir(ASSETS)):
+            src = os.path.join(ASSETS, name)
+            if os.path.isfile(src):
+                shutil.copyfile(src, os.path.join(os.path.dirname(PUBLIC_HTML), name))
     print("wrote %s (%d bytes)" % (os.path.relpath(OUT_HTML, ROOT), len(html)))
     print("wrote %s (%d events)" % (os.path.relpath(OUT_MD, ROOT), len(events)))
     print("wrote %s (the copy the Worker serves)" % os.path.relpath(PUBLIC_HTML, ROOT))

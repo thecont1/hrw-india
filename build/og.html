@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="vendor/fonts.css" />
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1200px;height:630px;background:#ffffff;overflow:hidden}
+  body{position:relative;font-family:"DM Sans","Helvetica Neue",Arial,sans-serif}
+  .box{position:absolute;left:50%;top:50%;width:200px;height:200px;
+    transform:translate(-50%,-50%);background:#3070C7}
+  .q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .qt{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:54px;
+    line-height:1.2;letter-spacing:-.015em;text-align:center;max-width:1000px;
+    padding:0 100px;text-wrap:balance}
+  .q.dark .qt{color:#0d1b2a}
+  /* white pass, visible only inside the 200px square centred on the canvas */
+  .q.white{color:#ffffff;clip-path:inset(215px 500px)}
+</style>
+</head>
+<body>
+  <div class="box"></div>
+  <div class="q dark"><div class="qt">So What&rsquo;s This Democracy We&rsquo;re Talking About?</div></div>
+  <div class="q white" aria-hidden="true"><div class="qt">So What&rsquo;s This Democracy We&rsquo;re Talking About?</div></div>
+</body>
+</html>
