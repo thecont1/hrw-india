@@ -208,7 +208,8 @@
       /* A year-only event has no month.  It shows the year alone and stands in
          the middle of its own year, never pinned to January. */
       if (e.precision === "Year") { e._abs = e._y * 12 + 6; e._disp = String(e._y); }
-      else e._disp = e.date;
+      else if (e.precision === "Month") e._disp = MONTHS[e._m - 1] + " " + e._y;
+      else e._disp = (+e.date.slice(8, 10)) + " " + MONTHS[e._m - 1] + " " + e._y;
       /* the axis still spans the real months of the record, however the cards sit */
       var realAbs = e._y * 12 + (e._m - 1);
       if (realAbs > latestAbs) latestAbs = realAbs;
@@ -445,7 +446,6 @@
   function Drawer(props) {
     var e = props.ev;
     var cat = e && (CATMAP[e.category] || { color: "#64748B", ink: "#475569", plain: e.category });
-    var precisionWord = e ? ({ Exact: "Exact date", Month: "Month only", Year: "Year only" }[e.precision] || e.precision) : "";
     var ref = useRef(null);
     var restoreTo = useRef(null);
 
@@ -499,7 +499,6 @@
             <span class="d-date">${e._disp || e.date}</span>
             <span class="badge big" style=${{ color: cat.ink, background: cat.color + "14", borderColor: cat.color + "40" }}>${cat.plain}</span>
           </div>
-          <div class="d-precision">${precisionWord}</div>
           <h2 class="d-title" id="drawer-title">${e.title}</h2>
           <div class="d-block">
             <div class="d-label">Key entities</div>
