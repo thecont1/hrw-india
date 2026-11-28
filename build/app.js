@@ -1,0 +1,867 @@
+
+(function () {
+  "use strict";
+  var React = window.React, ReactDOM = window.ReactDOM, htm = window.htm, d3 = window.d3;
+  var html = htm.bind(React.createElement);
+  var useState = React.useState, useMemo = React.useMemo, useRef = React.useRef,
+      useEffect = React.useEffect, useCallback = React.useCallback;
+
+  /* ------------------------------------------------------------------ *
+   * Endnotes, verbatim from the report's endnotes section.
+   * Citation_Number -> footnote text (exactly as printed in the report).
+   * ------------------------------------------------------------------ */
+  var CITATIONS = __CITATIONS__;
+
+  var URL_RE = /https?:\/\/[^\s<>"\u201d]+/g;
+
+  function trimUrl(u) { return u.replace(/[.,;:]+$/, ""); }
+
+  function linkify(text) {
+    var s = (text == null ? "" : String(text));
+    var out = [], last = 0, seq = 0, m;
+    URL_RE.lastIndex = 0;
+    while ((m = URL_RE.exec(s)) !== null) {
+      var raw = m[0], extra = "";
+      var p = raw.indexOf("(accessed");
+      if (p > -1) { extra = raw.slice(p); raw = raw.slice(0, p); }
+      var u = raw.replace(/[.,;:]+$/, "");
+      extra = raw.slice(u.length) + extra;
+      if (m.index > last) out.push(html`<span key=${"t" + (seq++)}>${s.slice(last, m.index)}</span>`);
+      if (u) out.push(html`<a key=${"u" + (seq++)} class="cite-link" href=${u} target="_blank" rel="noopener noreferrer">${u}</a>`);
+      if (extra) out.push(html`<span key=${"t" + (seq++)}>${extra}</span>`);
+      last = m.index + m[0].length;
+      if (m[0].length === 0) URL_RE.lastIndex++;
+    }
+    if (last < s.length) out.push(html`<span key=${"t" + (seq++)}>${s.slice(last)}</span>`);
+    return out;
+  }
+
+  function isIbid(txt) { return /^\s*Ibid\.?\s*$/i.test(String(txt || "")); }
+
+  /* resolve an "Ibid." footnote to the note it points at */
+  function resolveIbid(n) {
+    var chain = [], cur = n, guard = 0;
+    while (guard++ < 8) {
+      var t = CITATIONS[String(cur)];
+      if (t == null) return null;
+      if (!isIbid(t)) return { target: cur, text: t, chain: chain };
+      chain.push(cur);
+      cur = cur - 1;
+      if (cur < 1) return null;
+    }
+    return null;
+  }
+
+  function CitationList(props) {
+    var raw = props.cites || "";
+    var nums = raw.split(";").map(function (s) { return s.trim(); })
+                   .filter(function (s) { return /^[0-9]+$/.test(s); })
+                   .map(Number);
+    if (!nums.length) {
+      return html`<div class="d-block cite-block">
+        <div class="d-label">Sources & citations</div>
+        <div class="d-text cite-none">No specific endnote cited in report</div>
+      </div>`;
+    }
+    return html`<div class="d-block cite-block">
+      <div class="d-label">Sources & citations</div>
+      <div class="cite-note">${nums.length} endnote${nums.length > 1 ? "s" : ""} attached to this event in the report body</div>
+      <ol class="cite-list">
+        ${nums.map(function (n) {
+          var txt = CITATIONS[String(n)];
+          if (txt == null) {
+            return html`<li key=${"c" + n} class="cite-item">
+              <span class="cite-num">[${n}]</span>
+              <span class="cite-text cite-none">Citation text not present in the report endnotes.</span>
+            </li>`;
+          }
+          if (isIbid(txt)) {
+            var r = resolveIbid(n);
+            if (!r) {
+              return html`<li key=${"c" + n} class="cite-item">
+                <span class="cite-num">[${n}]</span>
+                <span class="cite-text"><span class="ibid">Ibid.</span>
+                  <span class="ibid-note">— refers to [${n - 1}], which could not be resolved</span></span>
+              </li>`;
+            }
+            return html`<li key=${"c" + n} class="cite-item">
+              <span class="cite-num">[${n}]</span>
+              <span class="cite-text">
+                <span class="ibid">Ibid.</span>
+                <span class="ibid-note">— refers to [${r.target}]</span>
+                <span class="ibid-resolved">${linkify(r.text)}</span>
+              </span>
+            </li>`;
+          }
+          return html`<li key=${"c" + n} class="cite-item">
+            <span class="cite-num">[${n}]</span>
+            <span class="cite-text">${linkify(txt)}</span>
+          </li>`;
+        })}
+      </ol>
+    </div>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Configuration
+   * ------------------------------------------------------------------ */
+  var MIN_DATE  = "2014-01-01";  // crop: only events from 2014 Jan onwards
+  var MONTH_W   = 340;           // exact, uniform pixel width of every month
+  var CARD_W    = 210;           // card width
+  var GAP_X     = 12;            // horizontal gap between different months
+  var GROUP_GAP = 5;             // tighter gap between cards of the same month
+  var RAIL_W    = 220;           // frozen category rail width (desktop)
+  var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
+  var COLLAPSED_H = 22;          // height of a collapsed category row
+  var RIGHT_PAD = 40;
+  var HEADER_H  = 54;
+  var AXIS_BAND = 58;
+  var CARD_CHROME = 21;          // fixed vertical chrome of a card, in px (meta row + padding)
+  var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function scrollToX(el, left) {
+    el.scrollTo({ left: Math.max(0, left), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }
+
+  /* `color` paints fills (card rules, lane stripes); `ink` is the >=4.5:1 text variant.
+     `plain` is the reader-facing lane name; `gloss` says what that lane holds. */
+  var CATS = [
+    { key: "Parliament & Legislation",     plain: "Laws & Parliament",   short: "Laws",     gloss: "Bills, amendments and votes",
+      color: "#2563EB", ink: "#1D4ED8", tint: "#F0F4FE" },
+    { key: "Investigative Agencies",       plain: "Investigations",      short: "Probes",   gloss: "CBI, ED and NIA investigations",
+      color: "#EA580C", ink: "#C2410C", tint: "#FEF3EE" },
+    { key: "Judiciary",                    plain: "Courts",              short: "Courts",   gloss: "Court rulings and judgments",
+      color: "#0D9488", ink: "#0F766E", tint: "#EEF8F7" },
+    { key: "Election Commission",          plain: "Elections",           short: "Elections",gloss: "How elections are run",
+      color: "#7C3AED", ink: "#6D28D9", tint: "#F6F1FE" },
+    { key: "Human Rights & Civil Society", plain: "Rights Groups",       short: "Rights",   gloss: "Watchdogs, lawyers, activists",
+      color: "#16A34A", ink: "#15803D", tint: "#EFF9F2" },
+    { key: "Media & Speech",               plain: "Media & Speech",      short: "Media",    gloss: "Press, censorship, free speech",
+      color: "#CA8A04", ink: "#A16207", tint: "#FBF7ED" },
+    { key: "Religious Minorities",         plain: "Religious Minorities",short: "Minorities",gloss: "Violence against minorities",
+      color: "#DB2777", ink: "#BE185D", tint: "#FCF0F5" }
+  ];
+  var CATMAP = {};
+  CATS.forEach(function (c) { CATMAP[c.key] = c; });
+  var MONTHS = ["January","February","March","April","May","June","July",
+                "August","September","October","November","December"];
+
+  /* ------------------------------------------------------------------ *
+   * CSV ingestion
+   * ------------------------------------------------------------------ */
+  function parseCSV(text) {
+    text = text.replace(/^\uFEFF/, "");
+    var rows = [], row = [], cur = "", q = false, i, ch;
+    for (i = 0; i < text.length; i++) {
+      ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i+1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(cur); cur = ""; }
+      else if (ch === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; }
+      else if (ch !== "\r") cur += ch;
+    }
+    if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+    return rows.filter(function (r) { return r.length && !(r.length === 1 && r[0].trim() === ""); })
+               .map(function (r) { return r.map(function (c) { return c.trim(); }); });
+  }
+
+  function toEvents(rows) {
+    if (!rows.length) return { events: [], error: "the file has no data rows" };
+    var head = rows[0].map(function (h) { return h.toLowerCase().trim(); });
+    function ix(n) { var k = head.indexOf(n); return k === -1 ? -1 : k; }
+    var iD = ix("date"), iP = ix("date precision"), iT = ix("event title"),
+        iC = ix("category"), iK = ix("key entities"), iS = ix("event summary"),
+        iN = ix("citation numbers");
+    if (iD === -1) return { events: [], error: "it has no Date column" };
+    if (iT === -1) return { events: [], error: "it has no Event Title column" };
+    if (iC === -1) return { events: [], error: "it has no Category column" };
+    var out = [];
+    for (var r = 1; r < rows.length; r++) {
+      var x = rows[r];
+      if (!x[iD]) continue;
+      out.push({ id: "e" + r, date: x[iD], precision: iP > -1 ? x[iP] : "Year",
+                 title: iT > -1 ? x[iT] : "", category: iC > -1 ? x[iC] : "",
+                 entities: iK > -1 ? x[iK] : "", summary: iS > -1 ? x[iS] : "",
+                 cites: iN > -1 ? x[iN] : "" });
+    }
+    if (!out.length) return { events: [], error: "no row has both a Date and an Event Title" };
+    return { events: out, error: null };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Layout
+   * ------------------------------------------------------------------ */
+  function buildLayout(all, padLeft) {
+    var PAD = padLeft || PAD_LEFT;
+    var events = all.filter(function (e) { return e.date >= MIN_DATE; });
+    if (!events.length) return null;
+
+    var latestAbs = -Infinity, earliestAbs = Infinity, i, e;
+    for (i = 0; i < events.length; i++) {
+      e = events[i];
+      e._y = +e.date.slice(0, 4); e._m = +e.date.slice(5, 7);
+      e._abs = e._y * 12 + (e._m - 1);
+      /* A year-only event has no month.  It shows the year alone and stands in
+         the middle of its own year, never pinned to January. */
+      if (e.precision === "Year") { e._abs = e._y * 12 + 6; e._disp = String(e._y); }
+      else e._disp = e.date;
+      /* the axis still spans the real months of the record, however the cards sit */
+      var realAbs = e._y * 12 + (e._m - 1);
+      if (realAbs > latestAbs) latestAbs = realAbs;
+      if (realAbs < earliestAbs) earliestAbs = realAbs;
+    }
+    var totalMonths = latestAbs - earliestAbs + 1;
+    var totalWidth  = PAD + totalMonths * MONTH_W + RIGHT_PAD;
+
+    function monthX(abs) { return PAD + (latestAbs - abs) * MONTH_W; }
+
+    /* month labels: "2014 August" */
+    var monthLabels = new Array(totalMonths);
+    for (i = 0; i < totalMonths; i++) {
+      var a = latestAbs - i;
+      monthLabels[i] = { year: Math.floor(a / 12), name: MONTHS[((a % 12) + 12) % 12] };
+    }
+
+    /* group events by category, then by month */
+    var byCat = {};
+    CATS.forEach(function (c) { byCat[c.key] = []; });
+    events.forEach(function (ev) {
+      if (!byCat[ev.category]) byCat[ev.category] = [];
+      byCat[ev.category].push(ev);
+    });
+
+    /* per-category lane: cluster by month, place side by side inside a month,
+       fall back to a deeper sub-row when the group cannot fit the row */
+    var lanes = CATS.map(function (cat) {
+      var evs = byCat[cat.key] || [];
+      var clusters = {};
+      evs.forEach(function (ev) {
+        var k = ev._abs;
+        if (!clusters[k]) clusters[k] = { abs: k, cellX: monthX(k), items: [] };
+        clusters[k].items.push(ev);
+      });
+      var keys = Object.keys(clusters).map(Number).sort(function (a, b) { return a - b; });
+      var subrows = [[]];
+      keys.forEach(function (k) {
+        var cl = clusters[k];
+        cl.items.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+        var k2 = cl.items.length;
+        var gw = k2 * CARD_W + (k2 - 1) * GROUP_GAP;
+        var cands = [cl.cellX + (MONTH_W - gw) / 2, cl.cellX, cl.cellX + MONTH_W - gw];
+        var placed = false;
+        function tryRow(r) {
+          for (var ci = 0; ci < cands.length; ci++) {
+            var st = Math.max(PAD, cands[ci]);
+            var ok = true;
+            for (var q = 0; q < subrows[r].length; q++) {
+              var p = subrows[r][q];
+              if (st < p[1] + GAP_X && p[0] < st + gw + GAP_X) { ok = false; break; }
+            }
+            if (ok) { subrows[r].push([st, st + gw]); cl.start = st; cl.w = gw; cl.row = r; return true; }
+          }
+          return false;
+        }
+        for (var r = 0; r < subrows.length; r++) { if (tryRow(r)) { placed = true; break; } }
+        if (!placed) { subrows.push([]); tryRow(subrows.length - 1); }
+        /* a month holding several events of this category is one group, not a spread */
+      });
+
+      /* final per-card x */
+      var cards = [];
+      var maxEnd = PAD + totalMonths * MONTH_W;
+      keys.forEach(function (k) {
+        var cl = clusters[k];
+        cl.items.forEach(function (ev, idx) {
+          ev._x = cl.start + idx * (CARD_W + GROUP_GAP);
+          ev._row = cl.row;
+          cards.push(ev);
+        });
+        if (cl.start + cl.w > maxEnd) maxEnd = cl.start + cl.w;
+      });
+      /* the canvas must be wide enough for a group that spills past the final month */
+      totalWidth = Math.max(totalWidth, maxEnd + RIGHT_PAD);
+      return { cat: cat.key, cards: cards, subRows: subrows.length };
+    });
+
+    var totalSubRows = lanes.reduce(function (a, l) { return a + l.subRows; }, 0);
+
+    /* year bands (reverse: a year runs Dec on the left to Jan on the right) */
+    var years = [];
+    var firstYear = Math.floor(earliestAbs / 12), lastYear = Math.floor(latestAbs / 12);
+    for (var yy = firstYear; yy <= lastYear; yy++) {
+      var janAbs = yy * 12;
+      var jOff = latestAbs - janAbs;
+      var left  = Math.max(PAD, PAD + (jOff - 11) * MONTH_W);
+      var right = Math.min(totalWidth, PAD + (jOff + 1) * MONTH_W);
+      if (right - left < 60) continue;
+      years.push({ year: yy, left: left, right: right, mid: (left + right) / 2,
+                   boundary: PAD + (jOff + 1) * MONTH_W });
+    }
+
+    return { events: events, totalMonths: totalMonths, totalWidth: totalWidth, pad: PAD,
+             monthLabels: monthLabels, years: years, lanes: lanes,
+             totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Human Rights Watch mark — drawn from the brand asset:
+   * a blue square with "HUMAN / RIGHTS / WATCH" in letterspaced white.
+   * ------------------------------------------------------------------ */
+  function HrwMark(props) {
+    var size = props.size || 192;
+    return html`
+      <svg class="hrw-mark" width=${size} height=${size} viewBox="0 0 192 192"
+           role="img" aria-label="Human Rights Watch">
+        <rect width="192" height="192" fill="#3070C7"></rect>
+        <g fill="#FFFFFF" font-family="'DM Sans','Helvetica Neue',Arial,sans-serif"
+           font-size="19" font-weight="700" letter-spacing="10">
+          <text x="38" y="62.5">HUMAN</text>
+          <text x="38" y="102.5">RIGHTS</text>
+          <text x="38" y="142.5">WATCH</text>
+        </g>
+      </svg>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Axis (D3)
+   * ------------------------------------------------------------------ */
+  function Axis(props) {
+    var L = props.layout, ref = useRef(null);
+    var scale = useMemo(function () {
+      /* ticks sit at the CENTRE of each month cell so the first label is clear of the rail */
+      return d3.scaleLinear().domain([0, L.totalMonths - 1])
+        .range([L.pad + MONTH_W / 2, L.pad + (L.totalMonths - 0.5) * MONTH_W]);
+    }, [L.totalMonths]);
+
+    useEffect(function () {
+      if (!ref.current) return;
+      var g = d3.select(ref.current);
+      g.call(d3.axisBottom(scale)
+        .tickValues(d3.range(L.totalMonths))
+        .tickFormat(function (i) {
+          var m = L.monthLabels[i];
+          /* January opens a year: name the year alone, and name it large */
+          return m.name === "January" ? String(m.year) : m.year + " " + m.name;
+        })
+        .tickSizeOuter(0).tickSize(4));
+      g.selectAll(".tick text").attr("class", function (i) {
+        return L.monthLabels[i].name === "January" ? "month-label year-label" : "month-label";
+      });
+      g.selectAll(".tick line").attr("class", "month-tick");
+      g.attr("transform", "translate(0," + props.lineY + ")");
+    }, [scale, L.totalMonths, props.lineY]);
+
+    return html`
+      <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
+        <line class="axis-line" x1=${props.left} y1=${props.lineY} x2=${L.totalWidth} y2=${props.lineY} />
+        <g ref=${ref}></g>
+        <g>
+          ${L.years.map(function (yr) {
+            return html`<g key=${yr.year}>
+              <line class="year-sep" x1=${yr.boundary} y1=${props.lineY + 2} x2=${yr.boundary} y2=${props.lineY + 17} />
+            </g>`;
+          })}
+        </g>
+        <text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← NEWER</text>
+        <text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY + 16} text-anchor="end">OLDER →</text>
+      </svg>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Relevance
+   * ------------------------------------------------------------------ */
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+  function scoreEvent(e, q, words) {
+    var cat = CATMAP[e.category] || { plain: "", gloss: "" };
+    var t = (e.title || "").toLowerCase();
+    var k = (e.entities || "").toLowerCase();
+    var s = (e.summary || "").toLowerCase();
+    var c = ((e.category || "") + " " + cat.plain + " " + cat.gloss).toLowerCase();
+    var score = 0;
+
+    if (t.indexOf(q) !== -1) score += 120;
+    if (k.indexOf(q) !== -1) score += 70;
+    if (c.indexOf(q) !== -1) score += 55;
+    if (s.indexOf(q) !== -1) score += 35;
+    if (t.indexOf(q) === 0) score += 45;
+    if (t === q) score += 60;
+
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      var re = new RegExp("\\b" + escapeRe(w));
+      if (re.test(t)) score += 30; else if (t.indexOf(w) !== -1) score += 12;
+      if (re.test(k)) score += 16; else if (k.indexOf(w) !== -1) score += 7;
+      if (re.test(c)) score += 12;
+      if (re.test(s)) score += 8; else if (s.indexOf(w) !== -1) score += 3;
+    }
+    return score;
+  }
+
+  function rankResults(events, query) {
+    var q = query.trim().toLowerCase();
+    if (!q) return [];
+    var words = q.split(/\s+/).filter(Boolean);
+    var scored = [];
+    for (var i = 0; i < events.length; i++) {
+      var sc = scoreEvent(events[i], q, words);
+      if (sc > 0) scored.push({ ev: events[i], score: sc });
+    }
+    scored.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.ev.date < b.ev.date ? 1 : (a.ev.date > b.ev.date ? -1 : 0);   /* newest first */
+    });
+    return scored;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Card
+   * ------------------------------------------------------------------ */
+  function Card(props) {
+    var ev = props.ev, cat = CATMAP[ev.category] || { color: "#64748B", ink: "#475569", short: "Other", plain: "Other", tint: "#F3F5F8" };
+    return html`
+      <button type="button" class="card"
+           aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + ev.title}
+           style=${{ left: props.x + "px", top: props.y + "px", width: CARD_W + "px",
+                     height: props.cardH + "px", borderColor: cat.color + "55",
+                     "--tint": cat.tint, "--edge": cat.color }}
+           onClick=${function () { props.onSelect(ev); }}>
+        <span class="bar" style=${{ background: cat.color }}></span>
+        <span class="card-meta">
+          <span class=${"card-date" + (ev.precision === "Year" ? " year" : "")}>${ev._disp || ev.date}</span>
+          <span class="card-cat" style=${{ color: cat.ink }}>${cat.short}</span>
+        </span>
+        <span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${ev.title}</span>
+      </button>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Drawer
+   * ------------------------------------------------------------------ */
+  function Drawer(props) {
+    var e = props.ev;
+    var cat = e && (CATMAP[e.category] || { color: "#64748B", ink: "#475569", plain: e.category });
+    var precisionWord = e ? ({ Exact: "Exact date", Month: "Month only", Year: "Year only" }[e.precision] || e.precision) : "";
+    var ref = useRef(null);
+    var restoreTo = useRef(null);
+
+    /* move focus into the dialog on open, and back to the card on close */
+    useEffect(function () {
+      var d = ref.current;
+      if (!d) return;
+      if (props.open) {
+        restoreTo.current = document.activeElement;
+        d.focus();
+      } else if (restoreTo.current && document.contains(restoreTo.current)) {
+        restoreTo.current.focus();
+        restoreTo.current = null;
+      }
+    }, [props.open]);
+
+    /* clicking anywhere outside the pane closes it */
+    useEffect(function () {
+      if (!props.open) return;
+      function onOutside(e) {
+        var d = ref.current;
+        if (d && d.contains(e.target)) return;   /* inside the pane: keep it open */
+        props.onClose();
+      }
+      document.addEventListener("click", onOutside, true);
+      return function () { document.removeEventListener("click", onOutside, true); };
+    }, [props.open, props.onClose]);
+
+    /* keep Tab inside the dialog while it is open */
+    function onKeyDown(ev) {
+      if (ev.key === "Escape") { ev.stopPropagation(); props.onClose(); return; }
+      if (ev.key !== "Tab") return;
+      var d = ref.current; if (!d) return;
+      var f = [].slice.call(d.querySelectorAll('button:not([disabled]), a[href], input, select, [tabindex]:not([tabindex="-1"])'));
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+    }
+
+    return html`
+      <aside class="drawer ${props.open ? "open" : ""}"
+             role="dialog" aria-modal="true" aria-labelledby="drawer-title"
+             tabIndex=${-1} ref=${ref} onKeyDown=${onKeyDown}>
+        <div class="drawer-head">
+          <div class="drawer-eyebrow">Event detail</div>
+          <button class="icon-btn" onClick=${props.onClose} aria-label="Close detail panel">✕</button>
+        </div>
+        ${e && html`<div class="drawer-body">
+          <div class="drawer-row">
+            <span class="d-date">${e._disp || e.date}</span>
+            <span class="badge big" style=${{ color: cat.ink, background: cat.color + "14", borderColor: cat.color + "40" }}>${cat.plain}</span>
+          </div>
+          <div class="d-precision">${precisionWord}</div>
+          <h2 class="d-title" id="drawer-title">${e.title}</h2>
+          <div class="d-block">
+            <div class="d-label">Key entities</div>
+            <div class="d-text">${e.entities || "—"}</div>
+          </div>
+          <div class="d-block">
+            <div class="d-label">Event summary</div>
+            <div class="d-text">${e.summary || "—"}</div>
+          </div>
+          <${CitationList} cites=${e.cites} />
+        </div>`}
+        <div class="drawer-foot">
+          <button class="nav-btn" onClick=${function () { props.onStep(-1); }} disabled=${props.pos < 0}>← Previous event</button>
+          <span class="pos">${props.pos >= 0 ? (props.pos + 1) + " / " + props.total : ""}</span>
+          <button class="nav-btn" onClick=${function () { props.onStep(1); }} disabled=${props.pos < 0}>Next event →</button>
+        </div>
+      </aside>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Top bar
+   * ------------------------------------------------------------------ */
+  function TopBar(props) {
+    return html`
+      <header class="topbar">
+        <div class="masthead">
+          <h1 class="masthead-title">India's Authoritarian Playbook</h1>
+          <div class="masthead-sub">${props.total} events · ${props.span}</div>
+        </div>
+        <div class="tools">
+          ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>Expand all rows</button>`}
+          <select class="jump" value=${props.jump} onChange=${props.onJump} title="Jump to a year">
+            <option value="">Jump to year…</option>
+            ${props.years.map(function (y) { return html`<option key=${y} value=${y}>${y}</option>`; })}
+          </select>
+          <div class="search-wrap">
+            <input class="search" type="search" value=${props.query} onChange=${props.onQuery}
+                   onKeyDown=${props.onQueryKey} onFocus=${props.onSearchFocus}
+                   placeholder="Search events, entities, summaries…" aria-label="Search events"
+                   role="combobox" aria-expanded=${props.dropOpen} aria-controls="search-results" />
+            ${props.dropOpen && props.query.trim() && html`
+              <div class="search-drop" id="search-results" role="listbox" ref=${props.dropRef}>
+                ${props.results.length
+                  ? props.results.map(function (r, i) {
+                      var cat = CATMAP[r.ev.category] || { short: "Other", ink: "#475569", tint: "#F1F5F9" };
+                      return html`<button type="button" role="option" aria-selected=${i === props.activeIdx}
+                          key=${r.ev.id} class=${"sr-item" + (i === props.activeIdx ? " active" : "")}
+                          onMouseEnter=${function () { props.onActive(i); }}
+                          onClick=${function () { props.onPick(r.ev); }}>
+                        <span class="sr-top">
+                          <span class="sr-date">${r.ev._disp || r.ev.date}</span>
+                          <span class="sr-cat" style=${{ color: cat.ink, background: cat.tint }}>${cat.short}</span>
+                          <span class="sr-score" title="Relevance">${r.score}</span>
+                        </span>
+                        <span class="sr-title">${r.ev.title}</span>
+                        <span class="sr-ent">${r.ev.entities}</span>
+                      </button>`;
+                    })
+                  : html`<div class="sr-empty">No event matches “${props.query}”.</div>`}
+              </div>`}
+          </div>
+        </div>
+      </header>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * App
+   * ------------------------------------------------------------------ */
+  function App() {
+    var s0 = useState(function () {
+      var raw = document.getElementById("csv-data").textContent;
+      return toEvents(parseCSV(raw)).events;
+    });
+    var allEvents = s0[0], setAllEvents = s0[1];
+
+    var s2 = useState(null); var selected = s2[0], setSelected = s2[1];
+    var s4 = useState("");   var jump = s4[0], setJump = s4[1];
+    var s5 = useState(null); var drag = s5[0], setDrag = s5[1];
+    var s6 = useState("");   var query = s6[0], setQuery = s6[1];
+    var s7 = useState(false); var dropOpen = s7[0], setDropOpen = s7[1];
+    var s8 = useState(-1);   var activeIdx = s8[0], setActiveIdx = s8[1];
+    var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
+    var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
+    var s10 = useState({});  var collapsed = s10[0], setCollapsed = s10[1];
+    var dropRef = useRef(null);
+    var railRef = useRef(null);
+    var footRef = useRef(null);
+
+    function toggleCollapse(k) {
+      setCollapsed(function (o) {
+        var n = {};
+        for (var c in o) if (Object.prototype.hasOwnProperty.call(o, c)) n[c] = o[c];
+        if (n[k]) delete n[k]; else n[k] = true;
+        return n;
+      });
+    }
+    function expandAll() { setCollapsed({}); }
+
+    var scrollRef = useRef(null);
+
+    var layout = useMemo(function () { return buildLayout(allEvents, railW + 14); }, [allEvents, railW]);
+
+    var metrics = useMemo(function () {
+      var vh = window.innerHeight || 800;
+      /* The axis rule sits exactly on the top border of the logo + source block in
+         the rail, so the card stack ends there and one hairline runs unbroken
+         across the foot of the app. */
+      var footTop = Math.max(220, vh - (footH || 109));
+      var stackTop = HEADER_H;
+      var bandsBottom = footTop;
+      var bandsHeight = Math.max(120, bandsBottom - stackTop);
+      var totalSubRows = layout ? layout.totalSubRows : 1;
+      var pitch = bandsHeight / totalSubRows;
+      var cardH = Math.max(42, Math.min(96, Math.round(pitch - 8)));
+      var lines = Math.max(1, Math.min(5, Math.floor((cardH - CARD_CHROME) / 15.6)));
+      return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
+               bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
+               totalSubRows: totalSubRows };
+    }, [layout, allEvents, footH]);
+
+    useEffect(function () {
+      var onResize = function () {
+        if (railRef.current) setRailW(railRef.current.offsetWidth);
+        if (footRef.current) setFootH(footRef.current.offsetHeight);
+        setAllEvents(function (a) { return a.slice(); });
+      };
+      onResize();
+      window.addEventListener("resize", onResize);
+      return function () { window.removeEventListener("resize", onResize); };
+    }, []);
+
+    /* wheel -> horizontal scroll */
+    useEffect(function () {
+      var el = scrollRef.current; if (!el) return;
+      var onWheel = function (e) {
+        if (e.ctrlKey) return;
+        e.preventDefault();
+        var d = e.deltaY;
+        if (e.deltaMode === 1) d *= 18;
+        else if (e.deltaMode === 2) d *= el.clientWidth;
+        el.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : d;
+      };
+      el.addEventListener("wheel", onWheel, { passive: false });
+      return function () { el.removeEventListener("wheel", onWheel); };
+    }, []);
+
+    /* drag to pan */
+    var dragState = useRef(null);
+    var onMouseDown = useCallback(function (e) {
+      if (e.button !== 0 || e.target.closest(".card") || e.target.closest("select")) return;
+      dragState.current = { x: e.clientX, left: scrollRef.current.scrollLeft };
+      setDrag(true);
+    }, []);
+    useEffect(function () {
+      var move = function (e) {
+        if (!dragState.current) return;
+        scrollRef.current.scrollLeft = dragState.current.left - (e.clientX - dragState.current.x);
+      };
+      var up = function () { dragState.current = null; setDrag(false); };
+      window.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", up);
+      return function () {
+        window.removeEventListener("mousemove", move);
+        window.removeEventListener("mouseup", up);
+      };
+    }, []);
+
+    useEffect(function () {
+      var onKey = function (e) {
+        var el = scrollRef.current; if (!el) return;
+        var step = e.shiftKey ? el.clientWidth * 0.8 : 460;
+        if (e.key === "ArrowRight") { e.preventDefault(); el.scrollLeft += step; }
+        if (e.key === "ArrowLeft") { e.preventDefault(); el.scrollLeft -= step; }
+        if (e.key === "Escape") setSelected(null);
+      };
+      window.addEventListener("keydown", onKey);
+      return function () { window.removeEventListener("keydown", onKey); };
+    }, []);
+
+    var onJump = useCallback(function (e) {
+      var y = e.target.value; setJump(y);
+      if (!y || !layout) return;
+      var yr = null;
+      for (var i = 0; i < layout.years.length; i++) if (String(layout.years[i].year) === y) yr = layout.years[i];
+      if (!yr) return;
+      var el = scrollRef.current;
+      scrollToX(el, yr.mid - el.clientWidth / 2);
+    }, [layout]);
+
+    /* ---- search: ranked results, no dimming of the timeline ---- */
+    var results = useMemo(function () {
+      return layout ? rankResults(layout.events, query) : [];
+    }, [query, layout]);
+
+    var onQuery = useCallback(function (e) { setQuery(e.target.value); setActiveIdx(-1); }, []);
+    var onSearchFocus = useCallback(function () { setDropOpen(true); }, []);
+    var onActive = useCallback(function (i) { setActiveIdx(i); }, []);
+
+    /* clicking a result goes to that card on the timeline and opens its detail */
+    var onPick = useCallback(function (ev) {
+      var el = scrollRef.current;
+      if (el) {
+        var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
+        scrollToX(el, ev._x + CARD_W / 2 - room / 2);
+      }
+      setDropOpen(false);
+      setActiveIdx(-1);
+      setSelected(ev);
+    }, []);
+
+    var onQueryKey = useCallback(function (e) {
+      if (e.key === "Escape") { setDropOpen(false); setActiveIdx(-1); return; }
+      if (e.key === "ArrowDown" && results.length) {
+        e.preventDefault(); setActiveIdx((activeIdx + 1) % results.length);
+      } else if (e.key === "ArrowUp" && results.length) {
+        e.preventDefault(); setActiveIdx(activeIdx <= 0 ? results.length - 1 : activeIdx - 1);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        var pick = activeIdx >= 0 ? results[activeIdx] : (results[0] || null);
+        if (pick) onPick(pick.ev);
+      }
+    }, [results, activeIdx, onPick]);
+
+    /* close the results list when the click lands outside it */
+    useEffect(function () {
+      if (!dropOpen) return;
+      function onDoc(e) {
+        var w = dropRef.current;
+        if (w && w.contains(e.target)) return;
+        if (e.target.closest && e.target.closest(".search")) return;
+        setDropOpen(false);
+      }
+      document.addEventListener("click", onDoc, true);
+      return function () { document.removeEventListener("click", onDoc, true); };
+    }, [dropOpen]);
+
+    var visible = useMemo(function () {
+      return layout ? layout.events : [];
+    }, [layout]);
+
+    var onSelect = useCallback(function (e) { setSelected(e); }, []);
+    var onClose = useCallback(function () { setSelected(null); }, []);
+    var onStep = useCallback(function (dir) {
+      setSelected(function (cur) {
+        if (!cur) return cur;
+        var idx = visible.indexOf(cur);
+        var next = visible[idx + dir];
+        if (next && scrollRef.current) {
+          var el = scrollRef.current;
+          scrollToX(el, next._x + CARD_W / 2 - el.clientWidth / 2);
+        }
+        return next || cur;
+      });
+    }, [visible]);
+
+    var yearList = useMemo(function () {
+      if (!layout) return [];
+      return layout.years.map(function (y) { return y.year; }).sort(function (a, b) { return b - a; });
+    }, [layout]);
+
+    var span = layout ? (Math.floor(layout.earliestAbs / 12) + "–" + Math.floor(layout.latestAbs / 12)) : "";
+
+    /* lane vertical positions */
+    var laneMeta = useMemo(function () {
+      if (!layout) return [];
+      var expanded = layout.lanes.filter(function (l) { return !collapsed[l.cat]; });
+      var nCollapsed = layout.lanes.length - expanded.length;
+      var avail = Math.max(120, metrics.bandsHeight - nCollapsed * COLLAPSED_H);
+      var totalSub = expanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
+      var out = [], y = metrics.stackTop;
+      layout.lanes.forEach(function (lane) {
+        var isC = !!collapsed[lane.cat];
+        var h = isC ? COLLAPSED_H : Math.max(46, avail * lane.subRows / totalSub);
+        var rowPitch = isC ? 0 : h / lane.subRows;
+        var cardH = isC ? 0 : Math.max(34, Math.min(96, Math.round(rowPitch - 8)));
+        var lines = Math.max(1, Math.min(5, Math.floor((cardH - CARD_CHROME) / 15.6)));
+        out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
+        y += h;
+      });
+      return out;
+    }, [layout, metrics, collapsed]);
+
+
+    var pos = selected ? visible.indexOf(selected) : -1;
+    var anyCollapsed = Object.keys(collapsed).length > 0;
+
+    return html`
+      ${html`<${TopBar}
+        total=${layout ? layout.events.length : 0} span=${span}
+        years=${yearList} jump=${jump} query=${query}
+        results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
+        activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
+        onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
+        onActive=${onActive} onPick=${onPick}
+        onJump=${onJump} />`}
+
+      <nav class="rail" ref=${railRef}>
+        ${laneMeta.map(function (lm) {
+          var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
+          return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "")}
+              style=${{ top: lm.y + "px", height: lm.h + "px" }}>
+            <span class="rail-stripe" style=${{ background: cat.color }}></span>
+            <button class="rail-toggle" aria-expanded=${!lm.collapsed}
+                title=${(lm.collapsed ? "Expand " : "Collapse ") + cat.plain}
+                onClick=${function () { toggleCollapse(lm.lane.cat); }}>
+              <span class="rail-caret">${lm.collapsed ? "▸" : "▾"}</span>
+              <span class="rail-text">
+                <span class="rail-name">${cat.plain}</span>
+                ${lm.collapsed ? null : html`<span class="rail-gloss">${cat.gloss}</span>`}
+              </span>
+            </button>
+            <span class="rail-count">${lm.lane.cards.length}</span>
+          </div>`;
+        })}
+        <div class="rail-foot" ref=${footRef}>
+          <div class="rail-logo"><${HrwMark} size=${84} /></div>
+          <p class="colophon">
+            Source: Human Rights Watch,
+            <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a>
+            (Nov 2026).
+          </p>
+        </div>
+      </nav>
+
+      <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown}>
+        <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
+          ${laneMeta.map(function (lm) {
+            var lcat = CATMAP[lm.lane.cat] || { color: "#64748B" };
+            return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "")}
+                style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
+                          "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
+                onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>
+              ${lm.collapsed
+                ? null
+                : lm.lane.cards.map(function (ev) {
+                    return html`<${Card} key=${ev.id} ev=${ev}
+                      x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - lm.cardH) / 2}
+                      cardH=${lm.cardH} lines=${lm.lines}
+                      onSelect=${onSelect} />`;
+                  })}
+            </div>`;
+          })}
+          <div class="watermark" aria-hidden="true"><span>Human Rights Watch</span></div>
+          ${layout && html`<${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW}
+             top=${metrics.bandsBottom} lineY=${0} />`}
+          ${!layout && html`<div class="empty">
+            <p class="empty-title">No events to show</p>
+            <p class="empty-body">The embedded dataset has no events dated ${MIN_DATE} or later.
+              Check <code>hrw_india_timeline.csv</code> in the project folder.</p>
+          </div>`}
+          ${layout && visible.length === 0 && html`<div class="empty">
+            <p class="empty-title">Nothing to show</p>
+            <p class="empty-body">No events dated ${MIN_DATE} or later were found in the embedded dataset.</p>
+          </div>`}
+        </div>
+      </div>
+
+      <${Drawer} ev=${selected} open=${!!selected} pos=${pos} total=${visible.length}
+        onClose=${onClose} onStep=${onStep} />
+
+    `;
+  }
+
+  ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);
+})();

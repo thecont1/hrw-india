@@ -1,0 +1,405 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Regenerate the single-file timeline from the CSV sources.
+
+    python3 build/build.py            build hrw_india_timeline.html and the markdown table
+    python3 build/build.py --check    validate the sources and the last build, write nothing
+    python3 build/build.py --watch    rebuild whenever either source CSV changes
+
+Sources
+    hrw_india_timeline.csv   the events: Date, Date Precision, Event Title, Category,
+                             Key Entities, Event Summary, Citation Numbers
+    hrw_citations.csv        the endnotes: Citation_Number, Citation_Text (verbatim)
+
+Output
+    hrw_india_timeline.html  one self-contained file: React + D3 + htm + fonts + data
+    hrw_india_timeline.md    the same events as a markdown table
+
+Every problem is reported, not just the first one, and nothing is written unless
+the build is clean: a broken source can never overwrite a working page.
+"""
+import argparse
+import csv
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from html.parser import HTMLParser
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = os.path.join(ROOT, "build")
+VENDOR = os.path.join(BUILD, "vendor")
+
+EVENTS_CSV = os.path.join(ROOT, "hrw_india_timeline.csv")
+CITES_CSV = os.path.join(ROOT, "hrw_citations.csv")
+TEMPLATE = os.path.join(BUILD, "app.html")
+APP_JS = os.path.join(BUILD, "app.js")
+OUT_HTML = os.path.join(ROOT, "hrw_india_timeline.html")
+OUT_MD = os.path.join(ROOT, "hrw_india_timeline.md")
+
+EVENT_COLUMNS = ["Date", "Date Precision", "Event Title", "Category",
+                  "Key Entities", "Event Summary", "Citation Numbers"]
+CITE_COLUMNS = ["Citation_Number", "Citation_Text"]
+PRECISIONS = ("Year", "Month", "Exact")
+DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+
+SLOTS = {
+    "__FONTS__": ("fonts.css",),
+    "__REACT__": ("react.js",),
+    "__REACTDOM__": ("react-dom.js",),
+    "__HTM__": ("htm.js",),
+    "__D3__": ("d3.js",),
+}
+
+
+# --------------------------------------------------------------------------- io
+def read(path):
+    with io.open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def atomic_write(path, text):
+    """Write via a temporary file so a failed build cannot leave a broken file."""
+    d = os.path.dirname(path) or "."
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=".build-", suffix=".tmp")
+    try:
+        with io.open(fd, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+# ------------------------------------------------------------------- validation
+class Problems(object):
+    """Collects every problem so one run reports all of them."""
+
+    def __init__(self):
+        self.items = []
+
+    def add(self, where, msg):
+        self.items.append("%s: %s" % (where, msg))
+
+    def __len__(self):
+        return len(self.items)
+
+    def report(self):
+        for i in self.items:
+            print("  ERROR  %s" % i)
+        return self.items
+
+
+def parse_events(problems):
+    """Read and validate the events CSV. Returns (rows, raw_text)."""
+    if not os.path.exists(EVENTS_CSV):
+        problems.add("events", "missing file %s" % EVENTS_CSV)
+        return [], ""
+    raw = read(EVENTS_CSV)
+    if "</scr" in raw.lower():
+        problems.add("events", "the CSV contains '</scr' and would break the HTML")
+    rows = list(csv.reader(io.StringIO(raw)))
+    if not rows:
+        problems.add("events", "the file is empty")
+        return [], raw
+    head = [h.strip() for h in rows[0]]
+    if head != EVENT_COLUMNS:
+        problems.add("events", "header is %s, expected %s" % (head, EVENT_COLUMNS))
+        return [], raw
+    out = []
+    for n, r in enumerate(rows[1:], start=2):
+        where = "events row %d" % n
+        if len(r) != len(EVENT_COLUMNS):
+            problems.add(where, "has %d fields, expected %d" % (len(r), len(EVENT_COLUMNS)))
+            continue
+        rec = dict(zip(EVENT_COLUMNS, r))
+        m = DATE_RE.match(rec["Date"].strip())
+        if not m:
+            problems.add(where, "date %r is not YYYY-MM-DD" % rec["Date"])
+        else:
+            y, mo, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            if not 1 <= mo <= 12:
+                problems.add(where, "date %r has month %d" % (rec["Date"], mo))
+            if not 1 <= day <= 31:
+                problems.add(where, "date %r has day %d" % (rec["Date"], day))
+            prec = rec["Date Precision"].strip()
+            if prec in ("Year", "Month") and day != 1:
+                problems.add(where, "date %r is %s-precision, so the day must be 01"
+                             % (rec["Date"], prec))
+        if rec["Date Precision"].strip() not in PRECISIONS:
+            problems.add(where, "date precision %r is not one of %s"
+                         % (rec["Date Precision"], ", ".join(PRECISIONS)))
+        for col in ("Event Title", "Category", "Event Summary"):
+            if not rec[col].strip():
+                problems.add(where, "%s is empty" % col)
+        out.append(rec)
+    return out, raw
+
+
+def parse_citations(problems):
+    """Read and validate the citations CSV. Returns ({number: text}, raw_text)."""
+    if not os.path.exists(CITES_CSV):
+        problems.add("citations", "missing file %s" % CITES_CSV)
+        return {}, ""
+    raw = read(CITES_CSV)
+    if "</scr" in raw.lower():
+        problems.add("citations", "the CSV contains '</scr' and would break the HTML")
+    rows = list(csv.reader(io.StringIO(raw)))
+    if not rows:
+        problems.add("citations", "the file is empty")
+        return {}, raw
+    head = [h.strip() for h in rows[0]]
+    if head != CITE_COLUMNS:
+        problems.add("citations", "header is %s, expected %s" % (head, CITE_COLUMNS))
+        return {}, raw
+    notes, seen = {}, set()
+    for n, r in enumerate(rows[1:], start=2):
+        where = "citations row %d" % n
+        if len(r) != 2:
+            problems.add(where, "has %d fields, expected 2" % len(r))
+            continue
+        num, text = r[0].strip(), r[1]
+        if not num.isdigit() or int(num) < 1:
+            problems.add(where, "citation number %r is not a positive integer" % num)
+            continue
+        num = int(num)
+        if num in seen:
+            problems.add(where, "citation %d appears more than once" % num)
+            continue
+        seen.add(num)
+        if not text.strip():
+            problems.add(where, "citation %d has no text" % num)
+            continue
+        notes[num] = text
+    if notes:
+        lo, hi = min(notes), max(notes)
+        missing = [n for n in range(lo, hi + 1) if n not in notes]
+        if missing:
+            problems.add("citations", "numbers %s are absent between %d and %d"
+                         % (", ".join(str(m) for m in missing[:8]), lo, hi))
+    return notes, raw
+
+
+def check_references(events, notes, problems):
+    """Every citation a card names must exist in the endnotes."""
+    used = set()
+    for n, rec in enumerate(events, start=2):
+        raw = rec.get("Citation Numbers", "").strip()
+        if not raw:
+            continue
+        for part in raw.split(";"):
+            part = part.strip()
+            if not part:
+                continue
+            if not part.isdigit():
+                problems.add("events row %d" % n, "citation %r is not a number" % part)
+                continue
+            c = int(part)
+            used.add(c)
+            if c not in notes:
+                problems.add("events row %d" % n,
+                             "cites [%d], which is not in the endnotes" % c)
+    return used
+
+
+# ------------------------------------------------------------------------ build
+def build_html(events_raw, notes, problems):
+    """Assemble the single-file page from the template, the vendored assets and the data."""
+    if not os.path.exists(TEMPLATE):
+        problems.add("build", "missing template %s" % TEMPLATE)
+        return None
+    template = read(TEMPLATE)
+
+    assets = {}
+    for slot, (filename,) in SLOTS.items():
+        path = os.path.join(VENDOR, filename)
+        if not os.path.exists(path):
+            problems.add("build", "missing vendored asset %s" % path)
+            continue
+        body = read(path)
+        if "</scr" in body.lower():
+            problems.add("build", "%s contains '</scr'" % filename)
+            continue
+        assets[slot] = body
+    if not os.path.exists(APP_JS):
+        problems.add("build", "missing app source %s" % APP_JS)
+        return None
+    app = read(APP_JS)
+    if "</scr" in app.lower():
+        problems.add("build", "app.js contains '</scr'")
+
+    cites_json = json.dumps({str(k): notes[k] for k in sorted(notes)},
+                            ensure_ascii=False, sort_keys=True)
+    if "</scr" in cites_json.lower():
+        problems.add("build", "the citations contain '</scr'")
+
+    out = template
+    for slot, body in assets.items():
+        out = out.replace(slot, body, 1)
+    out = out.replace("__APP__", app, 1)
+    out = out.replace("__CITATIONS__", cites_json, 1)
+    out = out.replace("__CSV__", events_raw, 1)
+    return out
+
+
+def build_markdown(events, problems):
+    """The events as a markdown table, for spreadsheets and plotting."""
+    def esc(s):
+        return s.replace("|", "\\|")
+    lines = ["| " + " | ".join(EVENT_COLUMNS) + " |",
+             "|" + "|".join(["---"] * len(EVENT_COLUMNS)) + "|"]
+    for rec in events:
+        lines.append("| " + " | ".join(esc(rec[c]) for c in EVENT_COLUMNS) + " |")
+    return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------- checking
+class PageParser(HTMLParser):
+    """Counts the real elements of the page.
+
+    A textual scan is not good enough: the React DOM bundle contains the string
+    "<script>" inside a JavaScript string literal.  A parser resolves the page
+    the way a browser does.
+    """
+
+    def __init__(self):
+        HTMLParser.__init__(self, convert_charrefs=False)
+        self.scripts = 0
+        self.script_ends = 0
+        self.app = ""
+        self.in_script = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script":
+            self.scripts += 1
+            self.in_script = True
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.script_ends += 1
+            self.in_script = False
+
+    def handle_data(self, data):
+        if self.in_script:
+            self.app += data
+
+
+def check_output(html, problems):
+    """The built page must be complete and syntactically valid."""
+    if html is None:
+        return
+    for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CSV__"]:
+        if slot in html:
+            problems.add("output", "placeholder %s was not filled in" % slot)
+    if not html.lstrip().startswith("<!DOCTYPE html>"):
+        problems.add("output", "the page does not start with a doctype")
+    p = PageParser()
+    try:
+        p.feed(html)
+    except Exception as exc:
+        problems.add("output", "the page does not parse: %s" % exc)
+        return
+    if p.scripts != 6:
+        problems.add("output", "the page has %d script elements, expected 6" % p.scripts)
+    if p.script_ends != 6:
+        problems.add("output", "the page closes %d script elements, expected 6" % p.script_ends)
+    node = shutil.which("node")
+    if node:
+        fd, tmp = tempfile.mkstemp(suffix=".js")
+        try:
+            with io.open(fd, "w", encoding="utf-8") as f:
+                f.write(p.app)
+            r = subprocess.run([node, "--check", tmp], capture_output=True, text=True)
+            if r.returncode != 0:
+                problems.add("output", "the app script is not valid JavaScript:\n%s"
+                             % r.stderr.strip()[:800])
+        finally:
+            os.unlink(tmp)
+    else:
+        print("  note   node is not installed, skipped the JavaScript syntax check")
+
+
+# ------------------------------------------------------------------------- main
+def run(check_only=False):
+    problems = Problems()
+    events, events_raw = parse_events(problems)
+    notes, _ = parse_citations(problems)
+    used = check_references(events, notes, problems)
+
+    html = None
+    if not len(problems):
+        html = build_html(events_raw, notes, problems)
+        check_output(html, problems)
+
+    if len(problems):
+        print("BUILD FAILED — %d problem(s):" % len(problems))
+        problems.report()
+        return 1
+
+    if check_only:
+        print("sources are clean: %d events, %d endnotes, %d of them cited"
+              % (len(events), len(notes), len(used)))
+        return 0
+
+    md = build_markdown(events, problems)
+    if len(problems):
+        print("BUILD FAILED — %d problem(s):" % len(problems))
+        problems.report()
+        return 1
+
+    atomic_write(OUT_HTML, html)
+    atomic_write(OUT_MD, md)
+    print("wrote %s (%d bytes)" % (os.path.relpath(OUT_HTML, ROOT), len(html)))
+    print("wrote %s (%d events)" % (os.path.relpath(OUT_MD, ROOT), len(events)))
+    print("      %d endnotes, %d of them cited by %d events"
+          % (len(notes), len(used), sum(1 for e in events if e["Citation Numbers"].strip())))
+    return 0
+
+
+def watch():
+    """Rebuild whenever either source CSV changes."""
+    print("watching %s and %s — Ctrl-C to stop"
+          % (os.path.basename(EVENTS_CSV), os.path.basename(CITES_CSV)))
+    stamp = {}
+    for p in (EVENTS_CSV, CITES_CSV):
+        try:
+            stamp[p] = os.path.getmtime(p)
+        except OSError:
+            stamp[p] = None
+    while True:
+        time.sleep(0.5)
+        changed = []
+        for p in (EVENTS_CSV, CITES_CSV):
+            try:
+                m = os.path.getmtime(p)
+            except OSError:
+                m = None
+            if m != stamp[p]:
+                stamp[p] = m
+                changed.append(os.path.basename(p))
+        if changed:
+            print("\n%s changed — rebuilding" % ", ".join(changed))
+            run()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--check", action="store_true",
+                    help="validate the sources without writing anything")
+    ap.add_argument("--watch", action="store_true",
+                    help="rebuild whenever a source CSV changes")
+    args = ap.parse_args()
+    if args.watch:
+        watch()
+        return 0
+    return run(check_only=args.check)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
