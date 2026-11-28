@@ -132,6 +132,8 @@
   .axis .month-tick{stroke:var(--rule-2);stroke-width:1;shape-rendering:crispEdges}
   .axis .month-label{font-family:var(--sans);font-weight:500;font-size:var(--t-cap);fill:var(--ink-3);
     text-anchor:middle;letter-spacing:.005em}
+  .axis .year-label{font-family:var(--serif);font-weight:600;font-size:var(--t-lead);fill:var(--ink);
+    text-anchor:middle;letter-spacing:-.02em}
   .axis .year-sep{stroke:var(--rule-2);stroke-width:1;stroke-dasharray:3 6}
   .axis .axis-dir{font-family:var(--label);font-weight:700;font-size:var(--t-micro);fill:var(--ink-3);letter-spacing:.16em}
 
@@ -149,6 +151,8 @@
   .card-meta{display:flex;align-items:center;gap:7px;padding:3px 8px 0;min-height:12px}
   .card-date{font-family:var(--mono);font-weight:500;font-size:var(--t-micro);line-height:1;color:var(--ink-3);
     letter-spacing:.01em;font-variant-numeric:tabular-nums}
+  .card-date.year{font-family:var(--serif);font-weight:600;font-size:var(--t-cap);color:var(--ink-2);
+    letter-spacing:.01em}
   .card-cat{font-family:var(--label);font-weight:700;font-size:var(--t-micro);line-height:1;letter-spacing:.11em;
     text-transform:uppercase;margin-left:auto;white-space:nowrap}
   .card-title{padding:2px 8px 3px;font-family:var(--sans);font-weight:600;font-size:var(--t-small);line-height:1.2;
@@ -996,8 +1000,14 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       e = events[i];
       e._y = +e.date.slice(0, 4); e._m = +e.date.slice(5, 7);
       e._abs = e._y * 12 + (e._m - 1);
-      if (e._abs > latestAbs) latestAbs = e._abs;
-      if (e._abs < earliestAbs) earliestAbs = e._abs;
+      /* A year-only event has no month.  It shows the year alone and stands in
+         the middle of its own year, never pinned to January. */
+      if (e.precision === "Year") { e._abs = e._y * 12 + 6; e._disp = String(e._y); }
+      else e._disp = e.date;
+      /* the axis still spans the real months of the record, however the cards sit */
+      var realAbs = e._y * 12 + (e._m - 1);
+      if (realAbs > latestAbs) latestAbs = realAbs;
+      if (realAbs < earliestAbs) earliestAbs = realAbs;
     }
     var totalMonths = latestAbs - earliestAbs + 1;
     var totalWidth  = PAD + totalMonths * MONTH_W + RIGHT_PAD;
@@ -1127,9 +1137,15 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       var g = d3.select(ref.current);
       g.call(d3.axisBottom(scale)
         .tickValues(d3.range(L.totalMonths))
-        .tickFormat(function (i) { return L.monthLabels[i].year + " " + L.monthLabels[i].name; })
+        .tickFormat(function (i) {
+          var m = L.monthLabels[i];
+          /* January opens a year: name the year alone, and name it large */
+          return m.name === "January" ? String(m.year) : m.year + " " + m.name;
+        })
         .tickSizeOuter(0).tickSize(4));
-      g.selectAll(".tick text").attr("class", "month-label");
+      g.selectAll(".tick text").attr("class", function (i) {
+        return L.monthLabels[i].name === "January" ? "month-label year-label" : "month-label";
+      });
       g.selectAll(".tick line").attr("class", "month-tick");
       g.attr("transform", "translate(0," + props.lineY + ")");
     }, [scale, L.totalMonths, props.lineY]);
@@ -1204,14 +1220,14 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     var ev = props.ev, cat = CATMAP[ev.category] || { color: "#64748B", ink: "#475569", short: "Other", plain: "Other", tint: "#F3F5F8" };
     return html`
       <button type="button" class="card"
-           aria-label=${ev.date + ". " + cat.plain + ". " + ev.title}
+           aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + ev.title}
            style=${{ left: props.x + "px", top: props.y + "px", width: CARD_W + "px",
                      height: props.cardH + "px", borderColor: cat.color + "55",
                      "--tint": cat.tint, "--edge": cat.color }}
            onClick=${function () { props.onSelect(ev); }}>
         <span class="bar" style=${{ background: cat.color }}></span>
         <span class="card-meta">
-          <span class="card-date">${ev.date}</span>
+          <span class=${"card-date" + (ev.precision === "Year" ? " year" : "")}>${ev._disp || ev.date}</span>
           <span class="card-cat" style=${{ color: cat.ink }}>${cat.short}</span>
         </span>
         <span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${ev.title}</span>
@@ -1275,7 +1291,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         </div>
         ${e && html`<div class="drawer-body">
           <div class="drawer-row">
-            <span class="d-date">${e.date}</span>
+            <span class="d-date">${e._disp || e.date}</span>
             <span class="badge big" style=${{ color: cat.ink, background: cat.color + "14", borderColor: cat.color + "40" }}>${cat.plain}</span>
           </div>
           <div class="d-precision">${precisionWord}</div>
@@ -1329,7 +1345,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
                           onMouseEnter=${function () { props.onActive(i); }}
                           onClick=${function () { props.onPick(r.ev); }}>
                         <span class="sr-top">
-                          <span class="sr-date">${r.ev.date}</span>
+                          <span class="sr-date">${r.ev._disp || r.ev.date}</span>
                           <span class="sr-cat" style=${{ color: cat.ink, background: cat.tint }}>${cat.short}</span>
                           <span class="sr-score" title="Relevance">${r.score}</span>
                         </span>
