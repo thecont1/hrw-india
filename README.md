@@ -20,3 +20,4 @@ Manual:
 mkdir -p public && cp hrw_india_timeline.html public/index.html
 wrangler deploy
 ```
+
