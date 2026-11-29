@@ -898,9 +898,9 @@
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
-            Source: Human Rights Watch,
-            <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a>
-            (Nov 2026).
+            <strong>Source</strong><br />
+            Human Rights Watch,
+            <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a> (Nov 2026).
           </p>
         </div>
       </nav>
