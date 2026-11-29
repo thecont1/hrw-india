@@ -154,7 +154,7 @@ try {
   .icon-btn:focus-visible,.nav-btn:focus-visible,.reset-btn:focus-visible{outline-offset:2px}
 
   /* ---------- masthead ---------- */
-  .topbar{position:fixed;top:0;left:0;right:0;height:var(--header-h);z-index:40;display:flex;align-items:center;
+  .topbar{position:fixed;top:0;left:0;right:0;height:62px;z-index:40;display:flex;align-items:center;
     gap:var(--s-4);padding:0 var(--s-4);background:var(--glass);backdrop-filter:blur(14px);
     -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
   .masthead{min-width:0;flex:1 1 auto;display:flex;align-items:center}
@@ -180,6 +180,7 @@ try {
   .dd-face:disabled{opacity:.55;cursor:default}
   .dd-face:focus-visible{outline:2px solid var(--hrw);outline-offset:2px}
   .dd-face .ph{color:var(--ink-3);font-weight:500}
+  .dd-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dd-caret{font-size:.62em;color:var(--ink-3);line-height:1}
   .dd-pop{position:absolute;top:calc(100% + 6px);inset-inline-start:0;min-width:100%;
     width:max-content;max-width:min(320px,80vw);max-height:min(430px,62vh);overflow-y:auto;
@@ -404,7 +405,7 @@ try {
   /* ---------- drawer ---------- */
   .drawer{position:fixed;top:0;right:0;height:100vh;width:min(520px,95vw);z-index:100;display:flex;
     flex-direction:column;background:var(--surface);border-left:1px solid var(--rule);
-    box-shadow:-24px 0 60px var(--sh-md);transform:translateX(102%);
+    box-shadow:-18px 0 42px var(--sh-md);transform:translateX(102%);
     transition:transform .24s cubic-bezier(.4,0,.2,1)}
   .drawer.open{transform:translateX(0)}
   .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:var(--s-3) var(--s-4);
@@ -463,16 +464,59 @@ try {
   .empty-body{font-family:var(--sans);font-size:var(--t-body);line-height:1.65;margin:0;max-width:52ch;color:var(--ink-2)}
   .empty-body code{font-family:var(--mono);font-size:var(--t-small);background:var(--paper-2);padding:1px 4px;border-radius:3px}
 
-  @media (max-width:900px){
+  /* ---------- tablet band (641–1024px): narrower rail, calmer header ---------- */
+  @media (max-width:1024px){
+    :root{--rail-w:170px}
     .masthead-title{font-size:var(--t-lead)}
     .rail-gloss{display:none}
     .rail-foot{flex-direction:column;gap:var(--s-2);padding:var(--s-2) var(--s-3)}
     .colophon{display:none}
+    .search{width:180px;max-width:22vw}
   }
-  @media (max-width:560px){
+
+  /* ---------- phone band (<=640px) ----------
+     the header wraps to two measured rows (title, then controls); the rail
+     narrows to the 30%-of-viewport ceiling with truncating names; every
+     control reaches the 44px touch target. The topbar's height is content
+     height here, measured in js and shared back through --header-h. */
+  /* small tablets join phones in the two-row header: below ~900px the single
+     row cannot hold the masthead and all four controls */
+  @media (max-width:900px){
+    .topbar{height:auto;min-height:0;flex-wrap:wrap;gap:5px 8px;padding:7px var(--s-3) 8px;
+      align-content:flex-start}
+    .masthead{flex:1 1 100%}
+    .tools{flex:1 1 100%;gap:6px;min-width:0;flex-wrap:wrap}
+    .tools .reset-btn,.tools .dd{flex:0 0 auto}
+  }
+
+  @media (max-width:640px){
+    :root{--header-h:106px; --rail-w:118px}
+    .masthead-title{font-size:1.22rem;line-height:1.2}
+    .reset-btn,.dd-face{display:inline-flex;align-items:center;min-height:44px;padding-top:6px;padding-bottom:6px}
+    .search{min-height:44px;padding-top:8px;padding-bottom:8px}
+    .theme-btn{width:auto;max-width:33vw;padding-left:10px;padding-right:10px;
+      overflow:hidden;text-overflow:ellipsis}
+    .dd-face{min-width:0}
+    .dd-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .year-dd .dd-face{max-width:23vw}
+    .lang-dd{flex:0 0 auto}
+    .search-wrap{flex:1 1 70px;min-width:0;display:flex}
+    .search{width:100%;max-width:none}
+    .search-drop{width:min(400px,calc(100vw - 24px))}
+    .dd-pop{max-width:calc(100vw - 16px)}
+    .year-dd .dd-pop{inset-inline-start:auto;inset-inline-end:0}
+    .rail-gloss{display:none}
+    .rail-foot{padding:var(--s-2);gap:var(--s-2)}
+    .rail-logo svg{width:52px;height:52px}
+    .colophon{display:none}
+    .rail-row{padding-right:6px;gap:2px}
+    .rail-stripe{width:3px;flex-basis:3px}
+    .rail-toggle{gap:4px}
     .rail-name{font-size:var(--t-micro)}
-    .search{width:150px}
+    .icon-btn{width:44px;height:44px}
+    .dd-item{min-height:44px;align-items:center;padding-top:6px;padding-bottom:6px}
     .empty{padding:var(--s-4)}
+    .copyright{right:8px;bottom:6px;font-size:11px;line-height:1.35;opacity:.85}
   }
   /* touch targets grow to the 44px minimum on coarse pointers */
   @media (pointer:coarse){
@@ -495,7 +539,7 @@ try {
   [dir="rtl"] .rail::before{border-right:none;border-left:1px solid var(--rule)}
   [dir="rtl"] .copyright{right:auto;left:var(--s-4);text-align:left}
   [dir="rtl"] .drawer{right:auto;left:0;border-left:none;border-right:1px solid var(--rule);
-    box-shadow:24px 0 60px var(--sh-md);transform:translateX(-102%)}
+    box-shadow:18px 0 42px var(--sh-md);transform:translateX(-102%)}
   [dir="rtl"] .drawer.open{transform:translateX(0)}
   [dir="rtl"] .rail-count{margin-left:0;margin-inline-start:auto}
   [dir="rtl"] .card-cat{order:-1;margin-left:auto}
@@ -1760,7 +1804,11 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
              tabIndex=${-1} ref=${ref} onKeyDown=${onKeyDown}>
         <div class="drawer-head">
           <div class="drawer-eyebrow">${T["drawer-eyebrow"]}</div>
-          <button class="icon-btn" onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>✕</button>
+          <button class="icon-btn" onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M2 2 L10 10 M10 2 L2 10" /></svg>
+          </button>
         </div>
         ${e && html`<div class="drawer-body">
           <div class="drawer-row">
@@ -1982,6 +2030,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     var s8 = useState(-1);   var activeIdx = s8[0], setActiveIdx = s8[1];
     var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
+    var s13 = useState(HEADER_H); var headH = s13[0], setHeadH = s13[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
     var s13 = useState("chrono");  var citeSort = s13[0], setCiteSort = s13[1];
     var s15 = useState(function () {
@@ -2053,7 +2102,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
          the rail, so the card stack ends there and one hairline runs unbroken
          across the foot of the app. */
       var footTop = Math.max(220, vh - (footH || 109));
-      var stackTop = HEADER_H;
+      var stackTop = headH || HEADER_H;
       var bandsBottom = footTop;
       var bandsHeight = Math.max(120, bandsBottom - stackTop);
       var totalSubRows = layout ? layout.totalSubRows : 1;
@@ -2063,12 +2112,20 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
                totalSubRows: totalSubRows };
-    }, [layout, allEvents, footH]);
+    }, [layout, allEvents, footH, headH]);
 
     useEffect(function () {
       var onResize = function () {
         if (railRef.current) setRailW(railRef.current.offsetWidth);
         if (footRef.current) setFootH(footRef.current.offsetHeight);
+        /* the header wraps to two rows on narrow screens — measure the truth
+           and share it with the css that positions everything below it */
+        var tb = document.querySelector(".topbar");
+        if (tb) {
+          var hh = tb.offsetHeight;
+          setHeadH(hh);
+          document.documentElement.style.setProperty("--header-h", hh + "px");
+        }
         citeMapRef.current = null;   /* columns reflow with the window */
         setAllEvents(function (a) { return a.slice(); });
       };

@@ -680,7 +680,11 @@
              tabIndex=${-1} ref=${ref} onKeyDown=${onKeyDown}>
         <div class="drawer-head">
           <div class="drawer-eyebrow">${T["drawer-eyebrow"]}</div>
-          <button class="icon-btn" onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>✕</button>
+          <button class="icon-btn" onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M2 2 L10 10 M10 2 L2 10" /></svg>
+          </button>
         </div>
         ${e && html`<div class="drawer-body">
           <div class="drawer-row">
@@ -902,6 +906,7 @@
     var s8 = useState(-1);   var activeIdx = s8[0], setActiveIdx = s8[1];
     var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
+    var s13 = useState(HEADER_H); var headH = s13[0], setHeadH = s13[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
     var s13 = useState("chrono");  var citeSort = s13[0], setCiteSort = s13[1];
     var s15 = useState(function () {
@@ -973,7 +978,7 @@
          the rail, so the card stack ends there and one hairline runs unbroken
          across the foot of the app. */
       var footTop = Math.max(220, vh - (footH || 109));
-      var stackTop = HEADER_H;
+      var stackTop = headH || HEADER_H;
       var bandsBottom = footTop;
       var bandsHeight = Math.max(120, bandsBottom - stackTop);
       var totalSubRows = layout ? layout.totalSubRows : 1;
@@ -983,12 +988,20 @@
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
                totalSubRows: totalSubRows };
-    }, [layout, allEvents, footH]);
+    }, [layout, allEvents, footH, headH]);
 
     useEffect(function () {
       var onResize = function () {
         if (railRef.current) setRailW(railRef.current.offsetWidth);
         if (footRef.current) setFootH(footRef.current.offsetHeight);
+        /* the header wraps to two rows on narrow screens — measure the truth
+           and share it with the css that positions everything below it */
+        var tb = document.querySelector(".topbar");
+        if (tb) {
+          var hh = tb.offsetHeight;
+          setHeadH(hh);
+          document.documentElement.style.setProperty("--header-h", hh + "px");
+        }
         citeMapRef.current = null;   /* columns reflow with the window */
         setAllEvents(function (a) { return a.slice(); });
       };
