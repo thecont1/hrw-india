@@ -582,8 +582,8 @@
     return html`
       <header class="topbar">
         <div class="masthead">
-          <h1 class="masthead-title">India's Authoritarian Playbook</h1>
-          <div class="masthead-sub">${props.total} events · ${props.span}</div>
+          <h1 class="masthead-title">Modi’s Authoritarian Playbook in India${" "}
+            <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
           ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
@@ -1053,6 +1053,10 @@
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${onPick}
         onJump=${onJump} />`}
+
+      <p class="copyright">Interactive timeline © Mahesh Shantaram /${" "}
+        <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
+        <span class="cr-hrw">Report © Human Rights Watch</span></p>
 
       <nav class="rail" ref=${railRef}>
         <div class="rail-rows" ref=${railRowsRef}>

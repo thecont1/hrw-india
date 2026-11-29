@@ -67,11 +67,10 @@ __FONTS__
   .topbar{position:fixed;top:0;left:0;right:0;height:var(--header-h);z-index:40;display:flex;align-items:center;
     gap:var(--s-4);padding:0 var(--s-4);background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
     -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
-  .masthead{min-width:0;flex:1 1 auto}
-  .masthead-title{margin:0;font-family:var(--serif);font-weight:600;font-size:var(--t-lead);line-height:1.08;
+  .masthead{min-width:0;flex:1 1 auto;display:flex;align-items:center}
+  .masthead-title{margin:0;font-family:var(--serif);font-weight:600;font-size:1.68rem;line-height:1.08;
     letter-spacing:-.018em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .masthead-sub{font-family:var(--label);font-weight:600;font-size:var(--t-micro);line-height:1.35;color:var(--ink-3);
-    letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .masthead-span{font-weight:400;color:var(--ink-3);letter-spacing:-.01em}
   .tools{flex:0 0 auto;display:flex;align-items:center;gap:var(--s-2)}
   .jump{background:var(--surface);border:1px solid var(--rule-2);color:var(--ink-2);
     font-family:var(--label);font-size:var(--t-cap);font-weight:600;line-height:1;padding:7px 9px;
@@ -119,6 +118,14 @@ __FONTS__
   .reset-btn:active{background:rgba(0,113,206,.2)}
   .hint{margin:0;font-family:var(--label);font-size:var(--t-micro);font-weight:600;line-height:1.45;color:var(--ink-3);
     letter-spacing:.08em;text-transform:uppercase}
+
+  /* the colophon credit stands in the rail; the maker's copyright stands in
+     the footer zone at the window's right, clear of everything that scrolls */
+  .copyright{position:fixed;right:var(--s-4);bottom:10px;z-index:15;margin:0;text-align:right;
+    font-family:var(--label);font-size:var(--t-micro);font-weight:400;line-height:1.5;color:var(--ink-2)}
+  .copyright .cr-hrw{color:var(--ink-3)}
+  .copyright a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule-2)}
+  .copyright a:hover{color:var(--hrw);border-bottom-color:var(--hrw)}
 
   /* ---------- scroller ---------- */
   .scroller{position:absolute;inset:0;z-index:10;overflow:auto;cursor:grab;
@@ -181,7 +188,7 @@ __FONTS__
      newspaper columns and the columns run sideways, newest first — there is
      no vertical scroll because every column is exactly the panel's height */
   .lane.cover{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--cite-ground);overflow-x:auto;overflow-y:hidden;
-    border-top:3px solid var(--lane);border-bottom:0;
+    border-top:3px solid var(--lane);border-bottom:2px solid var(--lane);
     box-shadow:0 -14px 34px rgba(13,27,42,.14);scrollbar-width:thin;
     scrollbar-color:var(--rule-2) transparent;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
   .lane.cover::-webkit-scrollbar{height:10px;width:0}
@@ -336,7 +343,7 @@ __FONTS__
   .empty-body code{font-family:var(--mono);font-size:var(--t-small);background:var(--paper-2);padding:1px 4px;border-radius:3px}
 
   @media (max-width:900px){
-    .masthead-sub{display:none}
+    .masthead-title{font-size:var(--t-lead)}
     .watermark span{font-size:min(11vw,10vh)}
     .rail-gloss{display:none}
     .rail-foot{flex-direction:column;gap:var(--s-2);padding:var(--s-2) var(--s-3)}
