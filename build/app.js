@@ -667,7 +667,16 @@
         return n;
       });
     }
-    function expandAll() { setCollapsed({}); }
+    /* expanding all rows is about the rows the reader folded —
+     the Citations lane is not one of them: it keeps whatever
+     state it is in, strip or open pane */
+    function expandAll() {
+      setCollapsed(function (prev) {
+        var next = {};
+        if (prev["Citations"]) next["Citations"] = true;
+        return next;
+      });
+    }
 
     var scrollRef = useRef(null);
     var railRowsRef = useRef(null);
