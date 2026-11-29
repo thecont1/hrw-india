@@ -916,7 +916,7 @@
 
 
     var pos = selected ? visible.indexOf(selected) : -1;
-    var anyCollapsed = Object.keys(collapsed).length > 0;
+    var anyCollapsed = Object.keys(collapsed).some(function (k) { return k !== "Citations" && collapsed[k]; });
 
     /* the open Citations panel and the axis are sticky bars inside the
        canvas; everything else is ordinary flow content that scrolls */
