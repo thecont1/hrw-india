@@ -1543,7 +1543,7 @@
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: lm.lane.cat, gloss: "" };
       return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
-          style=${{ top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
+          style=${extraClass === "pinned" ? { "--lane": cat.color } : { top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
             title=${fill(T[lm.collapsed ? "expand-cat" : "collapse-cat"], { cat: cat.plain })}
@@ -1559,6 +1559,10 @@
         </button>
       </div>`;
     }
+
+    var pinCite = window.innerWidth <= 640;
+    var citeLm = null;
+    flowRows.forEach(function (lm) { if (lm.lane.cat === "Citations") citeLm = lm; });
 
     return html`
       ${html`<${TopBar}
@@ -1584,9 +1588,14 @@
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
-        <div class="rail-rows" ref=${railRowsRef}>
-          ${flowRows.map(railRow)}
+        <div class="rail-rows" ref=${railRowsRef}
+            style=${pinCite ? { bottom: (footH + 52) + "px" } : null}>
+          ${flowRows.map(function (lm) {
+            if (pinCite && lm.lane.cat === "Citations") return null;
+            return railRow(lm);
+          })}
         </div>
+        ${pinCite && citeLm && html`<div class="rail-cite-pin" style=${{ bottom: (footH + 6) + "px" }}>${railRow(citeLm, "pinned")}</div>`}
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">

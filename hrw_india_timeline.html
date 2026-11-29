@@ -307,6 +307,10 @@ try {
 
   /* the category rail labels ride the same vertical scroll as the lanes */
   .rail-rows{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .rail-cite-pin{position:absolute;left:0;right:0;z-index:2;pointer-events:none;
+    background:var(--glass-hi);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-top:1px solid var(--rule)}
+  .rail-cite-pin .rail-row{position:relative;pointer-events:auto;height:46px;padding-top:6px;overflow:hidden}
   .rail-rows .rail-row{pointer-events:auto}
 
   /* ---------- swimlanes ---------- */
@@ -555,7 +559,9 @@ try {
     .rail-row{padding-right:6px;gap:2px}
     .rail-stripe{width:3px;flex-basis:3px}
     .rail-toggle{gap:4px}
-    .rail-name{font-size:var(--t-micro)}
+    .rail-name{font-size:var(--t-small);white-space:normal;overflow:hidden;text-overflow:clip;line-height:1.35;
+      hyphens:auto;overflow-wrap:break-word}
+    .rail-nameline{align-items:flex-start;flex-wrap:wrap}
     .icon-btn{width:44px;height:44px}
     .dd-item{min-height:44px;align-items:center;padding-top:6px;padding-bottom:6px}
     .empty{padding:var(--s-4)}
@@ -2735,7 +2741,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: lm.lane.cat, gloss: "" };
       return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
-          style=${{ top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
+          style=${extraClass === "pinned" ? { "--lane": cat.color } : { top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
             title=${fill(T[lm.collapsed ? "expand-cat" : "collapse-cat"], { cat: cat.plain })}
@@ -2751,6 +2757,10 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         </button>
       </div>`;
     }
+
+    var pinCite = window.innerWidth <= 640;
+    var citeLm = null;
+    flowRows.forEach(function (lm) { if (lm.lane.cat === "Citations") citeLm = lm; });
 
     return html`
       ${html`<${TopBar}
@@ -2776,9 +2786,14 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
-        <div class="rail-rows" ref=${railRowsRef}>
-          ${flowRows.map(railRow)}
+        <div class="rail-rows" ref=${railRowsRef}
+            style=${pinCite ? { bottom: (footH + 52) + "px" } : null}>
+          ${flowRows.map(function (lm) {
+            if (pinCite && lm.lane.cat === "Citations") return null;
+            return railRow(lm);
+          })}
         </div>
+        ${pinCite && citeLm && html`<div class="rail-cite-pin" style=${{ bottom: (footH + 6) + "px" }}>${railRow(citeLm, "pinned")}</div>`}
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">

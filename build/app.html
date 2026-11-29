@@ -305,6 +305,10 @@ __FONTS__
 
   /* the category rail labels ride the same vertical scroll as the lanes */
   .rail-rows{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .rail-cite-pin{position:absolute;left:0;right:0;z-index:2;pointer-events:none;
+    background:var(--glass-hi);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-top:1px solid var(--rule)}
+  .rail-cite-pin .rail-row{position:relative;pointer-events:auto;height:46px;padding-top:6px;overflow:hidden}
   .rail-rows .rail-row{pointer-events:auto}
 
   /* ---------- swimlanes ---------- */
@@ -553,7 +557,9 @@ __FONTS__
     .rail-row{padding-right:6px;gap:2px}
     .rail-stripe{width:3px;flex-basis:3px}
     .rail-toggle{gap:4px}
-    .rail-name{font-size:var(--t-micro)}
+    .rail-name{font-size:var(--t-small);white-space:normal;overflow:hidden;text-overflow:clip;line-height:1.35;
+      hyphens:auto;overflow-wrap:break-word}
+    .rail-nameline{align-items:flex-start;flex-wrap:wrap}
     .icon-btn{width:44px;height:44px}
     .dd-item{min-height:44px;align-items:center;padding-top:6px;padding-bottom:6px}
     .empty{padding:var(--s-4)}
