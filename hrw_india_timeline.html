@@ -202,7 +202,7 @@ try {
   .rail-row{position:absolute;left:0;right:0;z-index:1;display:flex;align-items:flex-start;gap:2px;
     padding:var(--s-1) var(--s-3) 0 0;pointer-events:auto}
   .rail-toggle{display:flex;align-items:flex-start;gap:6px;flex:1 1 auto;min-width:0;
-    background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit;
+    background:none;border:0;padding:0;text-align:start;cursor:pointer;font:inherit;
     transition:color var(--fast) var(--ease)}
   .rail-caret{font-size:var(--t-micro);line-height:1.5;color:var(--ink-3);flex:0 0 auto}
   .rail-toggle:hover .rail-name{color:var(--ink)}
@@ -338,7 +338,7 @@ try {
   .card{position:absolute;border-radius:0;background:var(--surface);border:1px solid var(--rule);
     overflow:hidden;cursor:pointer;box-shadow:0 1px 2px var(--sh-sm);
     transition:box-shadow var(--fast) var(--ease),border-color var(--fast) var(--ease),opacity var(--fast) var(--ease);z-index:3;
-    display:block;padding:0;margin:0;font:inherit;color:inherit;text-align:left;appearance:none;-webkit-appearance:none}
+    display:block;padding:0;margin:0;font:inherit;color:inherit;text-align:start;appearance:none;-webkit-appearance:none}
   .card:hover{background:var(--tint);box-shadow:0 6px 20px var(--sh-md);
     border-color:var(--edge);z-index:5}
   .card:active{background:var(--tint);box-shadow:0 2px 6px var(--sh-md2);border-color:var(--edge)}
@@ -385,7 +385,7 @@ try {
   .search-drop{position:absolute;top:calc(100% + 6px);right:0;width:400px;max-width:86vw;max-height:60vh;
     overflow-y:auto;z-index:55;background:var(--surface);border:1px solid var(--rule-2);border-radius:10px;
     box-shadow:0 18px 48px var(--sh-lg);padding:var(--s-1)}
-  .sr-item{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;
+  .sr-item{display:block;width:100%;text-align:start;background:none;border:0;border-radius:7px;
     padding:9px 10px;cursor:pointer;margin:2px 0}
   .sr-item:hover,.sr-item.active{background:var(--paper-2)}
   .sr-top{display:flex;align-items:center;gap:7px;margin-bottom:4px}
