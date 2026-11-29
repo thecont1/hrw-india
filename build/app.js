@@ -817,18 +817,35 @@
        where the hamburger was — measured, not guessed, so any header
        geometry is correct by construction */
     var closeRef = useRef(null);
+    var mastRef = useRef(null);
     useEffect(function () {
       if (!props.open) return;
       var hb = document.querySelector(".menu-btn"), x = closeRef.current;
-      if (!hb || !x) return;
-      var r = hb.getBoundingClientRect();
-      x.style.position = "fixed";
-      x.style.left = r.left + "px";
-      x.style.top = r.top + "px";
-      x.style.width = r.width + "px";
-      x.style.height = r.height + "px";
-      x.style.margin = "0";
-      x.style.zIndex = "111";
+      if (hb && x) {
+        var r = hb.getBoundingClientRect();
+        x.style.position = "fixed";
+        x.style.left = r.left + "px";
+        x.style.top = r.top + "px";
+        x.style.width = r.width + "px";
+        x.style.height = r.height + "px";
+        x.style.margin = "0";
+        x.style.zIndex = "111";
+      }
+      /* the masthead does not move when the sheet opens: same element
+         geometry, same class, same markup — the header appears to stay
+         while everything beneath it becomes the menu */
+      var mh = document.querySelector(".topbar .masthead"), mc = mastRef.current;
+      if (mh && mc) {
+        var r2 = mh.getBoundingClientRect();
+        mc.style.position = "fixed";
+        mc.style.left = r2.left + "px";
+        mc.style.top = r2.top + "px";
+        mc.style.width = r2.width + "px";
+        mc.style.height = r2.height + "px";
+        mc.style.margin = "0";
+        mc.style.zIndex = "111";
+        mc.innerHTML = mh.innerHTML;
+      }
     }, [props.open]);
 
     useEffect(function () {
@@ -846,6 +863,7 @@
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
       <div class="mmenu" role="dialog" aria-modal="true">
+        <div class="masthead mmenu-masthead" ref=${mastRef} aria-hidden="true"></div>
         <div class="mmenu-head">
           <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
