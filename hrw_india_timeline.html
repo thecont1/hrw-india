@@ -615,25 +615,26 @@ try {
     .masthead{flex:1 1 100%;min-width:0}
     .search-wrap{flex:1 1 auto;min-width:0}
     .rail-foot{display:none}
-    /* the retracted rail: colour stripes only, wide enough to tap. the fold
+    /* the retracted rail: colour stripes only, clipped to the strips' own width —
+       no dead margin beyond them for panning cards to slide behind. the fold
        is slow and dignified — the words fade first, the width follows — and
        the return reverses it: width first, then the words fade home */
     .rail{transition:width .55s cubic-bezier(.25,.8,.3,1);overflow:hidden}
     .rail::before{transition:opacity .45s ease}
     .rail .rail-text,.rail .rail-caret,.rail .rail-foot{transition:opacity .28s ease .24s}
     .rail-rows-inner .rail-text,.rail-rows-inner .rail-caret{transition:opacity .28s ease .24s}
-    .rail.retracted{width:28px;pointer-events:auto;cursor:pointer}
+    .rail.retracted{width:7px;pointer-events:auto;cursor:pointer}
     .rail.retracted::before{opacity:0}
     .rail.retracted .rail-text,.rail.retracted .rail-caret,
     .rail.retracted .rail-foot{opacity:0;transition:opacity .15s ease}
     .rail.retracted .rail-toggle{pointer-events:none}
-    .rail-rows-inner.retracted{width:28px;border-right-color:transparent}
+    .rail-rows-inner.retracted{width:7px;border-right-color:transparent}
     .rail-rows-inner.retracted .rail-text,.rail-rows-inner.retracted .rail-caret{opacity:0;transition:opacity .15s ease}
     .rail-rows-inner.retracted .rail-toggle{pointer-events:none}
-    .rail-rows-inner.retracted .rail-row{padding-right:14px}
+    .rail-rows-inner.retracted .rail-row{padding-right:0}
     .rail-rows-inner.retracted .rail-text{position:absolute}
     .rail-rows-inner.retracted .rail-stripe{width:7px;flex-basis:7px}
-    .rail.retracted .rail-row{padding-right:14px}
+    .rail.retracted .rail-row{padding-right:0}
     /* invisible text must not inflate the row: in a 28px rail the hidden
        label would wrap one letter per line and stretch the band it lives in */
     .rail.retracted .rail-text{position:absolute}
