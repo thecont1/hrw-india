@@ -634,12 +634,33 @@
     var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
+    var s11 = useState(false);  var coverClosing = s11[0], setCoverClosing = s11[1];
     var dropRef = useRef(null);
     var railRef = useRef(null);
     var footRef = useRef(null);
     var coverRef = useRef(null);
+    var closeTimer = useRef(null);
 
+    /* closing the Citations cover is choreographed: the curtain slides back
+       down first and only then do the lanes underneath reclaim their state,
+       so nothing ever snaps — everything moves together */
     function toggleCollapse(k) {
+      if (k === "Citations" && !collapsed[k]) {
+        if (coverClosing) return;
+        setCoverClosing(true);
+        var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        closeTimer.current = setTimeout(function () {
+          setCollapsed(function (o) {
+            var n = {};
+            for (var c in o) if (Object.prototype.hasOwnProperty.call(o, c)) n[c] = o[c];
+            n[k] = true;
+            return n;
+          });
+          setCoverClosing(false);
+        }, reduced ? 0 : 700);
+        return;
+      }
+      if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; setCoverClosing(false); }
       setCollapsed(function (o) {
         var n = {};
         for (var c in o) if (Object.prototype.hasOwnProperty.call(o, c)) n[c] = o[c];
@@ -904,9 +925,20 @@
       if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
     }, []);
 
-    function railRow(lm) {
+    /* the citations columns and the month axis both run newest-first over the
+       same span of years, so panning one should move the other: the axis
+       tracks the panel's horizontal scroll in proportion to its own range */
+    var onCoverScroll = useCallback(function () {
+      var cover = coverRef.current, el = scrollRef.current;
+      if (!cover || !el) return;
+      var maxP = cover.scrollWidth - cover.clientWidth;
+      var maxC = el.scrollWidth - el.clientWidth;
+      if (maxP > 0 && maxC > 0) el.scrollLeft = (cover.scrollLeft / maxP) * maxC;
+    }, []);
+
+    function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
-      return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "")}
+      return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (extraClass ? " " + extraClass : "")}
           style=${{ top: lm.y + "px", height: lm.h + "px" }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
@@ -934,9 +966,9 @@
 
       <nav class="rail" ref=${railRef}>
         <div class="rail-rows" ref=${railRowsRef}>
-          ${coverMeta ? null : flowRows.map(railRow)}
+          ${flowRows.map(railRow)}
         </div>
-        ${coverMeta ? railRow(coverMeta) : null}
+        ${coverMeta ? railRow(coverMeta, "rail-cover" + (coverClosing ? " closing" : "")) : null}
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
@@ -950,7 +982,8 @@
 
       <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
-          ${coverMeta && html`<div class="lane cover" ref=${coverRef}
+          ${coverMeta && html`<div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
+              onScroll=${onCoverScroll}
               style=${{ top: metrics.stackTop + "px", left: railW + "px", height: coverMeta.h + "px",
                         "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
             <div class="cite-flow">

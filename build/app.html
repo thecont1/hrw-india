@@ -150,17 +150,24 @@ __FONTS__
 
   /* the Citations lane slides open upward over every other lane */
   @keyframes cover-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
+  @keyframes cover-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(100%)}}
+  .lane.cover.closing{animation:cover-out .7s cubic-bezier(.5,0,.75,0) forwards}
+  /* the citations row in the rail rises in the same motion as the panel, an
+     opaque plate sliding up over the other category rows — nothing vanishes,
+     everything is covered, and the close plays the same choreography back */
+  .rail-cover{background:var(--paper);z-index:4;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
+  .rail-cover.closing{animation:cover-out .7s cubic-bezier(.5,0,.75,0) forwards}
   /* the open Citations panel is a fixed reading surface: endnotes flow down
      newspaper columns and the columns run sideways, newest first — there is
      no vertical scroll because every column is exactly the panel's height */
-  .lane.cover{position:fixed;right:0;z-index:6;overflow-x:auto;overflow-y:hidden;
+  .lane.cover{position:fixed;right:0;z-index:6;background:#d5dce7;overflow-x:auto;overflow-y:hidden;
     border-top:3px solid var(--lane);border-bottom:0;
     box-shadow:0 -14px 34px rgba(13,27,42,.14);scrollbar-width:thin;
     scrollbar-color:var(--rule-2) transparent;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
   .lane.cover::-webkit-scrollbar{height:10px;width:0}
-  .cite-flow{column-width:320px;column-gap:16px;column-fill:auto;
+  .cite-flow{column-width:320px;column-gap:22px;column-fill:auto;
     height:100%;box-sizing:border-box;padding:12px 4px 14px 20px}
-  .card.flow{position:relative;display:block;width:auto;margin:0 0 10px 0;break-inside:avoid;
+  .card.flow{position:relative;display:block;width:auto;margin:0 0 14px 0;break-inside:avoid;}
     overflow-y:auto;scrollbar-width:thin}
   .lane.cover::-webkit-scrollbar-track{background:transparent}
   .lane.cover::-webkit-scrollbar-thumb{background:var(--rule-2);border-radius:6px}
@@ -179,7 +186,7 @@ __FONTS__
   .axis .axis-dir{font-family:var(--label);font-weight:700;font-size:var(--t-micro);fill:var(--ink-3);letter-spacing:.16em}
 
   /* ---------- cards ---------- */
-  .card{position:absolute;border-radius:7px;background:var(--surface);border:1px solid var(--rule);
+  .card{position:absolute;border-radius:0;background:var(--surface);border:1px solid var(--rule);
     overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(13,27,42,.05);
     transition:box-shadow var(--fast) var(--ease),border-color var(--fast) var(--ease),opacity var(--fast) var(--ease);z-index:3;
     display:block;padding:0;margin:0;font:inherit;color:inherit;text-align:left;appearance:none;-webkit-appearance:none}
@@ -190,6 +197,7 @@ __FONTS__
     box-shadow:0 6px 20px rgba(0,113,206,.22)}
   .card .bar{position:absolute;top:0;left:0;right:0;height:3px}
   .card-meta{display:flex;align-items:center;gap:7px;padding:3px 8px 0;min-height:12px}
+  .card.flow .card-meta{padding:9px 10px 0}
   .card-date{font-family:var(--mono);font-weight:500;font-size:var(--t-micro);line-height:1;color:var(--ink-3);
     letter-spacing:.01em;font-variant-numeric:tabular-nums}
   .card-date.year{font-family:var(--serif);font-weight:600;font-size:var(--t-cap);color:var(--ink-2);
@@ -204,7 +212,7 @@ __FONTS__
      italic serif, the apparatus (URL, access date) small and muted.        */
   .cite-ref{margin-left:auto;font-family:var(--mono);font-weight:500;font-size:var(--t-micro);line-height:1;
     color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .cite-body{display:block;padding:3px 9px 8px;font-family:var(--sans);font-weight:400;
+  .cite-body{display:block;padding:5px 10px 12px;font-family:var(--sans);font-weight:400;
     font-size:var(--t-small);line-height:1.55;color:var(--ink-2);word-break:break-word;
     hyphens:auto;-webkit-hyphens:auto;hanging-punctuation:first}
   .cite-q{font-family:var(--serif);font-style:italic;color:var(--ink)}
@@ -329,7 +337,7 @@ __FONTS__
   }
   @media (prefers-reduced-motion:reduce){
     .card,.drawer,.rail-row,.reset-btn,.jump,.search{transition:none}
-    .lane.cover{animation:none}
+    .lane.cover,.rail-cover{animation:none}
   }
 </style>
 
