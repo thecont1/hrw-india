@@ -230,7 +230,10 @@ try {
   .reset-btn{background:var(--hrw-veil);border:1px solid var(--hrw-edge);color:var(--hrw);cursor:pointer;
     font-family:var(--label);font-size:var(--t-cap);font-weight:700;letter-spacing:.04em;
     padding:6px 9px;border-radius:6px;white-space:nowrap;transition:background var(--fast) var(--ease)}
-  .theme-btn{width:58px;padding-left:0;padding-right:0;text-align:center}
+  /* fixed width sized to the longest localized label — tamil கருப்பு-வெள்ளை
+     measures 105px at this font size, plus slack for cross-platform font
+     widths — so the geometry never shifts whatever the language or state */
+  .theme-btn{width:122px;padding-left:0;padding-right:0;text-align:center}
   .reset-btn:hover{background:var(--hrw-veil-2)}
   .reset-btn:active{background:var(--hrw-veil-3)}
   .hint{margin:0;font-family:var(--label);font-size:var(--t-micro);font-weight:600;line-height:1.45;color:var(--ink-3);
@@ -498,6 +501,7 @@ try {
     box-shadow:24px 0 60px var(--sh-md);transform:translateX(-102%)}
   [dir="rtl"] .drawer.open{transform:translateX(0)}
   [dir="rtl"] .rail-count{margin-left:0;margin-inline-start:auto}
+  [dir="rtl"] .card-cat{order:-1;margin-left:auto}
 
   /* ---------- script-aware typography ----------
      Latin metrics don't fit the Indic scripts: vowel signs and conjuncts
@@ -1101,7 +1105,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
    * out the timeline: scroll position simply survives.
    * ------------------------------------------------------------------ */
   var STR_EN = {"_comment": "UI strings for the timeline — the single source of truth. build.py bakes these into the page as the English default; translate.py renders every other language from them. Templates use {n}, {total}, {q}, {cat} — keep the braces intact in translations.", "axis-newer": "NEWER", "axis-older": "OLDER", "cite-close-tip": "Collapse Citations", "cite-count-many": "{n} endnotes attached to this event in the report body", "cite-count-one": "{n} endnote attached to this event in the report body", "cite-missing": "Citation text not present in the report endnotes.", "cite-no-endnote": "No specific endnote cited in report", "cite-sources-label": "Sources & citations", "cites-strip-tip": "{n} dated endnotes since 2014 are shown; the report has {total} endnotes in all — the rest are ibids, pre-2014 sources, or undated statutes, and appear in event details", "collapse-cat": "Collapse {cat}", "colophon-source": "Source", "count-of": "{n} of {total}", "cr-label": "Interactive timeline", "cr-report": "Report", "drawer-close-aria": "Close detail panel", "drawer-eyebrow": "Event detail", "empty-data-title": "No events to show", "empty-none-body": "No events dated {min} or later were found in the embedded dataset.", "empty-none-title": "Nothing to show", "endnote-n": "Endnote {n}", "expand-all": "Expand all rows", "expand-cat": "Expand {cat}", "ibid-unresolved": "— refers to [{n}], which could not be resolved", "jump-placeholder": "Jump to year…", "jump-tip": "Jump to a year", "lang-aria": "Language", "masthead-title": "Modi’s Authoritarian Playbook in India", "next-event": "Next event", "prev-event": "Previous event", "relevance": "Relevance", "search-aria": "Search events", "search-none": "No event matches “{q}”.", "search-placeholder": "Search events, entities, summaries…", "sort-by-date": "Sort by date", "sort-by-number": "Sort by number", "sort-tip": "Order the endnotes in the pane", "theme-bw": "B&W", "theme-dark": "Dark", "theme-light": "Light", "theme-tip": "Viewing mode — click to cycle light, dark, black-and-white", "undated": "Undated"};
-  var I18N_V = "efb13dc224df";
+  var I18N_V = "e81c2c076cde";
   var T = STR_EN;
 
   /* the menu offers only languages whose packs actually published —
@@ -1346,6 +1350,11 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   ];
   var CATMAP = {};
   CATS.forEach(function (c) { CATMAP[c.key] = c; });
+  /* english category words for cross-language search: the translated CATMAP
+     entries mutate when a pack loads, but a latin query must still find the
+     lane by its english name */
+  var CAT_ENMAP = {};
+  CATS.forEach(function (c) { CAT_ENMAP[c.key] = c.key + " " + c.plain + " " + c.short + " " + c.gloss; });
 
   /* ------------------------------------------------------------------ *
    * CSV ingestion
@@ -1605,14 +1614,9 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
    * ------------------------------------------------------------------ */
   function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
-  function scoreEvent(e, q, words) {
-    var cat = CATMAP[e.category] || { plain: "", gloss: "" };
-    var t = (e.title || "").toLowerCase();
-    var k = (e.entities || "").toLowerCase();
-    var s = (e.summary || "").toLowerCase();
-    var c = ((e.category || "") + " " + cat.plain + " " + cat.gloss).toLowerCase();
+  /* one pass over one text surface — title, entities, category, summary */
+  function scoreFields(t, k, c, s, q, words) {
     var score = 0;
-
     if (t.indexOf(q) !== -1) score += 120;
     if (k.indexOf(q) !== -1) score += 70;
     if (c.indexOf(q) !== -1) score += 55;
@@ -1629,6 +1633,31 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       if (re.test(s)) score += 8; else if (s.indexOf(w) !== -1) score += 3;
     }
     return score;
+  }
+
+  /* search speaks two languages at once: the reader's and the archive's.
+     A latin query typed in a kannada reading session still finds the
+     english source text, and a kannada query typed later finds the
+     translation — the result renders in whichever language is on screen */
+  function scoreEvent(e, q, words) {
+    var cat = CATMAP[e.category] || { plain: "", gloss: "" };
+    var best = scoreFields(
+      (e.title || "").toLowerCase(),
+      (e.entities || "").toLowerCase(),
+      ((e.category || "") + " " + cat.plain + " " + cat.gloss).toLowerCase(),
+      (e.summary || "").toLowerCase(),
+      q, words);
+    if (e._en && (e.title !== e._en.title || e.summary !== e._en.summary)) {
+      var enCat = ((e.category || "") + " " + (CAT_ENMAP[e.category] || "")).toLowerCase();
+      var en = scoreFields(
+        (e._en.title || "").toLowerCase(),
+        (e._en.entities || "").toLowerCase(),
+        enCat,
+        (e._en.summary || "").toLowerCase(),
+        q, words);
+      if (en > best) best = en;
+    }
+    return best;
   }
 
   function rankResults(events, query) {

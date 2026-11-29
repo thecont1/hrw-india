@@ -267,6 +267,11 @@
   ];
   var CATMAP = {};
   CATS.forEach(function (c) { CATMAP[c.key] = c; });
+  /* english category words for cross-language search: the translated CATMAP
+     entries mutate when a pack loads, but a latin query must still find the
+     lane by its english name */
+  var CAT_ENMAP = {};
+  CATS.forEach(function (c) { CAT_ENMAP[c.key] = c.key + " " + c.plain + " " + c.short + " " + c.gloss; });
 
   /* ------------------------------------------------------------------ *
    * CSV ingestion
@@ -526,14 +531,9 @@
    * ------------------------------------------------------------------ */
   function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
-  function scoreEvent(e, q, words) {
-    var cat = CATMAP[e.category] || { plain: "", gloss: "" };
-    var t = (e.title || "").toLowerCase();
-    var k = (e.entities || "").toLowerCase();
-    var s = (e.summary || "").toLowerCase();
-    var c = ((e.category || "") + " " + cat.plain + " " + cat.gloss).toLowerCase();
+  /* one pass over one text surface — title, entities, category, summary */
+  function scoreFields(t, k, c, s, q, words) {
     var score = 0;
-
     if (t.indexOf(q) !== -1) score += 120;
     if (k.indexOf(q) !== -1) score += 70;
     if (c.indexOf(q) !== -1) score += 55;
@@ -550,6 +550,31 @@
       if (re.test(s)) score += 8; else if (s.indexOf(w) !== -1) score += 3;
     }
     return score;
+  }
+
+  /* search speaks two languages at once: the reader's and the archive's.
+     A latin query typed in a kannada reading session still finds the
+     english source text, and a kannada query typed later finds the
+     translation — the result renders in whichever language is on screen */
+  function scoreEvent(e, q, words) {
+    var cat = CATMAP[e.category] || { plain: "", gloss: "" };
+    var best = scoreFields(
+      (e.title || "").toLowerCase(),
+      (e.entities || "").toLowerCase(),
+      ((e.category || "") + " " + cat.plain + " " + cat.gloss).toLowerCase(),
+      (e.summary || "").toLowerCase(),
+      q, words);
+    if (e._en && (e.title !== e._en.title || e.summary !== e._en.summary)) {
+      var enCat = ((e.category || "") + " " + (CAT_ENMAP[e.category] || "")).toLowerCase();
+      var en = scoreFields(
+        (e._en.title || "").toLowerCase(),
+        (e._en.entities || "").toLowerCase(),
+        enCat,
+        (e._en.summary || "").toLowerCase(),
+        q, words);
+      if (en > best) best = en;
+    }
+    return best;
   }
 
   function rankResults(events, query) {

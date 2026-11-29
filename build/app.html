@@ -228,7 +228,10 @@ __FONTS__
   .reset-btn{background:var(--hrw-veil);border:1px solid var(--hrw-edge);color:var(--hrw);cursor:pointer;
     font-family:var(--label);font-size:var(--t-cap);font-weight:700;letter-spacing:.04em;
     padding:6px 9px;border-radius:6px;white-space:nowrap;transition:background var(--fast) var(--ease)}
-  .theme-btn{width:58px;padding-left:0;padding-right:0;text-align:center}
+  /* fixed width sized to the longest localized label — tamil கருப்பு-வெள்ளை
+     measures 105px at this font size, plus slack for cross-platform font
+     widths — so the geometry never shifts whatever the language or state */
+  .theme-btn{width:122px;padding-left:0;padding-right:0;text-align:center}
   .reset-btn:hover{background:var(--hrw-veil-2)}
   .reset-btn:active{background:var(--hrw-veil-3)}
   .hint{margin:0;font-family:var(--label);font-size:var(--t-micro);font-weight:600;line-height:1.45;color:var(--ink-3);
@@ -496,6 +499,7 @@ __FONTS__
     box-shadow:24px 0 60px var(--sh-md);transform:translateX(-102%)}
   [dir="rtl"] .drawer.open{transform:translateX(0)}
   [dir="rtl"] .rail-count{margin-left:0;margin-inline-start:auto}
+  [dir="rtl"] .card-cat{order:-1;margin-left:auto}
 
   /* ---------- script-aware typography ----------
      Latin metrics don't fit the Indic scripts: vowel signs and conjuncts
