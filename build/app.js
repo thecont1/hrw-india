@@ -475,6 +475,7 @@
     var size = props.size || 192;
     return html`
       <svg class="hrw-mark" width=${size} height=${size} viewBox="0 0 192 192"
+           direction="ltr" style=${{ direction: "ltr" }}
            role="img" aria-label="Human Rights Watch">
         <rect width="192" height="192" fill="#3070C7"></rect>
         <g fill="#FFFFFF" font-family="'DM Sans','Helvetica Neue',Arial,sans-serif"
@@ -860,16 +861,19 @@
             }))}
           </div>
           <div class="mmenu-foot">
-            <div class="rail-logo"><${HrwMark} size=${88} /></div>
-            <p class="colophon">
-              <strong>${T["colophon-source"]}</strong><br />
-              <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-              <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a><br />
-              (Nov 2026).
-            </p>
-            <p class="mmenu-cr">${T["cr-label"]} © Mahesh Shantaram /${" "}
+            <div class="mmenu-brand">
+              <div class="rail-logo"><${HrwMark} size=${88} /></div>
+              <p class="colophon" dir="ltr">
+                <strong>${T["colophon-source"]}</strong><br />
+                <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
+                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a><br />
+                (Nov 2026).
+              </p>
+            </div>
+            <p class="mmenu-cr" dir="ltr">${T["cr-label"]} © Mahesh Shantaram /${" "}
               <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
-              ${T["cr-report"]} © Human Rights Watch</p>
+              ${T["cr-report"]} © Human Rights Watch /${" "}
+              <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org</a></p>
           </div>
         </div>
       </div>`;
@@ -1074,7 +1078,12 @@
         if (footRef.current) {
           /* on phones the rail foot moves into the menu — a hidden foot means
              the bottom of the window belongs to the axis ticks alone */
-          var fh = footRef.current.offsetHeight;
+          /* offsetHeight rounds to whole pixels but the foot is rem-padded and
+             therefore fractional — measuring low pushes the sticky axis band
+             up to a full pixel off the foot's top border, and the hairline
+             that should run unbroken across the foot of the app steps at the
+             rail boundary. measure the truth, fraction and all */
+          var fh = footRef.current.getBoundingClientRect().height;
           setFootH(fh > 0 ? fh : AXIS_BAND + 14);
         }
         /* the header wraps to two rows on narrow screens — measure the truth
@@ -1295,7 +1304,7 @@
     }, []);
 
     var onJump = useCallback(function (e) {
-      var y = e.target.value; setJump(y);
+      var y = String(e.target.value); setJump(y);
       if (!y || !layout) return;
       var yr = null;
       for (var i = 0; i < layout.years.length; i++) if (String(layout.years[i].year) === y) yr = layout.years[i];
@@ -1570,7 +1579,8 @@
 
       <p class="copyright">${T["cr-label"]} © Mahesh Shantaram /${" "}
         <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
-        <span class="cr-hrw">${T["cr-report"]} © Human Rights Watch</span></p>
+        <span class="cr-hrw">${T["cr-report"]} © Human Rights Watch /${" "}
+          <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org</a></span></p>
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>

@@ -192,6 +192,11 @@ __FONTS__
   .dd-item.sel{color:var(--ink);font-weight:700}
   .dd-item-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .dd-tick{flex:0 0 auto;font-size:var(--t-cap);color:var(--hrw);font-weight:700}
+  .year-dd .dd-pop,.lang-dd .dd-pop{display:flex;flex-wrap:wrap;align-content:flex-start}
+  .year-dd .dd-pop{max-width:316px}
+  .lang-dd .dd-pop{max-width:400px}
+  .year-dd .dd-item,.lang-dd .dd-item{flex:0 0 auto}
+  .year-dd .dd-item{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
   /* ---------- mobile menu (the phone's options sheet) ---------- */
   .mmenu-backdrop{position:fixed;inset:0;z-index:105;background:rgba(10,16,26,.22)}
@@ -215,7 +220,9 @@ __FONTS__
   .mmenu-tick{font-weight:700}
   .mmenu-foot{margin-top:6px;padding:16px 6px 4px;
     display:flex;flex-direction:column;gap:12px}
-  .mmenu-foot .rail-logo svg{width:88px;height:88px}
+  .mmenu-brand{display:flex;align-items:flex-start;gap:16px}
+  .mmenu-brand .colophon{text-align:left}
+  .mmenu-foot .rail-logo svg{width:88px;height:88px;flex:0 0 auto}
   .mmenu-foot .colophon{margin:0;display:block;font-size:var(--t-small);line-height:1.55;color:var(--ink-2)}
   .mmenu-cr{margin:0;font-family:var(--label);font-size:var(--t-cap);line-height:1.55;color:var(--ink-2)}
 
