@@ -1604,16 +1604,13 @@
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef} onMouseDown=${onMouseDown}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
-        <div class="rail-rows"
-            style=${pinCite ? { bottom: (footH + 52) + "px" } : null}>
+        <div class="rail-rows">
           <div class="rail-rows-inner" ref=${railRowsRef}>
             ${flowRows.map(function (lm) {
-              if (pinCite && lm.lane.cat === "Citations") return null;
               return railRow(lm);
             })}
           </div>
         </div>
-        ${pinCite && citeLm && html`<div class="rail-cite-pin" style=${{ bottom: (footH + 6) + "px" }}>${railRow(citeLm, "pinned")}</div>`}
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">

@@ -566,9 +566,6 @@ try {
        positions and become a ruled list that shares the rail's height
        evenly — no voids, no arbitrary gaps. the stripe spine is unbroken;
        retracted, the same flex-fill turns the rows into even colour bands */
-    /* the collapsed citations strip duplicates the pinned rail cell on phones —
-       and where the two happen to align, it reads as grey leaking out of the rail */
-    .lane.collapsed.cite{display:none}
     /* rows keep their lane truth on phones: each cell is exactly as tall as
        its lane and travels with it, but ruled and centred so the height reads
        as a cell, not a void. the outer box clips at the viewport; the inner
@@ -2822,16 +2819,13 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef} onMouseDown=${onMouseDown}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
-        <div class="rail-rows"
-            style=${pinCite ? { bottom: (footH + 52) + "px" } : null}>
+        <div class="rail-rows">
           <div class="rail-rows-inner" ref=${railRowsRef}>
             ${flowRows.map(function (lm) {
-              if (pinCite && lm.lane.cat === "Citations") return null;
               return railRow(lm);
             })}
           </div>
         </div>
-        ${pinCite && citeLm && html`<div class="rail-cite-pin" style=${{ bottom: (footH + 6) + "px" }}>${railRow(citeLm, "pinned")}</div>`}
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
