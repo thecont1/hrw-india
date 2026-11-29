@@ -2674,7 +2674,9 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
                      collapsed: false, cover: true });
         }
         var isC = lane.cat === CITE_KEY ? true : !!collapsed[lane.cat];
-        var h = isC ? COLLAPSED_H : Math.max(46, lane.subRows * pitch);
+        /* the citations strip is a resting state, not a collapsed-afterthought:
+           it must be tall enough to carry its own title */
+        var h = isC ? (lane.cat === CITE_KEY ? 46 : COLLAPSED_H) : Math.max(46, lane.subRows * pitch);
         var rowPitch = isC ? 0 : h / lane.subRows;
         /* lines first, then the card is exactly as tall as the text it holds:
            fixed-pixel heights clamped against fractional line budgets were
