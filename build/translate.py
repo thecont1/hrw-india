@@ -71,6 +71,97 @@ CAT_EN = {
 }
 
 
+# ---------------------------------------------------------------------------
+# Abbreviation normalisation.
+#
+# The user's decision (Jan 2027): institutional acronyms are written as
+# transliterated letter-names in the local script — সিবিআই, सीबीआई, ఈಡీ —
+# the dominant practice of quality Indic newspapers, never bare Latin.
+# Sarvam mostly complies but is inconsistent within and across events, so a
+# deterministic pass rewrites both Latin leftovers and minority variants to
+# one canonical form per acronym per language. The forms below are anchored
+# to the majority forms found in the translated corpus itself where they
+# existed (एसआईआर, எஸ்ஐஆர், চিবিআই→সিবিআই, సీబీఐ, ಸಿಬಿಐ) and to each script's
+# letter-name conventions elsewhere. Idempotent; runs at write time and
+# standalone via --normalize.
+# ---------------------------------------------------------------------------
+CANON = {
+ "hi": {"SIR":"एसआईआर","CBI":"सीबीआई","ED":"ईडी","NIA":"एनआईए","UAPA":"यूएपीए","FCRA":"एफसीआरए","NCRB":"एनसीआरबी","NHRC":"एनएचआरसी","RTI":"आरटीआई","CAA":"सीएए","PMLA":"पीएमएलए","BJP":"बीजेपी"},
+ "mr": {"SIR":"एसआईआर","CBI":"सीबीआई","ED":"ईडी","NIA":"एनआईए","UAPA":"यूएपीए","FCRA":"एफसीआरए","NCRB":"एनसीआरबी","NHRC":"एनएचआरसी","RTI":"आरटीआई","CAA":"सीएए","PMLA":"पीएमएलए","BJP":"बीजेपी"},
+ "bn": {"SIR":"এসআইআর","CBI":"সিবিআই","ED":"ইডি","NIA":"এনআইএ","UAPA":"ইউএপিএ","FCRA":"এফসিআরএ","NCRB":"এনসিআরবি","NHRC":"এনএইচআরসি","RTI":"আরটিআই","CAA":"সিএএ","PMLA":"পিএমএলএ","BJP":"বিজেপি"},
+ "as": {"SIR":"এসআইআৰ","CBI":"চিবিআই","ED":"ইডি","NIA":"এনআইএ","UAPA":"ইউএপিএ","FCRA":"এফচিআৰএ","NCRB":"এনচিআৰবি","NHRC":"এনএইচআৰচি","RTI":"আৰটিআই","CAA":"চিএএ","PMLA":"পিএমএলএ","BJP":"বিজেপি"},
+ "gu": {"SIR":"એસઆઈઆર","CBI":"સીબીઆઈ","ED":"ઈડી","NIA":"એનઆઈએ","UAPA":"યુએપીએ","FCRA":"એફસીઆરએ","NCRB":"એનસીઆરબી","NHRC":"એનએચઆરસી","RTI":"આરટીઆઈ","CAA":"સીએએ","PMLA":"પીએમએલએ","BJP":"બીજેપી"},
+ "pa": {"SIR":"ਐਸਆਈਆਰ","CBI":"ਸੀਬੀਆਈ","ED":"ਈਡੀ","NIA":"ਐਨਆਈਏ","UAPA":"ਯੂਏਪੀਏ","FCRA":"ਐਫਸੀਆਰਏ","NCRB":"ਐਨਸੀਆਰਬੀ","NHRC":"ਐਨਐੱਚਆਰਸੀ","RTI":"ਆਰਟੀਆਈ","CAA":"ਸੀਏਏ","PMLA":"ਪੀਐਮਐਲਏ","BJP":"ਬੀਜੇਪੀ"},
+ "or": {"SIR":"ଏସଆଇଆର","CBI":"ସୀବୀଆଇ","ED":"ଈଡୀ","NIA":"ଏନଆଇଏ","UAPA":"ୟୁଏପିଏ","FCRA":"ଏଫସୀଆରଏ","NCRB":"ଏନସୀଆରବୀ","NHRC":"ଏନଏଚଆରସି","RTI":"ଆରଟିଆଇ","CAA":"ସୀଏଏ","PMLA":"ପୀଏମଏଲଏ","BJP":"ବୀଜେପୀ"},
+ "ta": {"SIR":"எஸ்ஐஆர்","CBI":"சிபிஐ","ED":"ஈடி","NIA":"என்ஐஏ","UAPA":"யூஏபிஏ","FCRA":"எஃப்சிஆர்ஏ","NCRB":"என்சிஆர்பி","NHRC":"என்எச்ஆர்சி","RTI":"ஆர்டிஐ","CAA":"சிஏஏ","PMLA":"பிஎம்எல்ஏ","BJP":"பிஜேபி"},
+ "te": {"SIR":"ఎస్ఐఆర్","CBI":"సీబీఐ","ED":"ఈడీ","NIA":"ఎన్ఐఏ","UAPA":"యూఏపీఏ","FCRA":"ఎఫ్సీఆర్ఏ","NCRB":"ఎన్సీఆర్బీ","NHRC":"ఎన్ఎచ్ఆర్సీ","RTI":"ఆర్టీఐ","CAA":"సీఏఏ","PMLA":"పీఎమ్ఎల్ఏ","BJP":"బీజేపీ"},
+ "kn": {"SIR":"ಎಸ್ಐಆರ್","CBI":"ಸಿಬಿಐ","ED":"ಈಡಿ","NIA":"ಎನ್ಐಎ","UAPA":"ಯೂಎಪಿಎ","FCRA":"ಎಫ್ಸಿಆರ್ಎ","NCRB":"ಎನ್ಸಿಆರ್ಬಿ","NHRC":"ಎನ್ಎಚ್ಆರ್ಸಿ","RTI":"ಆರ್ಟಿಐ","CAA":"ಸಿಎಎ","PMLA":"ಪಿಎಮ್ಎಲ್ಎ","BJP":"ಬಿಜೆಪಿ"},
+ "ml": {"SIR":"എസ്ഐആർ","CBI":"സിബിഐ","ED":"ഈഡി","NIA":"എൻഐഎ","UAPA":"യൂഎപിഎ","FCRA":"എഫ്സിആർഎ","NCRB":"എൻസിആർബി","NHRC":"എൻഎച്ച്ആർസി","RTI":"ആർടിഐ","CAA":"സിഎഎ","PMLA":"പിഎമ്എൽഎ","BJP":"ബിജെപി"},
+}
+
+# minority transliteration variants measured in the corpus, mapped to canon
+VARIANTS = {
+ "te": {"CBI": ["సిబిఐ"]},
+}
+
+
+def normalize_text(txt, code):
+    import re as _re
+    table = CANON.get(code)
+    if not table or not txt:
+        return txt
+    for acr, canon in table.items():
+        txt = _re.sub(r"(?<![A-Za-z])" + acr + r"(?![A-Za-z])", canon, txt)
+        for var in VARIANTS.get(code, {}).get(acr, []):
+            if var != canon:
+                txt = txt.replace(var, canon)
+    # a translation that glossed itself — এসআইআর (SIR) — collapses once the
+    # Latin in the parenthesis is rewritten: X (X) reads as X
+    for acr, canon in table.items():
+        txt = txt.replace(canon + " (" + canon + ")", canon)
+        txt = txt.replace("(" + canon + ") " + canon, canon)
+    return txt
+
+
+def normalize_pack(pack, code):
+    n = 0
+    for key, val in pack.get("events", {}).items():
+        for field in ("t", "k", "s"):
+            old = val.get(field)
+            if old:
+                new = normalize_text(old, code)
+                if new != old:
+                    val[field] = new
+                    n += 1
+    return n
+
+
+# template placeholders are translated *inside the braces* by sarvam —
+# "{cat}" comes back as "{ಬೆಕ್ಕು}" (the animal). Digits pass through
+# untouched, so placeholders travel as numeric sentinels and return
+# to braces after translation.
+PLACEHOLDERS = {"{n}": "770001", "{total}": "770002", "{cat}": "770003",
+                "{q}": "770004", "{min}": "770005"}
+
+
+def shield(lines):
+    out = []
+    for line in lines:
+        for ph, dig in PLACEHOLDERS.items():
+            line = line.replace(ph, dig)
+        out.append(line)
+    return out
+
+
+def unshield(lines):
+    out = []
+    for line in lines:
+        for ph, dig in PLACEHOLDERS.items():
+            line = line.replace(dig, ph)
+        out.append(line)
+    return out
+
+
 def hkey(s):
     """FNV-1a, bit-identical to the hkey() the page runs in JavaScript."""
     h = 0x811c9dc5
@@ -161,10 +252,11 @@ def main():
     ap.add_argument("--lang", help="translate only this pack code (e.g. hi)")
     ap.add_argument("--check", action="store_true", help="report what would be done, translate nothing")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--normalize", action="store_true", help="run only the abbreviation normalisation pass, no api calls")
     args = ap.parse_args()
 
     key = os.environ.get("SARVAM_API_KEY", "").strip()
-    if not key and not args.check:
+    if not key and not args.check and not args.normalize:
         print("SARVAM_API_KEY is not set — export it first")
         return 1
 
@@ -181,6 +273,25 @@ def main():
             "summary": r["Event Summary"],
             "src": srchash(r["Event Title"] + "|" + r["Key Entities"] + "|" + r["Event Summary"]),
         })
+
+    if args.normalize:
+        total = 0
+        for code in ([args.lang] if args.lang else sorted(LANGS)):
+            path = os.path.join(I18N, "%s.json" % code)
+            if not os.path.exists(path):
+                continue
+            pack = json.loads(read(path))
+            n = normalize_pack(pack, code)
+            if n:
+                tmp = path + ".tmp"
+                with io.open(tmp, "w", encoding="utf-8") as f:
+                    json.dump(pack, f, ensure_ascii=False, indent=1, sort_keys=True)
+                    f.write("\n")
+                os.replace(tmp, path)
+            print("  %s: %d fields normalised" % (code, n))
+            total += n
+        print("normalise done — %d fields" % total)
+        return 0
 
     targets = [args.lang] if args.lang else sorted(LANGS)
     for code in targets:
@@ -232,8 +343,8 @@ def main():
         def work(task):
             kind, k, lines = task
             try:
-                out = translate_lines(tr, lines, sarvam_code)
-                return (task, out, None)
+                out = translate_lines(tr, shield(lines), sarvam_code)
+                return (task, unshield(out), None)
             except Exception as exc:
                 return (task, None, exc)
 
@@ -276,6 +387,7 @@ def main():
             del pack["events"][k]
             pack["_meta"]["events"].pop(stale, None)
 
+        normalize_pack(pack, code)
         tmp = path + ".tmp"
         with io.open(tmp, "w", encoding="utf-8") as f:
             json.dump(pack, f, ensure_ascii=False, indent=1, sort_keys=True)

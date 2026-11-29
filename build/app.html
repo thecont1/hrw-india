@@ -23,7 +23,9 @@
 try {
   var t = localStorage.getItem("hrw-theme");
   if (t !== "light" && t !== "dark" && t !== "bw") {
-    t = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    /* first visit always opens in light — the print register is the piece's
+       home key; the OS preference only matters once the reader has chosen */
+    t = "light";
   }
   document.documentElement.setAttribute("data-theme", t);
 } catch (e) { document.documentElement.setAttribute("data-theme", "light"); }
@@ -67,15 +69,15 @@ __FONTS__
     --serif:"Fraunces","Iowan Old Style",Georgia,var(--indic-sans),serif;
     --sans:"DM Sans","Helvetica Neue",Arial,var(--indic-sans),sans-serif;
     --label:"DM Sans","Helvetica Neue",Arial,var(--indic-sans),sans-serif;
-    --mono:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;
+    --mono:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,var(--indic-sans),monospace;
     /* one scale, 1.2 ratio from 9px, expressed in rem so user settings are honoured */
-    --t-micro:0.5625rem;  /*  9.0px — badges, glosses, dates, hints        */
-    --t-cap:0.675rem;     /* 10.8px — captions, axis labels, controls     */
-    --t-small:0.81rem;    /* 13.0px — card titles, tooltips, fields       */
-    --t-body:0.972rem;    /* 15.6px — secondary reading                   */
-    --t-read:1rem;        /* 16.0px — long-form reading (drawer summary)  */
-    --t-sub:1.166rem;     /* 18.7px — sub-headings                        */
-    --t-lead:1.4rem;      /* 22.4px — the masthead                        */
+    --t-micro:0.625rem;   /* 10.0px — badges, glosses, dates, hints       */
+    --t-cap:0.71875rem;   /* 11.5px — captions, axis labels, controls     */
+    --t-small:0.90625rem; /* 14.5px — card titles, tooltips, fields       */
+    --t-body:1.05rem;     /* 16.8px — secondary reading                   */
+    --t-read:1.0625rem;   /* 17.0px — long-form reading (drawer summary)  */
+    --t-sub:1.25rem;      /* 20.0px — sub-headings                        */
+    --t-lead:1.5rem;      /* 24.0px — the masthead                        */
     /* spacing scale — every structural gap comes from here */
     --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px;
     /* motion */
@@ -174,7 +176,7 @@ __FONTS__
   .rail-toggle{display:flex;align-items:flex-start;gap:6px;flex:1 1 auto;min-width:0;
     background:none;border:0;padding:0;text-align:left;cursor:pointer;font:inherit;
     transition:color var(--fast) var(--ease)}
-  .rail-caret{font-size:9px;line-height:1.5;color:var(--ink-3);flex:0 0 auto}
+  .rail-caret{font-size:var(--t-micro);line-height:1.5;color:var(--ink-3);flex:0 0 auto}
   .rail-toggle:hover .rail-name{color:var(--ink)}
   .rail-toggle:hover .rail-caret{color:var(--hrw)}
   .rail-row.collapsed .rail-caret{color:var(--hrw)}
@@ -312,15 +314,15 @@ __FONTS__
   .card:focus-visible{outline:2px solid var(--hrw);outline-offset:2px;z-index:6;
     box-shadow:0 6px 20px var(--hrw-sh)}
   .card .bar{position:absolute;top:0;left:0;right:0;height:3px}
-  .card-meta{display:flex;align-items:center;gap:7px;padding:3px 8px 0;min-height:12px}
-  .card.flow .card-meta{padding:9px 10px 0}
+  .card-meta{display:flex;align-items:center;gap:7px;padding:5px 10px 0;min-height:15px}
+  .card.flow .card-meta{padding:11px 12px 0}
   .card-date{font-family:var(--mono);font-weight:500;font-size:var(--t-micro);line-height:1;color:var(--ink-3);
     letter-spacing:.01em;font-variant-numeric:tabular-nums}
   .card-date.year{font-family:var(--serif);font-weight:600;font-size:var(--t-cap);color:var(--ink-2);
     letter-spacing:.01em}
   .card-cat{font-family:var(--label);font-weight:700;font-size:var(--t-micro);line-height:1;letter-spacing:.11em;
     text-transform:uppercase;margin-left:auto;white-space:nowrap}
-  .card-title{padding:2px 8px 3px;font-family:var(--sans);font-weight:600;font-size:var(--t-small);line-height:1.2;
+  .card-title{padding:3px 10px 2px;font-family:var(--sans);font-weight:600;font-size:var(--t-small);line-height:1.32;
     color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 
   /* ---------- citation cards: print-note typography ----------
@@ -328,8 +330,8 @@ __FONTS__
      italic serif, the apparatus (URL, access date) small and muted.        */
   .cite-ref{margin-left:auto;font-family:var(--mono);font-weight:500;font-size:var(--t-micro);line-height:1;
     color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .cite-body{display:block;padding:5px 10px 12px;font-family:var(--sans);font-weight:400;
-    font-size:var(--t-small);line-height:1.55;color:var(--ink-2);word-break:break-word;
+  .cite-body{display:block;padding:5px 12px 13px;font-family:var(--sans);font-weight:400;
+    font-size:var(--t-small);line-height:1.62;color:var(--ink-2);word-break:break-word;
     hyphens:auto;-webkit-hyphens:auto;hanging-punctuation:first}
   .cite-q{font-family:var(--serif);font-style:italic;color:var(--ink)}
   .cite-url{font-family:var(--mono);font-size:var(--t-micro);line-height:1.55;color:var(--ink-3);
@@ -371,7 +373,7 @@ __FONTS__
   /* ---------- scattered Human Rights Watch marks ---------- */
 
   /* ---------- drawer ---------- */
-  .drawer{position:fixed;top:0;right:0;height:100vh;width:min(480px,95vw);z-index:100;display:flex;
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:min(520px,95vw);z-index:100;display:flex;
     flex-direction:column;background:var(--surface);border-left:1px solid var(--rule);
     box-shadow:-24px 0 60px var(--sh-md);transform:translateX(102%);
     transition:transform .24s cubic-bezier(.4,0,.2,1)}
@@ -396,8 +398,8 @@ __FONTS__
   .d-block{margin-bottom:18px}
   .d-label{font-family:var(--label);font-weight:700;font-size:var(--t-micro);line-height:1;letter-spacing:.16em;
     text-transform:uppercase;color:var(--ink-3);margin-bottom:7px}
-  .d-text{font-family:var(--sans);font-weight:400;font-size:var(--t-read);line-height:1.65;color:var(--ink-2);
-    max-width:62ch}
+  .d-text{font-family:var(--sans);font-weight:400;font-size:var(--t-read);line-height:1.7;color:var(--ink-2);
+    max-width:58ch}
   .cite-block{border-top:1px solid var(--rule);padding-top:16px;margin-top:2px}
   .cite-note{font-family:var(--sans);font-size:var(--t-small);line-height:1.5;color:var(--ink-3);margin-bottom:12px}
   .cite-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
@@ -468,6 +470,73 @@ __FONTS__
     box-shadow:24px 0 60px var(--sh-md);transform:translateX(-102%)}
   [dir="rtl"] .drawer.open{transform:translateX(0)}
   [dir="rtl"] .rail-count{margin-left:0;margin-inline-start:auto}
+
+  /* ---------- script-aware typography ----------
+     Latin metrics don't fit the Indic scripts: vowel signs and conjuncts
+     stack above and below the line, so a line-height tuned for Latin
+     collides glyphs vertically. Letterspacing is worse — it severs the
+     Devanagari headstroke and pulls Bengali/Tamil conjuncts apart — and
+     uppercase transforms are no-ops on caseless scripts, so the whole
+     label treatment reverts to quiet, evenly-tracked text. Urdu in
+     Nastaliq is deepest of all and gets the most air.               */
+  :lang(hi) .card-title,:lang(bn) .card-title,:lang(mr) .card-title,
+  :lang(te) .card-title,:lang(ta) .card-title,:lang(gu) .card-title,
+  :lang(kn) .card-title,:lang(or) .card-title,:lang(ml) .card-title,
+  :lang(pa) .card-title,:lang(as) .card-title{line-height:1.52}
+  :lang(ur) .card-title{line-height:1.75}
+
+  :lang(hi) .d-text,:lang(bn) .d-text,:lang(mr) .d-text,
+  :lang(te) .d-text,:lang(ta) .d-text,:lang(gu) .d-text,
+  :lang(kn) .d-text,:lang(or) .d-text,:lang(ml) .d-text,
+  :lang(pa) .d-text,:lang(as) .d-text{line-height:1.85}
+  :lang(ur) .d-text{line-height:2}
+
+  :lang(hi) .d-title,:lang(bn) .d-title,:lang(mr) .d-title,
+  :lang(te) .d-title,:lang(ta) .d-title,:lang(gu) .d-title,
+  :lang(kn) .d-title,:lang(or) .d-title,:lang(ml) .d-title,
+  :lang(pa) .d-title,:lang(as) .d-title{line-height:1.35;letter-spacing:0}
+  :lang(ur) .d-title{line-height:1.6;letter-spacing:0}
+
+  :lang(hi) .cite-body,:lang(bn) .cite-body,:lang(mr) .cite-body,
+  :lang(te) .cite-body,:lang(ta) .cite-body,:lang(gu) .cite-body,
+  :lang(kn) .cite-body,:lang(or) .cite-body,:lang(ml) .cite-body,
+  :lang(pa) .cite-body,:lang(as) .cite-body{line-height:1.75}
+  :lang(ur) .cite-body{line-height:1.9}
+
+  :lang(hi) .card-cat,:lang(bn) .card-cat,:lang(mr) .card-cat,
+  :lang(te) .card-cat,:lang(ta) .card-cat,:lang(gu) .card-cat,
+  :lang(ur) .card-cat,:lang(kn) .card-cat,:lang(or) .card-cat,
+  :lang(ml) .card-cat,:lang(pa) .card-cat,:lang(as) .card-cat,
+  :lang(hi) .badge,:lang(bn) .badge,:lang(mr) .badge,
+  :lang(te) .badge,:lang(ta) .badge,:lang(gu) .badge,
+  :lang(ur) .badge,:lang(kn) .badge,:lang(or) .badge,
+  :lang(ml) .badge,:lang(pa) .badge,:lang(as) .badge,
+  :lang(hi) .d-label,:lang(bn) .d-label,:lang(mr) .d-label,
+  :lang(te) .d-label,:lang(ta) .d-label,:lang(gu) .d-label,
+  :lang(ur) .d-label,:lang(kn) .d-label,:lang(or) .d-label,
+  :lang(ml) .d-label,:lang(pa) .d-label,:lang(as) .d-label,
+  :lang(hi) .drawer-eyebrow,:lang(bn) .drawer-eyebrow,:lang(mr) .drawer-eyebrow,
+  :lang(te) .drawer-eyebrow,:lang(ta) .drawer-eyebrow,:lang(gu) .drawer-eyebrow,
+  :lang(ur) .drawer-eyebrow,:lang(kn) .drawer-eyebrow,:lang(or) .drawer-eyebrow,
+  :lang(ml) .drawer-eyebrow,:lang(pa) .drawer-eyebrow,:lang(as) .drawer-eyebrow,
+  :lang(hi) .hint,:lang(bn) .hint,:lang(mr) .hint,
+  :lang(te) .hint,:lang(ta) .hint,:lang(gu) .hint,
+  :lang(ur) .hint,:lang(kn) .hint,:lang(or) .hint,
+  :lang(ml) .hint,:lang(pa) .hint,:lang(as) .hint,
+  :lang(hi) .sr-cat,:lang(bn) .sr-cat,:lang(mr) .sr-cat,
+  :lang(te) .sr-cat,:lang(ta) .sr-cat,:lang(gu) .sr-cat,
+  :lang(ur) .sr-cat,:lang(kn) .sr-cat,:lang(or) .sr-cat,
+  :lang(ml) .sr-cat,:lang(pa) .sr-cat,:lang(as) .sr-cat{
+    letter-spacing:0;text-transform:none;font-weight:700}
+
+  /* masthead + axis display type: the negative Latin tracking cramps
+     Indic glyphs, and the serif fallback isn't needed — system Indic
+     faces carry their own authority */
+  :lang(hi) .masthead-title,:lang(bn) .masthead-title,:lang(mr) .masthead-title,
+  :lang(te) .masthead-title,:lang(ta) .masthead-title,:lang(gu) .masthead-title,
+  :lang(ur) .masthead-title,:lang(kn) .masthead-title,:lang(or) .masthead-title,
+  :lang(ml) .masthead-title,:lang(pa) .masthead-title,:lang(as) .masthead-title{
+    letter-spacing:0;line-height:1.25}
 </style>
 
 </head>

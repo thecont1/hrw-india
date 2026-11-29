@@ -205,17 +205,17 @@
    * Configuration
    * ------------------------------------------------------------------ */
   var MIN_DATE  = "2014-01-01";  // crop: only events from 2014 Jan onwards
-  var MONTH_W   = 340;           // exact, uniform pixel width of every month
-  var CARD_W    = 210;           // card width
+  var MONTH_W   = 380;           // exact, uniform pixel width of every month
+  var CARD_W    = 232;           // card width
   var GAP_X     = 12;            // horizontal gap between different months
-  var GROUP_GAP = 5;             // tighter gap between cards of the same month
+  var GROUP_GAP = 8;             // tighter gap between cards of the same month
   var RAIL_W    = 220;           // frozen category rail width (desktop)
   var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
   var COLLAPSED_H = 22;          // height of a collapsed category row
   var RIGHT_PAD = 40;
   var HEADER_H  = 54;
   var AXIS_BAND = 58;
-  var CARD_CHROME = 21;          // fixed vertical chrome of a card, in px (meta row + padding)
+  var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
   function prefersReducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -229,6 +229,12 @@
      past, whichever direction the page reads. In RTL browsers scrollLeft
      runs negative, so v is simply its negation. */
   var IS_RTL = false;
+  /* px per title line, for line-count fitting: Indic scripts stack vowel
+     signs and conjuncts far above and below the line, so their line-height
+     is taller (see the script-aware typography rules in the stylesheet);
+     Nastaliq Urdu is deepest of all. Mutated by the language loader. */
+  var TITLE_LH = 19.5;
+  function titleLHFor(code) { return code === "ur" ? 25.5 : (code === "en" ? 19.5 : 22); }
   function vGet(el) { return IS_RTL ? -el.scrollLeft : el.scrollLeft; }
   function vSet(el, v) { el.scrollLeft = IS_RTL ? -v : v; }
   function physToV(el, x) { return IS_RTL ? el.scrollWidth - x : x; }
@@ -849,8 +855,8 @@
       var bandsHeight = Math.max(120, bandsBottom - stackTop);
       var totalSubRows = layout ? layout.totalSubRows : 1;
       var pitch = bandsHeight / totalSubRows;
-      var cardH = Math.max(42, Math.min(96, Math.round(pitch - 8)));
-      var lines = Math.max(1, Math.min(5, Math.floor((cardH - CARD_CHROME) / 15.6)));
+      var lines = Math.max(1, Math.min(4, Math.floor((pitch - 8 - CARD_CHROME) / TITLE_LH)));
+      var cardH = Math.max(42, Math.ceil(CARD_CHROME + lines * TITLE_LH));
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
                totalSubRows: totalSubRows };
@@ -936,6 +942,7 @@
       document.documentElement.setAttribute("lang", code);
       document.documentElement.setAttribute("dir", meta ? meta.dir : "ltr");
       IS_RTL = !!(meta && meta.dir === "rtl");
+      TITLE_LH = titleLHFor(code);
       if (code === "en") {
         applyPack(null);
         applyEventText(allEvents, null);
@@ -964,6 +971,7 @@
           document.documentElement.setAttribute("lang", lang);
           document.documentElement.setAttribute("dir", curMeta ? curMeta.dir : "ltr");
           IS_RTL = !!(curMeta && curMeta.dir === "rtl");
+          TITLE_LH = titleLHFor(lang);
           applyPack(lang === "en" ? null : appliedPack.current);
           applyEventText(allEvents, lang === "en" ? null : appliedPack.current);
           setAllEvents(function (a) { return a.slice(); });
@@ -1183,7 +1191,9 @@
        bottom is the canvas y just past the last lane. */
     var laneMeta = useMemo(function () {
       if (!layout) return { rows: [], bottom: 0 };
-      var MIN_PITCH = 64;   /* row pitch floor: keeps cards readable, forces scroll when cramped */
+      /* row pitch floor: guarantees two full title lines whatever the script,
+         and lets the canvas scroll rather than compress below readability */
+      var MIN_PITCH = Math.ceil(CARD_CHROME + 2 * TITLE_LH + 8);
       var CITE_KEY = "Citations";
       /* the Citations strip never leaves the flow: opening the cover is a
          purely additive overlay, so no lane position, rail row or strip
@@ -1207,8 +1217,11 @@
         var isC = lane.cat === CITE_KEY ? true : !!collapsed[lane.cat];
         var h = isC ? COLLAPSED_H : Math.max(46, lane.subRows * pitch);
         var rowPitch = isC ? 0 : h / lane.subRows;
-        var cardH = isC ? 0 : Math.max(34, Math.min(96, Math.round(rowPitch - 8)));
-        var lines = Math.max(1, Math.min(5, Math.floor((cardH - CARD_CHROME) / 15.6)));
+        /* lines first, then the card is exactly as tall as the text it holds:
+           fixed-pixel heights clamped against fractional line budgets were
+           what cut glyphs mid-line and left dead space at the card foot */
+        var lines = isC ? 0 : Math.max(1, Math.min(4, Math.floor((rowPitch - 8 - CARD_CHROME) / TITLE_LH)));
+        var cardH = isC ? 0 : Math.max(34, Math.ceil(CARD_CHROME + lines * TITLE_LH));
         out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
         y += h;
       });
