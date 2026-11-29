@@ -117,27 +117,30 @@ try {
      one paper, no hue anywhere. Meaning never rode on hue in the first
      place — every category is named in text wherever its color appears —
      so nothing is lost when the color leaves */
+  /* black-and-white is a print edition, not a dimmed colour one: ink runs to
+     true black, hairlines carry real weight, and the mark is a #333 square —
+     the grayscale filter only ever produced a wishy-washy mid-gray */
   [data-theme="bw"]{
-    --paper:#ffffff; --paper-2:#f5f5f5; --surface:#ffffff;
-    --ink:#111111; --ink-2:#3a3a3a; --ink-3:#5f5f5f;
-    --rule:#e0e0e0; --rule-2:#c8c8c8;
-    --cite-ground:#dcdcdc; --cite-ground-hi:#cccccc;
-    --hrw:#111111;
+    --paper:#ffffff; --paper-2:#f2f2f2; --surface:#ffffff;
+    --ink:#000000; --ink-2:#262626; --ink-3:#454545;
+    --rule:#c9c9c9; --rule-2:#a3a3a3;
+    --cite-ground:#d4d4d4; --cite-ground-hi:#c2c2c2;
+    --hrw:#000000;
     --glass:rgba(255,255,255,.94); --glass-hi:rgba(255,255,255,.95);
-    --sh-sm:rgba(0,0,0,.06); --sh-md:rgba(0,0,0,.14); --sh-md2:rgba(0,0,0,.16); --sh-lg:rgba(0,0,0,.2);
-    --flash:rgba(0,0,0,.75);
-    --hrw-veil:rgba(0,0,0,.06); --hrw-veil-2:rgba(0,0,0,.1); --hrw-veil-3:rgba(0,0,0,.16);
-    --hrw-edge:rgba(0,0,0,.55); --hrw-sh:rgba(0,0,0,.2);
-    --c-laws:#1a1a1a;         --c-laws-ink:#1a1a1a;         --c-laws-tint:#f0f0f0;
-    --c-probes:#1a1a1a;       --c-probes-ink:#1a1a1a;       --c-probes-tint:#f0f0f0;
-    --c-courts:#1a1a1a;       --c-courts-ink:#1a1a1a;       --c-courts-tint:#f0f0f0;
-    --c-elections:#1a1a1a;    --c-elections-ink:#1a1a1a;    --c-elections-tint:#f0f0f0;
-    --c-rights:#1a1a1a;       --c-rights-ink:#1a1a1a;       --c-rights-tint:#f0f0f0;
-    --c-media:#1a1a1a;        --c-media-ink:#1a1a1a;        --c-media-tint:#f0f0f0;
-    --c-minorities:#1a1a1a;   --c-minorities-ink:#1a1a1a;   --c-minorities-tint:#f0f0f0;
-    --c-cites:#1a1a1a;        --c-cites-ink:#1a1a1a;        --c-cites-tint:#f0f0f0;
+    --sh-sm:rgba(0,0,0,.08); --sh-md:rgba(0,0,0,.18); --sh-md2:rgba(0,0,0,.2); --sh-lg:rgba(0,0,0,.24);
+    --flash:rgba(0,0,0,.85);
+    --hrw-veil:rgba(0,0,0,.08); --hrw-veil-2:rgba(0,0,0,.13); --hrw-veil-3:rgba(0,0,0,.2);
+    --hrw-edge:rgba(0,0,0,.7); --hrw-sh:rgba(0,0,0,.25);
+    --c-laws:#000000;         --c-laws-ink:#000000;         --c-laws-tint:#e6e6e6;
+    --c-probes:#000000;       --c-probes-ink:#000000;       --c-probes-tint:#e6e6e6;
+    --c-courts:#000000;       --c-courts-ink:#000000;       --c-courts-tint:#e6e6e6;
+    --c-elections:#000000;    --c-elections-ink:#000000;    --c-elections-tint:#e6e6e6;
+    --c-rights:#000000;       --c-rights-ink:#000000;       --c-rights-tint:#e6e6e6;
+    --c-media:#000000;        --c-media-ink:#000000;        --c-media-tint:#e6e6e6;
+    --c-minorities:#000000;   --c-minorities-ink:#000000;   --c-minorities-tint:#e6e6e6;
+    --c-cites:#000000;        --c-cites-ink:#000000;        --c-cites-tint:#e6e6e6;
   }
-  [data-theme="bw"] .hrw-mark{filter:grayscale(1)}
+  [data-theme="bw"] .hrw-mark rect{fill:#333333}
   *{box-sizing:border-box}
   /* the root keeps the browser's 16px so every rem token resolves against it —
      putting a rem font-size on html would compound the scale */
