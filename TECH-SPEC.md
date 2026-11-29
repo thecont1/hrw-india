@@ -15,6 +15,12 @@ serves. Everything else — layout, swimlanes, search, i18n, the citations
 directory — is plain JavaScript in `build/app.js` running against the embedded
 data. No D3, no bundler, no network dependency at runtime.
 
+**Never hand-edit the generated files** — `hrw_india_timeline.html`,
+`hrw_india_timeline.md` and everything in `public/` are overwritten on every
+build. Edit the sources (the CSVs, or `build/`) and re-run the generator. The
+`CITATIONS` map inside `build/app.js` is likewise filled at build time from
+`hrw_citations.csv`; change the CSV, never the built file.
+
 ## Repository layout
 
 ```
@@ -27,12 +33,28 @@ build/
   build.py                 the generator + validator
   app.html                 the page template with __SLOT__ placeholders
   app.js                   the entire application
-  og.html                  OpenGraph image source
+  og.html                  OpenGraph image source (1200×630) — render it in
+                           a browser and save the capture as assets/og.png
+  assets/                  files served from the site root — favicon.svg + PNG
+                           fallbacks, apple-touch-icon.png, og.png — copied
+                           into public/ on every build
   vendor/                  react, react-dom, htm, fonts — pinned, offline
   i18n/                    strings.en.json + 12 translation packs
   translate.py             translation tooling for the packs
 wrangler.jsonc             Worker config (assets ./public, custom domain)
 ```
+
+## Data schema
+
+| File | Columns |
+|---|---|
+| `hrw_india_timeline.csv` | `Date`, `Date Precision`, `Event Title`, `Category`, `Key Entities`, `Event Summary`, `Citation Numbers` |
+| `hrw_citations.csv` | `Citation_Number`, `Date`, `Date Precision`, `Citation_Text` (verbatim from the report) — `Date` and `Date Precision` stay blank for undated citations such as statutes |
+
+`Citation Numbers` holds the superscript footnote numbers the report attaches
+to that event, separated by semicolons (`142; 143`), blank when the report
+attaches none. Every number must exist in `hrw_citations.csv` — the
+anti-hallucination guard.
 
 ## The build
 
@@ -54,8 +76,15 @@ includes:
 - template completeness — every `__SLOT__` placeholder must be filled
 - standalone asset presence — a missing font fails the build rather than
   silently shipping external references
+- duplicated or non-contiguous citation numbers, empty endnotes
+- sources containing `</script`, which would break the page
+- unbalanced or missing script elements in the output; the application
+  JavaScript itself is syntax-checked with `node --check` when node is present
 - `--check` drift detection — committed outputs are compared against a fresh
   in-memory build, so a stale generated file is a build failure
+
+Output is written through a temporary file and moved into place atomically, so
+an interrupted run can never leave a truncated page.
 
 ### Two output variants from one template
 
@@ -142,7 +171,10 @@ persisted, with the pre-paint bootstrap script preventing flashes.
 ## Deployment
 
 Cloudflare Workers Builds watches `main`: push → install → build command →
-deploy static assets from `public/` to `hrw.thecontrarian.in`. There is no
+deploy static assets from `public/` to `hrw.thecontrarian.in`. Because `public/`
+is gitignored, a fresh checkout has no deploy copy — the Workers build command
+must be `python3 build/build.py` so the copy is created before the assets are
+uploaded. There is no
 server-side code at all — the "Worker" is Cloudflare's static-assets
 machinery. Verify a deploy with:
 
