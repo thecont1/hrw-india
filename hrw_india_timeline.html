@@ -42,11 +42,11 @@ try {
     --cite-ground:#d5dce7; --cite-ground-hi:#c6d0de;
     --hrw:#0071CE;
     /* translucent surfaces, shadows and brand veils — themed per mode */
-    --glass:var(--glass); --glass-hi:var(--glass-hi);
-    --sh-sm:var(--sh-sm); --sh-md:var(--sh-md); --sh-md2:var(--sh-md2); --sh-lg:var(--sh-lg);
-    --flash:var(--flash);
-    --hrw-veil:var(--hrw-veil); --hrw-veil-2:var(--hrw-veil-2); --hrw-veil-3:var(--hrw-veil-3);
-    --hrw-edge:var(--hrw-edge); --hrw-sh:var(--hrw-sh);
+    --glass:rgba(255,255,255,.94); --glass-hi:rgba(255,255,255,.95);
+    --sh-sm:rgba(13,27,42,.05); --sh-md:rgba(13,27,42,.14); --sh-md2:rgba(13,27,42,.16); --sh-lg:rgba(13,27,42,.18);
+    --flash:rgba(71,85,105,.8);
+    --hrw-veil:rgba(0,113,206,.07); --hrw-veil-2:rgba(0,113,206,.14); --hrw-veil-3:rgba(0,113,206,.2);
+    --hrw-edge:rgba(0,113,206,.55); --hrw-sh:rgba(0,113,206,.22);
     /* category accents — referenced by var() from the category map in app.js */
     --c-laws:#2563EB;         --c-laws-ink:#1D4ED8;         --c-laws-tint:#F0F4FE;
     --c-probes:#EA580C;       --c-probes-ink:#C2410C;       --c-probes-tint:#FEF3EE;
@@ -90,7 +90,7 @@ try {
     --sh-sm:rgba(0,0,0,.2); --sh-md:rgba(0,0,0,.4); --sh-md2:rgba(0,0,0,.45); --sh-lg:rgba(0,0,0,.55);
     --flash:rgba(160,175,195,.85);
     --hrw-veil:rgba(75,163,232,.13); --hrw-veil-2:rgba(75,163,232,.2); --hrw-veil-3:rgba(75,163,232,.28);
-    --hrw-edge:rgba(75,163,232,.5); --hrw-sh:rgba(75,163,232,.3);
+    --hrw-edge:rgba(75,163,232,.65); --hrw-sh:rgba(75,163,232,.3);
     --c-laws:#5e9cf5;         --c-laws-ink:#93bdf9;         --c-laws-tint:#1b2740;
     --c-probes:#f28a4c;       --c-probes-ink:#f5ab7d;       --c-probes-tint:#3a2517;
     --c-courts:#2ec4b5;       --c-courts-ink:#65d6ca;       --c-courts-tint:#14332f;
@@ -111,11 +111,11 @@ try {
     --rule:#e0e0e0; --rule-2:#c8c8c8;
     --cite-ground:#dcdcdc; --cite-ground-hi:#cccccc;
     --hrw:#111111;
-    --glass:var(--glass); --glass-hi:var(--glass-hi);
+    --glass:rgba(255,255,255,.94); --glass-hi:rgba(255,255,255,.95);
     --sh-sm:rgba(0,0,0,.06); --sh-md:rgba(0,0,0,.14); --sh-md2:rgba(0,0,0,.16); --sh-lg:rgba(0,0,0,.2);
     --flash:rgba(0,0,0,.75);
     --hrw-veil:rgba(0,0,0,.06); --hrw-veil-2:rgba(0,0,0,.1); --hrw-veil-3:rgba(0,0,0,.16);
-    --hrw-edge:rgba(0,0,0,.4); --hrw-sh:rgba(0,0,0,.2);
+    --hrw-edge:rgba(0,0,0,.55); --hrw-sh:rgba(0,0,0,.2);
     --c-laws:#1a1a1a;         --c-laws-ink:#1a1a1a;         --c-laws-tint:#f0f0f0;
     --c-probes:#1a1a1a;       --c-probes-ink:#1a1a1a;       --c-probes-tint:#f0f0f0;
     --c-courts:#1a1a1a;       --c-courts-ink:#1a1a1a;       --c-courts-tint:#f0f0f0;
@@ -190,7 +190,7 @@ try {
     font-weight:400;line-height:1.45;color:var(--ink-2)}
   .colophon em{font-style:italic}
   .reset-btn{background:var(--hrw-veil);border:1px solid var(--hrw-edge);color:var(--hrw);cursor:pointer;
-    font-family:var(--label);font-size:var(--t-micro);font-weight:700;letter-spacing:.04em;
+    font-family:var(--label);font-size:var(--t-cap);font-weight:700;letter-spacing:.04em;
     padding:6px 9px;border-radius:6px;white-space:nowrap;transition:background var(--fast) var(--ease)}
   .reset-btn:hover{background:var(--hrw-veil-2)}
   .reset-btn:active{background:var(--hrw-veil-3)}
