@@ -197,16 +197,16 @@ try {
 
   /* ---------- mobile menu (the phone's options sheet) ---------- */
   .mmenu-backdrop{position:fixed;inset:0;z-index:105;background:rgba(10,16,26,.22)}
-  .mmenu{position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(340px,88vw);z-index:110;
-    display:flex;flex-direction:column;background:var(--surface);border-inline-start:1px solid var(--rule);
-    box-shadow:-18px 0 42px var(--sh-md)}
-  [dir="rtl"] .mmenu{box-shadow:18px 0 42px var(--sh-md)}
+  .mmenu{position:fixed;top:var(--header-h);bottom:0;left:0;right:0;z-index:110;
+    display:flex;flex-direction:column;background:var(--surface);
+    box-shadow:0 18px 42px var(--sh-md)}
   .mmenu-head{display:flex;justify-content:flex-end;padding:8px 10px;border-bottom:1px solid var(--rule)}
   .mmenu-body{flex:1 1 auto;overflow-y:auto;padding:6px 10px 20px}
   /* sections are comma-flows of links: compact, but each link padded to a
      ~44px line so taps do not stray onto neighbours */
   .mmenu-sec{padding:12px 4px 14px;line-height:1;border-bottom:1px solid var(--rule)}
-  .mmenu-sec:last-of-type{border-bottom:0}
+  .mmenu-title{font-family:var(--label);font-size:var(--t-cap);font-weight:700;line-height:1.4;
+    letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);padding:0 8px 4px}
   .mmenu-link{display:inline-block;padding:11px 8px;margin:2px 0;border:0;background:none;
     font-family:var(--label);font-size:var(--t-body);font-weight:500;line-height:1.25;
     color:var(--ink-2);text-align:start;cursor:pointer;border-radius:6px}
@@ -215,8 +215,7 @@ try {
   .mmenu-link.active{color:var(--hrw);font-weight:700}
   .mmenu-year{font-family:var(--mono);font-size:var(--t-small);font-variant-numeric:tabular-nums}
   .mmenu-tick{font-weight:700}
-  .mmenu-sep{color:var(--ink-3);font-size:var(--t-small)}
-  .mmenu-foot{margin-top:6px;padding:16px 6px 4px;border-top:1px solid var(--rule);
+  .mmenu-foot{margin-top:6px;padding:16px 6px 4px;
     display:flex;flex-direction:column;gap:12px}
   .mmenu-foot .rail-logo svg{width:88px;height:88px}
   .mmenu-foot .colophon{margin:0;display:block;font-size:var(--t-small);line-height:1.55;color:var(--ink-2)}
@@ -1198,8 +1197,8 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
    * same objects, so a language change re-renders without re-laying
    * out the timeline: scroll position simply survives.
    * ------------------------------------------------------------------ */
-  var STR_EN = {"_comment": "UI strings for the timeline — the single source of truth. build.py bakes these into the page as the English default; translate.py renders every other language from them. Templates use {n}, {total}, {q}, {cat} — keep the braces intact in translations.", "axis-newer": "NEWER", "axis-older": "OLDER", "cite-close-tip": "Collapse Citations", "cite-count-many": "{n} endnotes attached to this event in the report body", "cite-count-one": "{n} endnote attached to this event in the report body", "cite-missing": "Citation text not present in the report endnotes.", "cite-no-endnote": "No specific endnote cited in report", "cite-sources-label": "Sources & citations", "cites-strip-tip": "{n} dated endnotes since 2014 are shown; the report has {total} endnotes in all — the rest are ibids, pre-2014 sources, or undated statutes, and appear in event details", "collapse-cat": "Collapse {cat}", "colophon-source": "Source", "count-of": "{n} of {total}", "cr-label": "Interactive timeline", "cr-report": "Report", "drawer-close-aria": "Close detail panel", "drawer-eyebrow": "Event detail", "empty-data-title": "No events to show", "empty-none-body": "No events dated {min} or later were found in the embedded dataset.", "empty-none-title": "Nothing to show", "endnote-n": "Endnote {n}", "expand-all": "Expand all rows", "expand-cat": "Expand {cat}", "ibid-unresolved": "— refers to [{n}], which could not be resolved", "jump-placeholder": "Jump to year…", "jump-tip": "Jump to a year", "lang-aria": "Language", "masthead-title": "Modi’s Authoritarian Playbook in India", "next-event": "Next event", "prev-event": "Previous event", "relevance": "Relevance", "search-aria": "Search events", "search-none": "No event matches “{q}”.", "search-placeholder": "Search events, entities, summaries…", "sort-by-date": "Sort by date", "sort-by-number": "Sort by number", "sort-tip": "Order the endnotes in the pane", "theme-bw": "B&W", "theme-dark": "Dark", "theme-light": "Light", "theme-tip": "Viewing mode — click to cycle light, dark, black-and-white", "undated": "Undated"};
-  var I18N_V = "e81c2c076cde";
+  var STR_EN = {"_comment": "UI strings for the timeline — the single source of truth. build.py bakes these into the page as the English default; translate.py renders every other language from them. Templates use {n}, {total}, {q}, {cat} — keep the braces intact in translations.", "axis-newer": "NEWER", "axis-older": "OLDER", "cite-close-tip": "Collapse Citations", "cite-count-many": "{n} endnotes attached to this event in the report body", "cite-count-one": "{n} endnote attached to this event in the report body", "cite-missing": "Citation text not present in the report endnotes.", "cite-no-endnote": "No specific endnote cited in report", "cite-sources-label": "Sources & citations", "cites-strip-tip": "{n} dated endnotes since 2014 are shown; the report has {total} endnotes in all — the rest are ibids, pre-2014 sources, or undated statutes, and appear in event details", "collapse-cat": "Collapse {cat}", "colophon-source": "Source", "count-of": "{n} of {total}", "cr-label": "Interactive timeline", "cr-report": "Report", "drawer-close-aria": "Close detail panel", "drawer-eyebrow": "Event detail", "empty-data-title": "No events to show", "empty-none-body": "No events dated {min} or later were found in the embedded dataset.", "empty-none-title": "Nothing to show", "endnote-n": "Endnote {n}", "expand-all": "Expand all rows", "expand-cat": "Expand {cat}", "ibid-unresolved": "— refers to [{n}], which could not be resolved", "jump-placeholder": "Jump to year…", "jump-tip": "Jump to a year", "lang-aria": "Language", "masthead-title": "Modi’s Authoritarian Playbook in India", "menu-theme": "Theme", "next-event": "Next event", "prev-event": "Previous event", "relevance": "Relevance", "search-aria": "Search events", "search-none": "No event matches “{q}”.", "search-placeholder": "Search events, entities, summaries…", "sort-by-date": "Sort by date", "sort-by-number": "Sort by number", "sort-tip": "Order the endnotes in the pane", "theme-bw": "B&W", "theme-dark": "Dark", "theme-light": "Light", "theme-tip": "Viewing mode — click to cycle light, dark, black-and-white", "undated": "Undated"};
+  var I18N_V = "5a01e43fd281";
   var T = STR_EN;
 
   /* the menu offers only languages whose packs actually published —
@@ -1999,16 +1998,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     function tick(on) {
       return on ? html`<span class="mmenu-tick" aria-hidden="true">\u00a0\u2713</span>` : null;
     }
-    /* comma-flow: links separated by a non-clickable comma, so a near-miss
-       tap never fires the neighbour */
-    function flow(items) {
-      var out = [];
-      items.forEach(function (it, i) {
-        if (i) out.push(html`<span class="mmenu-sep" aria-hidden="true">, </span>`);
-        out.push(it);
-      });
-      return out;
-    }
+    function flow(items) { return items; }
     var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
@@ -2022,6 +2012,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         </div>
         <div class="mmenu-body">
           <div class="mmenu-sec">
+            <div class="mmenu-title">${T["menu-theme"]}</div>
             ${flow(themes.map(function (th) {
               return html`<button key=${th[0]} class=${"mmenu-link" + (props.theme === th[0] ? " active" : "")}
                   onClick=${function () { props.onSetTheme(th[0]); props.onClose(); }}>
@@ -2029,6 +2020,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             }))}
           </div>
           <div class="mmenu-sec">
+            <div class="mmenu-title">${T["lang-aria"]}</div>
             ${flow(LANGS.map(function (l) {
               return html`<button key=${l.code} class=${"mmenu-link" + (props.lang === l.code ? " active" : "")}
                   onClick=${function () { props.onLang({ target: { value: l.code } }); props.onClose(); }}>
@@ -2036,6 +2028,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             }))}
           </div>
           <div class="mmenu-sec">
+            <div class="mmenu-title">${T["jump-tip"]}</div>
             ${flow(props.years.map(function (y) {
               return html`<button key=${y} class="mmenu-link mmenu-year"
                   onClick=${function () { props.onJump({ target: { value: String(y) } }); props.onClose(); }}>

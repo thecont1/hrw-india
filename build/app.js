@@ -822,16 +822,7 @@
     function tick(on) {
       return on ? html`<span class="mmenu-tick" aria-hidden="true">\u00a0\u2713</span>` : null;
     }
-    /* comma-flow: links separated by a non-clickable comma, so a near-miss
-       tap never fires the neighbour */
-    function flow(items) {
-      var out = [];
-      items.forEach(function (it, i) {
-        if (i) out.push(html`<span class="mmenu-sep" aria-hidden="true">, </span>`);
-        out.push(it);
-      });
-      return out;
-    }
+    function flow(items) { return items; }
     var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
@@ -845,6 +836,7 @@
         </div>
         <div class="mmenu-body">
           <div class="mmenu-sec">
+            <div class="mmenu-title">${T["menu-theme"]}</div>
             ${flow(themes.map(function (th) {
               return html`<button key=${th[0]} class=${"mmenu-link" + (props.theme === th[0] ? " active" : "")}
                   onClick=${function () { props.onSetTheme(th[0]); props.onClose(); }}>
@@ -852,6 +844,7 @@
             }))}
           </div>
           <div class="mmenu-sec">
+            <div class="mmenu-title">${T["lang-aria"]}</div>
             ${flow(LANGS.map(function (l) {
               return html`<button key=${l.code} class=${"mmenu-link" + (props.lang === l.code ? " active" : "")}
                   onClick=${function () { props.onLang({ target: { value: l.code } }); props.onClose(); }}>
@@ -859,6 +852,7 @@
             }))}
           </div>
           <div class="mmenu-sec">
+            <div class="mmenu-title">${T["jump-tip"]}</div>
             ${flow(props.years.map(function (y) {
               return html`<button key=${y} class="mmenu-link mmenu-year"
                   onClick=${function () { props.onJump({ target: { value: String(y) } }); props.onClose(); }}>
