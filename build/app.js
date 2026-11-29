@@ -250,7 +250,7 @@
   var CATS = [
     { key: "Parliament & Legislation",     plain: "Laws & Parliament",   short: "Laws",     gloss: "Bills, amendments and votes",
       color: "var(--c-laws)", ink: "var(--c-laws-ink)", tint: "var(--c-laws-tint)" },
-    { key: "Investigative Agencies",       plain: "Investigations",      short: "Probes",   gloss: "CBI, ED and NIA investigations",
+    { key: "Investigative Agencies",       plain: "Inves­ti­ga­tions",      short: "Probes",   gloss: "CBI, ED and NIA investigations",
       color: "var(--c-probes)", ink: "var(--c-probes-ink)", tint: "var(--c-probes-tint)" },
     { key: "Judiciary",                    plain: "Courts",              short: "Courts",   gloss: "Court rulings and judgments",
       color: "var(--c-courts)", ink: "var(--c-courts-ink)", tint: "var(--c-courts-tint)" },
