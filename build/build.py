@@ -258,9 +258,11 @@ def build_html(events_raw, notes, cite_meta, problems):
         problems.add("build", "the citations contain '</scr'")
 
     # dated citations become timeline events on the Citations lane;
-    # undated ones (statutes, "Ibid.") only appear inside the drawer
+    # undated ones (statutes, "Ibid.") only appear inside the drawer, and
+    # ibid-only endnotes are noise on the lane, so they are skipped too
     cite_events = [{"n": n, "date": cite_meta[n][0], "precision": cite_meta[n][1],
-                    "text": notes[n]} for n in sorted(cite_meta)]
+                    "text": notes[n]} for n in sorted(cite_meta)
+                   if not re.match(r"(?i)^ibid\b", notes[n].strip())]
     cite_events_json = json.dumps(cite_events, ensure_ascii=False)
     if "</scr" in cite_events_json.lower():
         problems.add("build", "the citation events contain '</scr'")

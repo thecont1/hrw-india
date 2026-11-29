@@ -138,6 +138,16 @@ __FONTS__
   .lane.collapsed{border-top:2px solid var(--lane);cursor:pointer}
   .lane.collapsed:hover{background:#eef3fa}
 
+  /* the Citations lane slides open upward over every other lane */
+  .lane.cites{transition:top .38s var(--ease),height .38s var(--ease)}
+  .lane.cover{overflow-y:auto;overflow-x:hidden;border-top:3px solid var(--lane);
+    box-shadow:0 -14px 34px rgba(13,27,42,.14);scrollbar-width:thin;
+    scrollbar-color:var(--rule-2) transparent}
+  .lane.cover::-webkit-scrollbar{width:10px}
+  .lane.cover::-webkit-scrollbar-track{background:transparent}
+  .lane.cover::-webkit-scrollbar-thumb{background:var(--rule-2);border-radius:6px}
+  .card.nolink{cursor:default}
+
   /* ---------- axis ---------- */
   .axis{position:absolute;left:0;pointer-events:none;overflow:visible;z-index:3}
   .axis-line{stroke:var(--rule);stroke-width:1;shape-rendering:crispEdges}

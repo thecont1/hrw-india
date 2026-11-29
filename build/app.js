@@ -427,11 +427,12 @@
    * ------------------------------------------------------------------ */
   function Card(props) {
     var ev = props.ev, cat = CATMAP[ev.category] || { color: "#64748B", ink: "#475569", short: "Other", plain: "Other", tint: "#F3F5F8" };
+    var isCite = ev.category === "Citations";
     return html`
-      <button type="button" class="card"
-           aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + ev.title}
+      <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "")}
+           aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title)}
            style=${{ left: props.x + "px", top: props.y + "px", width: CARD_W + "px",
-                     height: props.cardH + "px", borderColor: cat.color + "55",
+                     height: props.autoH ? "auto" : props.cardH + "px", borderColor: cat.color + "55",
                      "--tint": cat.tint, "--edge": cat.color }}
            onClick=${function () { props.onSelect(ev); }}>
         <span class="bar" style=${{ background: cat.color }}></span>
@@ -439,7 +440,7 @@
           <span class=${"card-date" + (ev.precision === "Year" ? " year" : "")}>${ev._disp || ev.date}</span>
           <span class="card-cat" style=${{ color: cat.ink }}>${cat.short}</span>
         </span>
-        <span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${ev.blurb || ev.title}</span>
+        <span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${isCite ? ev.summary : (ev.blurb || ev.title)}</span>
       </button>`;
   }
 
@@ -556,8 +557,8 @@
                           <span class="sr-cat" style=${{ color: cat.ink, background: cat.tint }}>${cat.short}</span>
                           <span class="sr-score" title="Relevance">${r.score}</span>
                         </span>
-                        <span class="sr-title">${r.ev.title}</span>
-                        <span class="sr-ent">${r.ev.entities}</span>
+                        <span class="sr-title">${r.ev.blurb || r.ev.title}</span>
+                        ${r.ev.entities ? html`<span class="sr-ent">${r.ev.entities}</span>` : null}
                       </button>`;
                     })
                   : html`<div class="sr-empty">No event matches “${props.query}”.</div>`}
@@ -577,9 +578,11 @@
       /* dated endnotes ride the same lanes as events, on the Citations row */
       CITE_EVENTS.forEach(function (c) {
         var blurb = c.text.length > 84 ? c.text.slice(0, 84).replace(/\s+\S*$/, "") + "…" : c.text;
+        var um = c.text.match(/https?:\/\/[^\s"'<>)\]]+/);
+        var url = um ? um[0].replace(/[.,;:!?]+$/, "") : null;
         evs.push({ id: "c" + c.n, date: c.date, precision: c.precision,
                    title: "Citation " + c.n, category: "Citations",
-                   entities: "", summary: c.text, cites: "", blurb: blurb });
+                   entities: "", summary: c.text, cites: "", blurb: blurb, url: url });
       });
       return evs;
     });
@@ -593,7 +596,7 @@
     var s8 = useState(-1);   var activeIdx = s8[0], setActiveIdx = s8[1];
     var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
-    var s10 = useState({});  var collapsed = s10[0], setCollapsed = s10[1];
+    var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
     var dropRef = useRef(null);
     var railRef = useRef(null);
     var footRef = useRef(null);
@@ -646,6 +649,10 @@
       var el = scrollRef.current; if (!el) return;
       var onWheel = function (e) {
         if (e.ctrlKey) return;
+        /* over the open Citations panel a plain vertical wheel scrolls the
+           panel itself; shift or a horizontal-dominant wheel still pans */
+        var cover = e.target && e.target.closest && e.target.closest(".lane.cover");
+        if (cover && !e.shiftKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
         e.preventDefault();
         var d = e.deltaY;
         if (e.deltaMode === 1) d *= 18;
@@ -708,8 +715,15 @@
     var onSearchFocus = useCallback(function () { setDropOpen(true); }, []);
     var onActive = useCallback(function (i) { setActiveIdx(i); }, []);
 
-    /* clicking a result goes to that card on the timeline and opens its detail */
+    /* clicking a result goes to that card on the timeline and opens its detail;
+       a citation result opens its link instead */
     var onPick = useCallback(function (ev) {
+      if (ev.category === "Citations") {
+        setDropOpen(false);
+        setActiveIdx(-1);
+        if (ev.url) window.open(ev.url, "_blank", "noopener");
+        return;
+      }
       var el = scrollRef.current;
       if (el) {
         var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
@@ -750,7 +764,14 @@
       return layout ? layout.events : [];
     }, [layout]);
 
-    var onSelect = useCallback(function (e) { setSelected(e); }, []);
+    /* citations link out instead of opening the detail panel */
+    var onSelect = useCallback(function (e) {
+      if (e.category === "Citations") {
+        if (e.url) window.open(e.url, "_blank", "noopener");
+        return;
+      }
+      setSelected(e);
+    }, []);
     var onClose = useCallback(function () { setSelected(null); }, []);
     var onStep = useCallback(function (dir) {
       setSelected(function (cur) {
@@ -772,16 +793,36 @@
 
     var span = layout ? (Math.floor(layout.earliestAbs / 12) + "–" + Math.floor(layout.latestAbs / 12)) : "";
 
-    /* lane vertical positions */
+    /* lane vertical positions. The Citations lane never takes flow space:
+       collapsed it is a slim strip at the bottom; expanded it covers every
+       other lane from just under the header down to the axis. */
     var laneMeta = useMemo(function () {
       if (!layout) return [];
-      var expanded = layout.lanes.filter(function (l) { return !collapsed[l.cat]; });
-      var nCollapsed = layout.lanes.length - expanded.length;
+      var CITE_KEY = "Citations";
+      var coverOpen = layout.lanes.some(function (l) { return l.cat === CITE_KEY && !collapsed[l.cat]; });
+      var flowExpanded = layout.lanes.filter(function (l) { return l.cat !== CITE_KEY && !collapsed[l.cat]; });
+      var nCollapsed = layout.lanes.length - flowExpanded.length - (coverOpen ? 1 : 0);
       var avail = Math.max(120, metrics.bandsHeight - nCollapsed * COLLAPSED_H);
-      var totalSub = expanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
+      var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
       var out = [], y = metrics.stackTop;
       layout.lanes.forEach(function (lane) {
         var isC = !!collapsed[lane.cat];
+        var isCover = lane.cat === CITE_KEY && !isC;
+        if (isCover) {
+          /* estimate each card's height from its text so rows can be spaced;
+             the cards themselves size to their content (height:auto) */
+          var rowMax = {};
+          lane.cards.forEach(function (ev) {
+            var est = CARD_CHROME + 14 + Math.ceil(((ev.summary || "").length) / 24) * 15.6;
+            var r = ev._row;
+            if (!rowMax[r] || est > rowMax[r]) rowMax[r] = est;
+          });
+          var rowTop = {}, acc = 10;
+          for (var r = 0; r < lane.subRows; r++) { rowTop[r] = acc; acc += (rowMax[r] || 0) + 10; }
+          out.push({ lane: lane, y: metrics.stackTop, h: metrics.bandsBottom - metrics.stackTop,
+                     collapsed: false, cover: true, rowTop: rowTop, contentH: acc });
+          return;
+        }
         var h = isC ? COLLAPSED_H : Math.max(46, avail * lane.subRows / totalSub);
         var rowPitch = isC ? 0 : h / lane.subRows;
         var cardH = isC ? 0 : Math.max(34, Math.min(96, Math.round(rowPitch - 8)));
@@ -838,18 +879,28 @@
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
           ${laneMeta.map(function (lm) {
             var lcat = CATMAP[lm.lane.cat] || { color: "#64748B" };
-            return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "")}
+            var cls = "lane" + (lm.collapsed ? " collapsed" : "") +
+                      (lm.cover ? " cover" : "") + (lm.lane.cat === "Citations" ? " cites" : "");
+            return html`<div key=${lm.lane.cat} class=${cls}
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
                 onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>
               ${lm.collapsed
                 ? null
-                : lm.lane.cards.map(function (ev) {
-                    return html`<${Card} key=${ev.id} ev=${ev}
-                      x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - lm.cardH) / 2}
-                      cardH=${lm.cardH} lines=${lm.lines}
-                      onSelect=${onSelect} />`;
-                  })}
+                : lm.cover
+                  ? html`${lm.lane.cards.map(function (ev) {
+                        return html`<${Card} key=${ev.id} ev=${ev}
+                          x=${ev._x} y=${lm.rowTop[ev._row] + 4}
+                          cardH=${0} lines=${80} autoH=${true}
+                          onSelect=${onSelect} />`;
+                      })}
+                     <div aria-hidden="true" style=${{ height: lm.contentH + "px" }}></div>`
+                  : lm.lane.cards.map(function (ev) {
+                      return html`<${Card} key=${ev.id} ev=${ev}
+                        x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - lm.cardH) / 2}
+                        cardH=${lm.cardH} lines=${lm.lines}
+                        onSelect=${onSelect} />`;
+                    })}
             </div>`;
           })}
           <div class="watermark" aria-hidden="true"><span>Human Rights Watch</span></div>
