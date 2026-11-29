@@ -571,6 +571,10 @@ __FONTS__
     .rail-rows .rail-row{align-items:center;overflow:hidden;
       padding:0 6px 0 0;border-top:1px solid var(--rule)}
     .rail-rows .rail-row:first-child{border-top:0}
+    /* the citations row must seam perfectly with its lane: the lane carries
+       a 2px colour border, the row a 2px inset shadow — a hairline on top
+       of that would make 3px against 2px at the boundary */
+    .rail-rows .rail-row.cite{border-top:0}
     .icon-btn{width:44px;height:44px}
     .dd-item{min-height:44px;align-items:center;padding-top:6px;padding-bottom:6px}
     .empty{padding:var(--s-4)}
