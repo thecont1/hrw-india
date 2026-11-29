@@ -334,10 +334,10 @@ def check_output(html, problems):
     except Exception as exc:
         problems.add("output", "the page does not parse: %s" % exc)
         return
-    if p.scripts != 5:
-        problems.add("output", "the page has %d script elements, expected 5" % p.scripts)
-    if p.script_ends != 5:
-        problems.add("output", "the page closes %d script elements, expected 5" % p.script_ends)
+    if p.scripts != 6:
+        problems.add("output", "the page has %d script elements, expected 6" % p.scripts)
+    if p.script_ends != 6:
+        problems.add("output", "the page closes %d script elements, expected 6" % p.script_ends)
     node = shutil.which("node")
     if node:
         fd, tmp = tempfile.mkstemp(suffix=".js")

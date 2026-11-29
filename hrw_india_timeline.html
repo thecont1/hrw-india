@@ -19,6 +19,15 @@
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="So What's This Democracy We're Talking About? — Human Rights Watch" />
 <meta name="twitter:card" content="summary_large_image" />
+<script>
+try {
+  var t = localStorage.getItem("hrw-theme");
+  if (t !== "light" && t !== "dark" && t !== "bw") {
+    t = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+} catch (e) { document.documentElement.setAttribute("data-theme", "light"); }
+</script>
 <link rel="preload" href="/fraunces.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin />
@@ -32,6 +41,21 @@
     --rule:#e2e9f2; --rule-2:#ccd8e6;
     --cite-ground:#d5dce7; --cite-ground-hi:#c6d0de;
     --hrw:#0071CE;
+    /* translucent surfaces, shadows and brand veils — themed per mode */
+    --glass:var(--glass); --glass-hi:var(--glass-hi);
+    --sh-sm:var(--sh-sm); --sh-md:var(--sh-md); --sh-md2:var(--sh-md2); --sh-lg:var(--sh-lg);
+    --flash:var(--flash);
+    --hrw-veil:var(--hrw-veil); --hrw-veil-2:var(--hrw-veil-2); --hrw-veil-3:var(--hrw-veil-3);
+    --hrw-edge:var(--hrw-edge); --hrw-sh:var(--hrw-sh);
+    /* category accents — referenced by var() from the category map in app.js */
+    --c-laws:#2563EB;         --c-laws-ink:#1D4ED8;         --c-laws-tint:#F0F4FE;
+    --c-probes:#EA580C;       --c-probes-ink:#C2410C;       --c-probes-tint:#FEF3EE;
+    --c-courts:#0D9488;       --c-courts-ink:#0F766E;       --c-courts-tint:#EEF8F7;
+    --c-elections:#7C3AED;    --c-elections-ink:#6D28D9;    --c-elections-tint:#F6F1FE;
+    --c-rights:#16A34A;       --c-rights-ink:#15803D;       --c-rights-tint:#EFF9F2;
+    --c-media:#CA8A04;        --c-media-ink:#A16207;        --c-media-tint:#FBF7ED;
+    --c-minorities:#DB2777;   --c-minorities-ink:#BE185D;   --c-minorities-tint:#FCF0F5;
+    --c-cites:#475569;        --c-cites-ink:#334155;        --c-cites-tint:#F1F5F9;
     --serif:"Fraunces","Iowan Old Style",Georgia,serif;
     --sans:"DM Sans","Helvetica Neue",Arial,sans-serif;
     --label:"DM Sans","Helvetica Neue",Arial,sans-serif;
@@ -53,6 +77,55 @@
     --header-h:54px; --rail-w:220px;
     --focus:0 0 0 2px var(--paper), 0 0 0 4px var(--hrw);
   }
+
+  /* dark mode — the same bones, inverted: surfaces sink into blue-black,
+     inks lift, and every category hue is brightened to hold its contrast */
+  [data-theme="dark"]{
+    --paper:#0f141c; --paper-2:#141b25; --surface:#1a2230;
+    --ink:#e8edf4; --ink-2:#b3bfd0; --ink-3:#8394a9;
+    --rule:#26303f; --rule-2:#3b4a61;
+    --cite-ground:#28323f; --cite-ground-hi:#323e4e;
+    --hrw:#4ba3e8;
+    --glass:rgba(15,20,28,.94); --glass-hi:rgba(15,20,28,.95);
+    --sh-sm:rgba(0,0,0,.2); --sh-md:rgba(0,0,0,.4); --sh-md2:rgba(0,0,0,.45); --sh-lg:rgba(0,0,0,.55);
+    --flash:rgba(160,175,195,.85);
+    --hrw-veil:rgba(75,163,232,.13); --hrw-veil-2:rgba(75,163,232,.2); --hrw-veil-3:rgba(75,163,232,.28);
+    --hrw-edge:rgba(75,163,232,.5); --hrw-sh:rgba(75,163,232,.3);
+    --c-laws:#5e9cf5;         --c-laws-ink:#93bdf9;         --c-laws-tint:#1b2740;
+    --c-probes:#f28a4c;       --c-probes-ink:#f5ab7d;       --c-probes-tint:#3a2517;
+    --c-courts:#2ec4b5;       --c-courts-ink:#65d6ca;       --c-courts-tint:#14332f;
+    --c-elections:#a78bfa;    --c-elections-ink:#c1abfc;    --c-elections-tint:#2a2148;
+    --c-rights:#4ade80;       --c-rights-ink:#7ce6a4;       --c-rights-tint:#173321;
+    --c-media:#e5b13f;        --c-media-ink:#ecc76c;        --c-media-tint:#332a12;
+    --c-minorities:#f064a4;   --c-minorities-ink:#f48fbd;   --c-minorities-tint:#3c1829;
+    --c-cites:#8fa1b8;        --c-cites-ink:#a9bacd;        --c-cites-tint:#232d3c;
+  }
+
+  /* black-and-white mode — the print register taken literally: one ink,
+     one paper, no hue anywhere. Meaning never rode on hue in the first
+     place — every category is named in text wherever its color appears —
+     so nothing is lost when the color leaves */
+  [data-theme="bw"]{
+    --paper:#ffffff; --paper-2:#f5f5f5; --surface:#ffffff;
+    --ink:#111111; --ink-2:#3a3a3a; --ink-3:#5f5f5f;
+    --rule:#e0e0e0; --rule-2:#c8c8c8;
+    --cite-ground:#dcdcdc; --cite-ground-hi:#cccccc;
+    --hrw:#111111;
+    --glass:var(--glass); --glass-hi:var(--glass-hi);
+    --sh-sm:rgba(0,0,0,.06); --sh-md:rgba(0,0,0,.14); --sh-md2:rgba(0,0,0,.16); --sh-lg:rgba(0,0,0,.2);
+    --flash:rgba(0,0,0,.75);
+    --hrw-veil:rgba(0,0,0,.06); --hrw-veil-2:rgba(0,0,0,.1); --hrw-veil-3:rgba(0,0,0,.16);
+    --hrw-edge:rgba(0,0,0,.4); --hrw-sh:rgba(0,0,0,.2);
+    --c-laws:#1a1a1a;         --c-laws-ink:#1a1a1a;         --c-laws-tint:#f0f0f0;
+    --c-probes:#1a1a1a;       --c-probes-ink:#1a1a1a;       --c-probes-tint:#f0f0f0;
+    --c-courts:#1a1a1a;       --c-courts-ink:#1a1a1a;       --c-courts-tint:#f0f0f0;
+    --c-elections:#1a1a1a;    --c-elections-ink:#1a1a1a;    --c-elections-tint:#f0f0f0;
+    --c-rights:#1a1a1a;       --c-rights-ink:#1a1a1a;       --c-rights-tint:#f0f0f0;
+    --c-media:#1a1a1a;        --c-media-ink:#1a1a1a;        --c-media-tint:#f0f0f0;
+    --c-minorities:#1a1a1a;   --c-minorities-ink:#1a1a1a;   --c-minorities-tint:#f0f0f0;
+    --c-cites:#1a1a1a;        --c-cites-ink:#1a1a1a;        --c-cites-tint:#f0f0f0;
+  }
+  [data-theme="bw"] .hrw-mark{filter:grayscale(1)}
   *{box-sizing:border-box}
   /* the root keeps the browser's 16px so every rem token resolves against it —
      putting a rem font-size on html would compound the scale */
@@ -70,7 +143,7 @@
 
   /* ---------- masthead ---------- */
   .topbar{position:fixed;top:0;left:0;right:0;height:var(--header-h);z-index:40;display:flex;align-items:center;
-    gap:var(--s-4);padding:0 var(--s-4);background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+    gap:var(--s-4);padding:0 var(--s-4);background:var(--glass);backdrop-filter:blur(14px);
     -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
   .masthead{min-width:0;flex:1 1 auto;display:flex;align-items:center}
   .masthead-title{margin:0;font-family:var(--serif);font-weight:600;font-size:1.68rem;line-height:1.08;
@@ -86,7 +159,7 @@
   /* ---------- frozen category rail (the only category key + the filter) ---------- */
   .rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:20;pointer-events:none}
   .rail::before{content:"";position:absolute;left:0;right:0;top:var(--header-h);bottom:0;
-    background:rgba(255,255,255,.95);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    background:var(--glass-hi);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     border-right:1px solid var(--rule)}
   .rail-row{position:absolute;left:0;right:0;z-index:1;display:flex;align-items:flex-start;gap:2px;
     padding:var(--s-1) var(--s-3) 0 0;pointer-events:auto}
@@ -116,11 +189,11 @@
   .colophon{margin:0;flex:1 1 auto;min-width:0;font-family:var(--label);font-size:var(--t-micro);
     font-weight:400;line-height:1.45;color:var(--ink-2)}
   .colophon em{font-style:italic}
-  .reset-btn{background:rgba(0,113,206,.07);border:1px solid rgba(0,113,206,.4);color:var(--hrw);cursor:pointer;
+  .reset-btn{background:var(--hrw-veil);border:1px solid var(--hrw-edge);color:var(--hrw);cursor:pointer;
     font-family:var(--label);font-size:var(--t-micro);font-weight:700;letter-spacing:.04em;
     padding:6px 9px;border-radius:6px;white-space:nowrap;transition:background var(--fast) var(--ease)}
-  .reset-btn:hover{background:rgba(0,113,206,.14)}
-  .reset-btn:active{background:rgba(0,113,206,.2)}
+  .reset-btn:hover{background:var(--hrw-veil-2)}
+  .reset-btn:active{background:var(--hrw-veil-3)}
   .hint{margin:0;font-family:var(--label);font-size:var(--t-micro);font-weight:600;line-height:1.45;color:var(--ink-3);
     letter-spacing:.08em;text-transform:uppercase}
 
@@ -194,15 +267,15 @@
      no vertical scroll because every column is exactly the panel's height */
   .lane.cover{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--cite-ground);overflow-x:auto;overflow-y:hidden;
     border-top:3px solid var(--lane);border-bottom:2px solid var(--lane);
-    box-shadow:0 -14px 34px rgba(13,27,42,.14);scrollbar-width:thin;
+    box-shadow:0 -14px 34px var(--sh-md);scrollbar-width:thin;
     scrollbar-color:var(--rule-2) transparent;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
   .lane.cover::-webkit-scrollbar{height:10px;width:0}
   .cite-flow{column-width:320px;column-gap:22px;column-fill:auto;
     height:100%;box-sizing:border-box;padding:38px 4px 14px 20px}
   .card.flow{position:relative;display:block;width:auto;margin:0 0 14px 0;break-inside:avoid;overflow-y:auto;scrollbar-width:thin}
-  @keyframes cite-flash{0%{box-shadow:0 0 0 0 rgba(71,85,105,0)}15%{box-shadow:0 0 0 3px rgba(71,85,105,.8)}70%{box-shadow:0 0 0 3px rgba(71,85,105,.8)}100%{box-shadow:0 0 0 3px rgba(71,85,105,0)}}
+  @keyframes cite-flash{0%{box-shadow:0 0 0 0 transparent}15%{box-shadow:0 0 0 3px var(--flash)}70%{box-shadow:0 0 0 3px var(--flash)}100%{box-shadow:0 0 0 3px transparent}}
   .card.flow.flash{animation:cite-flash 1.8s ease}
-  @media (prefers-reduced-motion:reduce){.card.flow.flash{animation:none;box-shadow:0 0 0 3px rgba(71,85,105,.8)}}
+  @media (prefers-reduced-motion:reduce){.card.flow.flash{animation:none;box-shadow:0 0 0 3px var(--flash)}}
   .lane.cover::-webkit-scrollbar-track{background:transparent}
   .lane.cover::-webkit-scrollbar-thumb{background:var(--rule-2);border-radius:6px}
   .card.nolink{cursor:default}
@@ -221,14 +294,14 @@
 
   /* ---------- cards ---------- */
   .card{position:absolute;border-radius:0;background:var(--surface);border:1px solid var(--rule);
-    overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(13,27,42,.05);
+    overflow:hidden;cursor:pointer;box-shadow:0 1px 2px var(--sh-sm);
     transition:box-shadow var(--fast) var(--ease),border-color var(--fast) var(--ease),opacity var(--fast) var(--ease);z-index:3;
     display:block;padding:0;margin:0;font:inherit;color:inherit;text-align:left;appearance:none;-webkit-appearance:none}
-  .card:hover{background:var(--tint);box-shadow:0 6px 20px rgba(13,27,42,.14);
+  .card:hover{background:var(--tint);box-shadow:0 6px 20px var(--sh-md);
     border-color:var(--edge);z-index:5}
-  .card:active{background:var(--tint);box-shadow:0 2px 6px rgba(13,27,42,.16);border-color:var(--edge)}
+  .card:active{background:var(--tint);box-shadow:0 2px 6px var(--sh-md2);border-color:var(--edge)}
   .card:focus-visible{outline:2px solid var(--hrw);outline-offset:2px;z-index:6;
-    box-shadow:0 6px 20px rgba(0,113,206,.22)}
+    box-shadow:0 6px 20px var(--hrw-sh)}
   .card .bar{position:absolute;top:0;left:0;right:0;height:3px}
   .card-meta{display:flex;align-items:center;gap:7px;padding:3px 8px 0;min-height:12px}
   .card.flow .card-meta{padding:9px 10px 0}
@@ -269,7 +342,7 @@
   /* ---------- search results dropdown ---------- */
   .search-drop{position:absolute;top:calc(100% + 6px);right:0;width:400px;max-width:86vw;max-height:60vh;
     overflow-y:auto;z-index:55;background:var(--surface);border:1px solid var(--rule-2);border-radius:10px;
-    box-shadow:0 18px 48px rgba(13,27,42,.18);padding:var(--s-1)}
+    box-shadow:0 18px 48px var(--sh-lg);padding:var(--s-1)}
   .sr-item{display:block;width:100%;text-align:left;background:none;border:0;border-radius:7px;
     padding:9px 10px;cursor:pointer;margin:2px 0}
   .sr-item:hover,.sr-item.active{background:var(--paper-2)}
@@ -291,7 +364,7 @@
   /* ---------- drawer ---------- */
   .drawer{position:fixed;top:0;right:0;height:100vh;width:min(480px,95vw);z-index:100;display:flex;
     flex-direction:column;background:var(--surface);border-left:1px solid var(--rule);
-    box-shadow:-24px 0 60px rgba(20,17,15,.13);transform:translateX(102%);
+    box-shadow:-24px 0 60px var(--sh-md);transform:translateX(102%);
     transition:transform .24s cubic-bezier(.4,0,.2,1)}
   .drawer.open{transform:translateX(0)}
   .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:var(--s-3) var(--s-4);
@@ -344,7 +417,7 @@
   /* ---------- empty / error states ---------- */
   .empty{position:absolute;left:var(--rail-w);right:0;top:var(--header-h);bottom:0;z-index:12;display:flex;
     flex-direction:column;align-items:center;justify-content:center;gap:var(--s-2);padding:var(--s-6);
-    background:rgba(255,255,255,.94);text-align:center}
+    background:var(--glass);text-align:center}
   .empty-title{font-family:var(--serif);font-weight:600;font-size:var(--t-sub);margin:0;color:var(--ink);
     letter-spacing:-.01em}
   .empty-body{font-family:var(--sans);font-size:var(--t-body);line-height:1.65;margin:0;max-width:52ch;color:var(--ink-2)}
@@ -1047,21 +1120,21 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
      `plain` is the reader-facing lane name; `gloss` says what that lane holds. */
   var CATS = [
     { key: "Parliament & Legislation",     plain: "Laws & Parliament",   short: "Laws",     gloss: "Bills, amendments and votes",
-      color: "#2563EB", ink: "#1D4ED8", tint: "#F0F4FE" },
+      color: "var(--c-laws)", ink: "var(--c-laws-ink)", tint: "var(--c-laws-tint)" },
     { key: "Investigative Agencies",       plain: "Investigations",      short: "Probes",   gloss: "CBI, ED and NIA investigations",
-      color: "#EA580C", ink: "#C2410C", tint: "#FEF3EE" },
+      color: "var(--c-probes)", ink: "var(--c-probes-ink)", tint: "var(--c-probes-tint)" },
     { key: "Judiciary",                    plain: "Courts",              short: "Courts",   gloss: "Court rulings and judgments",
-      color: "#0D9488", ink: "#0F766E", tint: "#EEF8F7" },
+      color: "var(--c-courts)", ink: "var(--c-courts-ink)", tint: "var(--c-courts-tint)" },
     { key: "Election Commission",          plain: "Elections",           short: "Elections",gloss: "How elections are run",
-      color: "#7C3AED", ink: "#6D28D9", tint: "#F6F1FE" },
+      color: "var(--c-elections)", ink: "var(--c-elections-ink)", tint: "var(--c-elections-tint)" },
     { key: "Human Rights & Civil Society", plain: "Rights Groups",       short: "Rights",   gloss: "Watchdogs, lawyers, activists",
-      color: "#16A34A", ink: "#15803D", tint: "#EFF9F2" },
+      color: "var(--c-rights)", ink: "var(--c-rights-ink)", tint: "var(--c-rights-tint)" },
     { key: "Media & Speech",               plain: "Media & Speech",      short: "Media",    gloss: "Press, censorship, free speech",
-      color: "#CA8A04", ink: "#A16207", tint: "#FBF7ED" },
+      color: "var(--c-media)", ink: "var(--c-media-ink)", tint: "var(--c-media-tint)" },
     { key: "Religious Minorities",         plain: "Religious Minorities",short: "Minorities",gloss: "Violence against minorities",
-      color: "#DB2777", ink: "#BE185D", tint: "#FCF0F5" },
+      color: "var(--c-minorities)", ink: "var(--c-minorities-ink)", tint: "var(--c-minorities-tint)" },
     { key: "Citations",                   plain: "Citations",           short: "Cites",    gloss: "Dated report endnotes",
-      color: "#475569", ink: "#334155", tint: "#F1F5F9" }
+      color: "var(--c-cites)", ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" }
   ];
   var CATMAP = {};
   CATS.forEach(function (c) { CATMAP[c.key] = c; });
@@ -1350,9 +1423,9 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
    * Card
    * ------------------------------------------------------------------ */
   function Card(props) {
-    var ev = props.ev, cat = CATMAP[ev.category] || { color: "#64748B", ink: "#475569", short: "Other", plain: "Other", tint: "#F3F5F8" };
+    var ev = props.ev, cat = CATMAP[ev.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", short: "Other", plain: "Other", tint: "var(--c-cites-tint)" };
     var isCite = ev.category === "Citations";
-    var style = { borderColor: cat.color + "55", "--tint": cat.tint, "--edge": cat.color };
+    var style = { borderColor: "color-mix(in srgb, " + cat.color + " 33%, transparent)", "--tint": cat.tint, "--edge": cat.color };
     if (props.flow) {
       /* a citation longer than the panel is tall degrades to a small in-card
          scroll rather than clipping its text or breaking the column rhythm */
@@ -1386,7 +1459,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
    * ------------------------------------------------------------------ */
   function Drawer(props) {
     var e = props.ev;
-    var cat = e && (CATMAP[e.category] || { color: "#64748B", ink: "#475569", plain: e.category });
+    var cat = e && (CATMAP[e.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: e.category });
     var ref = useRef(null);
     var restoreTo = useRef(null);
 
@@ -1438,7 +1511,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         ${e && html`<div class="drawer-body">
           <div class="drawer-row">
             <span class="d-date">${e._disp || e.date}</span>
-            <span class="badge big" style=${{ color: cat.ink, background: cat.color + "14", borderColor: cat.color + "40" }}>${cat.plain}</span>
+            <span class="badge big" style=${{ color: cat.ink, background: "color-mix(in srgb, " + cat.color + " 8%, transparent)", borderColor: "color-mix(in srgb, " + cat.color + " 25%, transparent)" }}>${cat.plain}</span>
           </div>
           <h2 class="d-title" id="drawer-title">${e.title}</h2>
           <div class="d-block">
@@ -1465,6 +1538,9 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
+          <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
+              title="Viewing mode — click to cycle light, dark, black-and-white">
+            ${props.theme === "light" ? "Light" : props.theme === "dark" ? "Dark" : "B&W"}</button>
           ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
               title="Order the endnotes in the pane">
             ${props.citeSort === "num" ? "Sort by date" : "Sort by number"}</button>`}
@@ -1482,7 +1558,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
               <div class="search-drop" id="search-results" role="listbox" ref=${props.dropRef}>
                 ${props.results.length
                   ? props.results.map(function (r, i) {
-                      var cat = CATMAP[r.ev.category] || { short: "Other", ink: "#475569", tint: "#F1F5F9" };
+                      var cat = CATMAP[r.ev.category] || { short: "Other", ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" };
                       return html`<button type="button" role="option" aria-selected=${i === props.activeIdx}
                           key=${r.ev.id} class=${"sr-item" + (i === props.activeIdx ? " active" : "")}
                           onMouseEnter=${function () { props.onActive(i); }}
@@ -1542,6 +1618,9 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
     var s13 = useState("chrono");  var citeSort = s13[0], setCiteSort = s13[1];
+    var s15 = useState(function () {
+      return document.documentElement.getAttribute("data-theme") || "light";
+    });  var theme = s15[0], setTheme = s15[1];
     var s14 = useState(null);  var pendingCite = s14[0], setPendingCite = s14[1];
     var s11 = useState(false);  var coverClosing = s11[0], setCoverClosing = s11[1];
     var dropRef = useRef(null);
@@ -1649,6 +1728,15 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       el.addEventListener("wheel", onWheel, { passive: false });
       return function () { el.removeEventListener("wheel", onWheel); };
     }, []);
+
+    useEffect(function () {
+      document.documentElement.setAttribute("data-theme", theme);
+      try { localStorage.setItem("hrw-theme", theme); } catch (e) {}
+    }, [theme]);
+
+    function cycleTheme() {
+      setTheme(function (cur) { return cur === "light" ? "dark" : cur === "dark" ? "bw" : "light"; });
+    }
 
     /* the Citations panel is no descendant of the scroller, so it needs its own
        listener: whichever axis the gesture dominates, it pans the columns */
@@ -1945,7 +2033,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     }, [layout, railW]);
 
     function railRow(lm, extraClass) {
-      var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
+      var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: lm.lane.cat, gloss: "" };
       return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
           style=${{ top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
@@ -1971,6 +2059,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
         citeOpen=${!collapsed["Citations"]} citeSort=${citeSort} onToggleCiteSort=${toggleCiteSort}
+        theme=${theme} onCycleTheme=${cycleTheme}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${onPick}
         onJump=${onJump} />`}
@@ -2001,7 +2090,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
           </div>`}
           ${layout && html`<div class="flow-space" aria-hidden="true" style=${{ height: spacerH + "px" }}></div>`}
           ${flowRows.map(function (lm) {
-            var lcat = CATMAP[lm.lane.cat] || { color: "#64748B" };
+            var lcat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)" };
             return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
@@ -2029,7 +2118,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         </div>
       </div>
 
-      ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", height: coverMeta.h + "px", "--lane": (CATMAP.Citations || { color: "#475569" }).color }}>
+      ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", height: coverMeta.h + "px", "--lane": (CATMAP.Citations || { color: "var(--c-cites)" }).color }}>
         <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
           onScroll=${onCoverScroll}
           onMouseDown=${onMouseDown}
@@ -2038,7 +2127,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             if (panMoved.current) { panMoved.current = false; return; }
             toggleCollapse("Citations");
           }}
-          style=${{ "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
+          style=${{ "--lane": (CATMAP.Citations || { color: "var(--c-cites)" }).color }}>
           <div class="cite-flow">
             ${coverMeta.lane.cards.slice()
               .sort(citeSort === "num"

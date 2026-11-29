@@ -160,21 +160,21 @@
      `plain` is the reader-facing lane name; `gloss` says what that lane holds. */
   var CATS = [
     { key: "Parliament & Legislation",     plain: "Laws & Parliament",   short: "Laws",     gloss: "Bills, amendments and votes",
-      color: "#2563EB", ink: "#1D4ED8", tint: "#F0F4FE" },
+      color: "var(--c-laws)", ink: "var(--c-laws-ink)", tint: "var(--c-laws-tint)" },
     { key: "Investigative Agencies",       plain: "Investigations",      short: "Probes",   gloss: "CBI, ED and NIA investigations",
-      color: "#EA580C", ink: "#C2410C", tint: "#FEF3EE" },
+      color: "var(--c-probes)", ink: "var(--c-probes-ink)", tint: "var(--c-probes-tint)" },
     { key: "Judiciary",                    plain: "Courts",              short: "Courts",   gloss: "Court rulings and judgments",
-      color: "#0D9488", ink: "#0F766E", tint: "#EEF8F7" },
+      color: "var(--c-courts)", ink: "var(--c-courts-ink)", tint: "var(--c-courts-tint)" },
     { key: "Election Commission",          plain: "Elections",           short: "Elections",gloss: "How elections are run",
-      color: "#7C3AED", ink: "#6D28D9", tint: "#F6F1FE" },
+      color: "var(--c-elections)", ink: "var(--c-elections-ink)", tint: "var(--c-elections-tint)" },
     { key: "Human Rights & Civil Society", plain: "Rights Groups",       short: "Rights",   gloss: "Watchdogs, lawyers, activists",
-      color: "#16A34A", ink: "#15803D", tint: "#EFF9F2" },
+      color: "var(--c-rights)", ink: "var(--c-rights-ink)", tint: "var(--c-rights-tint)" },
     { key: "Media & Speech",               plain: "Media & Speech",      short: "Media",    gloss: "Press, censorship, free speech",
-      color: "#CA8A04", ink: "#A16207", tint: "#FBF7ED" },
+      color: "var(--c-media)", ink: "var(--c-media-ink)", tint: "var(--c-media-tint)" },
     { key: "Religious Minorities",         plain: "Religious Minorities",short: "Minorities",gloss: "Violence against minorities",
-      color: "#DB2777", ink: "#BE185D", tint: "#FCF0F5" },
+      color: "var(--c-minorities)", ink: "var(--c-minorities-ink)", tint: "var(--c-minorities-tint)" },
     { key: "Citations",                   plain: "Citations",           short: "Cites",    gloss: "Dated report endnotes",
-      color: "#475569", ink: "#334155", tint: "#F1F5F9" }
+      color: "var(--c-cites)", ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" }
   ];
   var CATMAP = {};
   CATS.forEach(function (c) { CATMAP[c.key] = c; });
@@ -463,9 +463,9 @@
    * Card
    * ------------------------------------------------------------------ */
   function Card(props) {
-    var ev = props.ev, cat = CATMAP[ev.category] || { color: "#64748B", ink: "#475569", short: "Other", plain: "Other", tint: "#F3F5F8" };
+    var ev = props.ev, cat = CATMAP[ev.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", short: "Other", plain: "Other", tint: "var(--c-cites-tint)" };
     var isCite = ev.category === "Citations";
-    var style = { borderColor: cat.color + "55", "--tint": cat.tint, "--edge": cat.color };
+    var style = { borderColor: "color-mix(in srgb, " + cat.color + " 33%, transparent)", "--tint": cat.tint, "--edge": cat.color };
     if (props.flow) {
       /* a citation longer than the panel is tall degrades to a small in-card
          scroll rather than clipping its text or breaking the column rhythm */
@@ -499,7 +499,7 @@
    * ------------------------------------------------------------------ */
   function Drawer(props) {
     var e = props.ev;
-    var cat = e && (CATMAP[e.category] || { color: "#64748B", ink: "#475569", plain: e.category });
+    var cat = e && (CATMAP[e.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: e.category });
     var ref = useRef(null);
     var restoreTo = useRef(null);
 
@@ -551,7 +551,7 @@
         ${e && html`<div class="drawer-body">
           <div class="drawer-row">
             <span class="d-date">${e._disp || e.date}</span>
-            <span class="badge big" style=${{ color: cat.ink, background: cat.color + "14", borderColor: cat.color + "40" }}>${cat.plain}</span>
+            <span class="badge big" style=${{ color: cat.ink, background: "color-mix(in srgb, " + cat.color + " 8%, transparent)", borderColor: "color-mix(in srgb, " + cat.color + " 25%, transparent)" }}>${cat.plain}</span>
           </div>
           <h2 class="d-title" id="drawer-title">${e.title}</h2>
           <div class="d-block">
@@ -578,6 +578,9 @@
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
+          <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
+              title="Viewing mode — click to cycle light, dark, black-and-white">
+            ${props.theme === "light" ? "Light" : props.theme === "dark" ? "Dark" : "B&W"}</button>
           ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
               title="Order the endnotes in the pane">
             ${props.citeSort === "num" ? "Sort by date" : "Sort by number"}</button>`}
@@ -595,7 +598,7 @@
               <div class="search-drop" id="search-results" role="listbox" ref=${props.dropRef}>
                 ${props.results.length
                   ? props.results.map(function (r, i) {
-                      var cat = CATMAP[r.ev.category] || { short: "Other", ink: "#475569", tint: "#F1F5F9" };
+                      var cat = CATMAP[r.ev.category] || { short: "Other", ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" };
                       return html`<button type="button" role="option" aria-selected=${i === props.activeIdx}
                           key=${r.ev.id} class=${"sr-item" + (i === props.activeIdx ? " active" : "")}
                           onMouseEnter=${function () { props.onActive(i); }}
@@ -655,6 +658,9 @@
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
     var s13 = useState("chrono");  var citeSort = s13[0], setCiteSort = s13[1];
+    var s15 = useState(function () {
+      return document.documentElement.getAttribute("data-theme") || "light";
+    });  var theme = s15[0], setTheme = s15[1];
     var s14 = useState(null);  var pendingCite = s14[0], setPendingCite = s14[1];
     var s11 = useState(false);  var coverClosing = s11[0], setCoverClosing = s11[1];
     var dropRef = useRef(null);
@@ -762,6 +768,15 @@
       el.addEventListener("wheel", onWheel, { passive: false });
       return function () { el.removeEventListener("wheel", onWheel); };
     }, []);
+
+    useEffect(function () {
+      document.documentElement.setAttribute("data-theme", theme);
+      try { localStorage.setItem("hrw-theme", theme); } catch (e) {}
+    }, [theme]);
+
+    function cycleTheme() {
+      setTheme(function (cur) { return cur === "light" ? "dark" : cur === "dark" ? "bw" : "light"; });
+    }
 
     /* the Citations panel is no descendant of the scroller, so it needs its own
        listener: whichever axis the gesture dominates, it pans the columns */
@@ -1058,7 +1073,7 @@
     }, [layout, railW]);
 
     function railRow(lm, extraClass) {
-      var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
+      var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: lm.lane.cat, gloss: "" };
       return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
           style=${{ top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
@@ -1084,6 +1099,7 @@
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
         citeOpen=${!collapsed["Citations"]} citeSort=${citeSort} onToggleCiteSort=${toggleCiteSort}
+        theme=${theme} onCycleTheme=${cycleTheme}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${onPick}
         onJump=${onJump} />`}
@@ -1114,7 +1130,7 @@
           </div>`}
           ${layout && html`<div class="flow-space" aria-hidden="true" style=${{ height: spacerH + "px" }}></div>`}
           ${flowRows.map(function (lm) {
-            var lcat = CATMAP[lm.lane.cat] || { color: "#64748B" };
+            var lcat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)" };
             return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
@@ -1142,7 +1158,7 @@
         </div>
       </div>
 
-      ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", height: coverMeta.h + "px", "--lane": (CATMAP.Citations || { color: "#475569" }).color }}>
+      ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", height: coverMeta.h + "px", "--lane": (CATMAP.Citations || { color: "var(--c-cites)" }).color }}>
         <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
           onScroll=${onCoverScroll}
           onMouseDown=${onMouseDown}
@@ -1151,7 +1167,7 @@
             if (panMoved.current) { panMoved.current = false; return; }
             toggleCollapse("Citations");
           }}
-          style=${{ "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
+          style=${{ "--lane": (CATMAP.Citations || { color: "var(--c-cites)" }).color }}>
           <div class="cite-flow">
             ${coverMeta.lane.cards.slice()
               .sort(citeSort === "num"
