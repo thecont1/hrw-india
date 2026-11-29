@@ -233,8 +233,8 @@
      signs and conjuncts far above and below the line, so their line-height
      is taller (see the script-aware typography rules in the stylesheet);
      Nastaliq Urdu is deepest of all. Mutated by the language loader. */
-  var TITLE_LH = 19.5;
-  function titleLHFor(code) { return code === "ur" ? 25.5 : (code === "en" ? 19.5 : 22); }
+  var TITLE_LH = 21.5;
+  function titleLHFor(code) { return code === "ur" ? 28 : (code === "en" ? 21.5 : 24.5); }
   function vGet(el) { return IS_RTL ? -el.scrollLeft : el.scrollLeft; }
   function vSet(el, v) { el.scrollLeft = IS_RTL ? -v : v; }
   function physToV(el, x) { return IS_RTL ? el.scrollWidth - x : x; }
