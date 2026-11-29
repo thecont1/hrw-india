@@ -14,6 +14,74 @@
   var CITE_EVENTS = __CITE_EVENTS__;
   var CITE_TOTAL = Object.keys(CITATIONS).length;
 
+  /* ------------------------------------------------------------------ *
+   * i18n — English is baked in; every other language arrives as a small
+   * pack fetched once and cached. T holds the active UI strings, the
+   * category map is reworded in place, and event text swaps onto the
+   * same objects, so a language change re-renders without re-laying
+   * out the timeline: scroll position simply survives.
+   * ------------------------------------------------------------------ */
+  var STR_EN = __STR_EN__;
+  var I18N_V = "__I18N_V__";
+  var T = STR_EN;
+
+  /* the menu offers only languages whose packs actually published —
+     the build bakes the list, so a half-translated language never
+     appears in the menu to 404 on a reader */
+  var LANGS = __LANGS__;
+
+  /* FNV-1a — the same hash the translation pipeline computes in Python,
+     so a pack can look an event up by its source text, not its row number:
+     inserting rows in 2027 invalidates nothing */
+  function hkey(str) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  function fill(tpl, vars) {
+    return String(tpl == null ? "" : tpl).replace(/\{(\w+)\}/g, function (m, k) {
+      return vars && vars[k] != null ? vars[k] : m;
+    });
+  }
+
+  /* dates ride Intl, so months, ordering and digits are whatever the
+     locale says they are. English pins itself to en-GB: "5 August 2024",
+     which is what the timeline has always shown */
+  var FMT = null;
+  function setupFmt(locale) {
+    /* Latin digits throughout: sarvam-translate renders numerals in Latin
+       script inside the body text, so the dates follow — mixed digit systems
+       on one page read as a mistake, and Latin digits dominate contemporary
+       Indian newsprint in every script */
+    if (locale !== "en-GB" && locale.indexOf("-u-") === -1) locale = locale + "-u-nu-latn";
+    try {
+      FMT = {
+        full: new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+        monthYear: new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
+        year: new Intl.DateTimeFormat(locale, { year: "numeric", timeZone: "UTC" }),
+        num: new Intl.NumberFormat(locale)
+      };
+    } catch (e) {
+      setupFmt("en-GB");
+    }
+  }
+  setupFmt("en-GB");
+
+  function fmtDateUTC(y, m, d, precision) {
+    var t = Date.UTC(y, m - 1, d || 1);
+    if (precision === "Year") return FMT.year.format(t);
+    if (precision === "Month") return FMT.monthYear.format(t);
+    return FMT.full.format(t);
+  }
+  function fmtYearNum(y) { return FMT.year.format(Date.UTC(y, 0, 1)); }
+  function fmtMonthYear(abs) {
+    return FMT.monthYear.format(Date.UTC(Math.floor(abs / 12), abs % 12, 1));
+  }
+
   var URL_RE = /https?:\/\/[^\s<>"\u201d]+/g;
 
   function trimUrl(u) { return u.replace(/[.,;:]+$/, ""); }
@@ -110,22 +178,22 @@
                    .map(Number);
     if (!nums.length) {
       return html`<div class="d-block cite-block">
-        <div class="d-label">Sources & citations</div>
-        <div class="d-text cite-none">No specific endnote cited in report</div>
+        <div class="d-label">${T["cite-sources-label"]}</div>
+        <div class="d-text cite-none">${T["cite-no-endnote"]}</div>
       </div>`;
     }
     return html`<div class="d-block cite-block">
-      <div class="d-label">Sources & citations</div>
-      <div class="cite-note">${nums.length} endnote${nums.length > 1 ? "s" : ""} attached to this event in the report body</div>
+      <div class="d-label">${T["cite-sources-label"]}</div>
+      <div class="cite-note">${fill(T[nums.length === 1 ? "cite-count-one" : "cite-count-many"], { n: nums.length })}</div>
       <ol class="cite-list">
         ${mergeCites(nums).map(function (g) {
           return html`<li key=${"c" + g.nums[0]} class="cite-item">
             <span class="cite-num">[${g.nums.join(", ")}]</span>
             ${g.missing
-              ? html`<span class="cite-text cite-none">Citation text not present in the report endnotes.</span>`
+              ? html`<span class="cite-text cite-none">${T["cite-missing"]}</span>`
               : g.unresolved
                 ? html`<span class="cite-text"><span class="ibid">Ibid.</span>
-                    <span class="ibid-note">— refers to [${g.nums[0] - 1}], which could not be resolved</span></span>`
+                    <span class="ibid-note">${fill(T["ibid-unresolved"], { n: g.nums[0] - 1 })}</span></span>`
                 : html`<span class="cite-text">${linkify(g.text)}</span>`}
           </li>`;
         })}
@@ -152,8 +220,23 @@
   function prefersReducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
-  function scrollToX(el, left) {
-    el.scrollTo({ left: Math.max(0, left), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+
+  /* ---- direction --------------------------------------------------- *
+     Urdu mirrors the timeline: the newest month stands at the right and
+     time flows leftward, the way the reader reads. Positions are mirrored
+     arithmetically in buildLayout; scrolling is handled in virtual units —
+     v is the distance travelled from the newest end, positive into the
+     past, whichever direction the page reads. In RTL browsers scrollLeft
+     runs negative, so v is simply its negation. */
+  var IS_RTL = false;
+  function vGet(el) { return IS_RTL ? -el.scrollLeft : el.scrollLeft; }
+  function vSet(el, v) { el.scrollLeft = IS_RTL ? -v : v; }
+  function physToV(el, x) { return IS_RTL ? el.scrollWidth - x : x; }
+
+  /* scroll so that virtual position v lands at the viewport's edge —
+     callers compute v from physical x through physToV, one formula both ways */
+  function scrollToX(el, v) {
+    el.scrollTo({ left: IS_RTL ? -Math.max(0, v) : Math.max(0, v), behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }
 
   /* `color` paints fills (card rules, lane stripes); `ink` is the >=4.5:1 text variant.
@@ -178,8 +261,6 @@
   ];
   var CATMAP = {};
   CATS.forEach(function (c) { CATMAP[c.key] = c; });
-  var MONTHS = ["January","February","March","April","May","June","July",
-                "August","September","October","November","December"];
 
   /* ------------------------------------------------------------------ *
    * CSV ingestion
@@ -239,16 +320,15 @@
     for (i = 0; i < events.length; i++) {
       e = events[i];
       if (!e.date) {   /* undated endnotes: no month to stand in, no part in the axis */
-        e._y = 0; e._m = 0; e._abs = null; e._disp = "Undated";
+        e._y = 0; e._m = 0; e._abs = null; e._disp = T["undated"];
         continue;
       }
       e._y = +e.date.slice(0, 4); e._m = +e.date.slice(5, 7);
       e._abs = e._y * 12 + (e._m - 1);
       /* A year-only event has no month.  It shows the year alone and stands in
          the middle of its own year, never pinned to January. */
-      if (e.precision === "Year") { e._abs = e._y * 12 + 6; e._disp = String(e._y); }
-      else if (e.precision === "Month") e._disp = MONTHS[e._m - 1] + " " + e._y;
-      else e._disp = (+e.date.slice(8, 10)) + " " + MONTHS[e._m - 1] + " " + e._y;
+      if (e.precision === "Year") e._abs = e._y * 12 + 6;
+      e._disp = fmtDateUTC(e._y, e._m, +e.date.slice(8, 10), e.precision);
       /* the axis spans the real months of the record — citations before 2014
          reach further back but the timeline's axis does not follow them there */
       var realAbs = e._y * 12 + (e._m - 1);
@@ -262,11 +342,12 @@
 
     function monthX(abs) { return PAD + (latestAbs - abs) * MONTH_W; }
 
-    /* month labels: "2014 August" */
+    /* month labels, dressed by the active locale */
     var monthLabels = new Array(totalMonths);
     for (i = 0; i < totalMonths; i++) {
       var a = latestAbs - i;
-      monthLabels[i] = { year: Math.floor(a / 12), name: MONTHS[((a % 12) + 12) % 12] };
+      var jan = a % 12 === 0;
+      monthLabels[i] = { jan: jan, year: fmtYearNum(Math.floor(a / 12)), label: fmtMonthYear(a) };
     }
 
     /* group events by category, then by month */
@@ -352,6 +433,24 @@
                    boundary: PAD + (jOff + 1) * MONTH_W });
     }
 
+    /* Urdu reads right to left, so time does too: every physical x is mirrored
+       about the canvas and the newest month stands at the right edge, where
+       the reader begins. Scroll positions are unaffected here — the virtual
+       scroll abstraction handles those — this transform is purely geometric. */
+    if (IS_RTL) {
+      lanes.forEach(function (l) {
+        l.cards.forEach(function (ev) {
+          if (ev.category === "Citations") return;
+          ev._x = totalWidth - ev._x - CARD_W;
+        });
+      });
+      years.forEach(function (yr) {
+        var nl = totalWidth - yr.right, nr = totalWidth - yr.left;
+        yr.left = nl; yr.right = nr; yr.mid = (nl + nr) / 2;
+        yr.boundary = totalWidth - yr.boundary;
+      });
+    }
+
     return { events: events, totalMonths: totalMonths, totalWidth: totalWidth, pad: PAD,
              monthLabels: monthLabels, years: years, lanes: lanes,
              totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs };
@@ -393,10 +492,10 @@
         <g transform=${"translate(0," + props.lineY + ")"}>
           ${ticks.map(function (i) {
             var m = L.monthLabels[i];
-            var jan = m.name === "January";
-            return html`<g class="tick" key=${i} transform=${"translate(" + xAt(i) + ",0)"}>
+            var x = IS_RTL ? L.totalWidth - xAt(i) : xAt(i);
+            return html`<g class="tick" key=${i} transform=${"translate(" + x + ",0)"}>
               <line class="month-tick" y2="4"></line>
-              <text class=${jan ? "month-label year-label" : "month-label"} y="7" dy="0.71em">${jan ? String(m.year) : m.year + " " + m.name}</text>
+              <text class=${m.jan ? "month-label year-label" : "month-label"} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
             </g>`;
           })}
         </g>
@@ -407,8 +506,12 @@
             </g>`;
           })}
         </g>
-        <text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← NEWER</text>
-        <text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY + 16} text-anchor="end">OLDER →</text>
+        ${IS_RTL
+          ? html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-older"]}</text>`
+          : html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-newer"]}</text>`}
+        ${IS_RTL
+          ? html`<text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-newer"]} →</text>`
+          : html`<text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-older"]} →</text>`}
       </svg>`;
   }
 
@@ -545,8 +648,8 @@
              role="dialog" aria-modal="true" aria-labelledby="drawer-title"
              tabIndex=${-1} ref=${ref} onKeyDown=${onKeyDown}>
         <div class="drawer-head">
-          <div class="drawer-eyebrow">Event detail</div>
-          <button class="icon-btn" onClick=${props.onClose} aria-label="Close detail panel">✕</button>
+          <div class="drawer-eyebrow">${T["drawer-eyebrow"]}</div>
+          <button class="icon-btn" onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>✕</button>
         </div>
         ${e && html`<div class="drawer-body">
           <div class="drawer-row">
@@ -560,9 +663,9 @@
           <${CitationList} cites=${e.cites} />
         </div>`}
         <div class="drawer-foot">
-          <button class="nav-btn" onClick=${function () { props.onStep(-1); }} disabled=${props.pos < 0}>← Previous event</button>
+          <button class="nav-btn" onClick=${function () { props.onStep(-1); }} disabled=${props.pos < 0}>← ${T["prev-event"]}</button>
           <span class="pos">${props.pos >= 0 ? (props.pos + 1) + " / " + props.total : ""}</span>
-          <button class="nav-btn" onClick=${function () { props.onStep(1); }} disabled=${props.pos < 0}>Next event →</button>
+          <button class="nav-btn" onClick=${function () { props.onStep(1); }} disabled=${props.pos < 0}>${T["next-event"]} →</button>
         </div>
       </aside>`;
   }
@@ -574,25 +677,31 @@
     return html`
       <header class="topbar">
         <div class="masthead">
-          <h1 class="masthead-title">Modi’s Authoritarian Playbook in India${" "}
+          <h1 class="masthead-title">${T["masthead-title"]}${" "}
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
+          <select class="jump lang" value=${props.lang} onChange=${props.onLang}
+              disabled=${props.langLoading} aria-label=${T["lang-aria"]}>
+            ${LANGS.map(function (l) {
+              return html`<option key=${l.code} value=${l.code}>${l.name}</option>`;
+            })}
+          </select>
           <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
-              title="Viewing mode — click to cycle light, dark, black-and-white">
-            ${props.theme === "light" ? "Light" : props.theme === "dark" ? "Dark" : "B&W"}</button>
+              title=${T["theme-tip"]}>
+            ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
           ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
-              title="Order the endnotes in the pane">
-            ${props.citeSort === "num" ? "Sort by date" : "Sort by number"}</button>`}
-          ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>Expand all rows</button>`}
-          <select class="jump" value=${props.jump} onChange=${props.onJump} title="Jump to a year">
-            <option value="">Jump to year…</option>
+              title=${T["sort-tip"]}>
+            ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}
+          ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
+          <select class="jump" value=${props.jump} onChange=${props.onJump} title=${T["jump-tip"]}>
+            <option value="">${T["jump-placeholder"]}</option>
             ${props.years.map(function (y) { return html`<option key=${y} value=${y}>${y}</option>`; })}
           </select>
           <div class="search-wrap">
             <input class="search" type="search" value=${props.query} onChange=${props.onQuery}
                    onKeyDown=${props.onQueryKey} onFocus=${props.onSearchFocus}
-                   placeholder="Search events, entities, summaries…" aria-label="Search events"
+                   placeholder=${T["search-placeholder"]} aria-label=${T["search-aria"]}
                    role="combobox" aria-expanded=${props.dropOpen} aria-controls="search-results" />
             ${props.dropOpen && props.query.trim() && html`
               <div class="search-drop" id="search-results" role="listbox" ref=${props.dropRef}>
@@ -607,14 +716,14 @@
                           <span class="sr-date">${r.ev._disp || r.ev.date}</span>
                           <span class="sr-cat" style=${{ color: cat.ink, background: cat.tint }}>${cat.short}</span>
                           ${r.ev.category === "Citations"
-                            ? html`<span class="sr-score" title=${"Endnote " + r.ev.n}>[${r.ev.n}]</span>`
-                            : html`<span class="sr-score" title="Relevance">${r.score}</span>`}
+                            ? html`<span class="sr-score" title=${fill(T["endnote-n"], { n: r.ev.n })}>[${r.ev.n}]</span>`
+                            : html`<span class="sr-score" title=${T["relevance"]}>${r.score}</span>`}
                         </span>
                         <span class="sr-title">${r.ev.blurb || r.ev.title}</span>
                         ${r.ev.entities ? html`<span class="sr-ent">${r.ev.entities}</span>` : null}
                       </button>`;
                     })
-                  : html`<div class="sr-empty">No event matches “${props.query}”.</div>`}
+                  : html`<div class="sr-empty">${fill(T["search-none"], { q: props.query })}</div>`}
               </div>`}
           </div>
         </div>
@@ -644,6 +753,14 @@
                    title: "Citation " + c.n, category: "Citations",
                    entities: "", summary: text, cites: "", blurb: blurb, url: url });
       });
+      /* every real event keeps its English text and a content key: language
+         packs are keyed by what the source says, so a row inserted in 2027
+         never shifts a translation onto the wrong event */
+      evs.forEach(function (ev) {
+        if (ev.category === "Citations") return;
+        ev._en = { title: ev.title, summary: ev.summary, entities: ev.entities };
+        ev._key = hkey(ev.date + "|" + ev.title);
+      });
       return evs;
     });
     var allEvents = s0[0], setAllEvents = s0[1];
@@ -663,6 +780,9 @@
     });  var theme = s15[0], setTheme = s15[1];
     var s14 = useState(null);  var pendingCite = s14[0], setPendingCite = s14[1];
     var s11 = useState(false);  var coverClosing = s11[0], setCoverClosing = s11[1];
+    var s16 = useState("en");   var lang = s16[0], setLang = s16[1];
+    var s17 = useState(false);  var langLoading = s17[0], setLangLoading = s17[1];
+    var appliedPack = useRef(null);
     var dropRef = useRef(null);
     var railRef = useRef(null);
     var footRef = useRef(null);
@@ -702,7 +822,7 @@
     function toggleCiteSort() {
       setCiteSort(function (cur) { return cur === "num" ? "chrono" : "num"; });
       citeMapRef.current = null;
-      if (coverRef.current) coverRef.current.scrollLeft = 0;
+      if (coverRef.current) vSet(coverRef.current, 0);
     }
 
     function expandAll() {
@@ -763,7 +883,8 @@
         var d = e.deltaY;
         if (e.deltaMode === 1) d *= 18;
         else if (e.deltaMode === 2) d *= el.clientWidth;
-        el.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : d;
+        var horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+        vSet(el, vGet(el) + (horiz ? (IS_RTL ? -e.deltaX : e.deltaX) : d));
       };
       el.addEventListener("wheel", onWheel, { passive: false });
       return function () { el.removeEventListener("wheel", onWheel); };
@@ -777,6 +898,91 @@
     function cycleTheme() {
       setTheme(function (cur) { return cur === "light" ? "dark" : cur === "dark" ? "bw" : "light"; });
     }
+
+    /* ---- language packs -------------------------------------------- *
+       English is the baked default; a pack rewords everything in place
+       and the events array is re-announced, so layout recomputes but
+       geometry does not move — the reader keeps their place. */
+    function applyPack(pack) {
+      var merged = {};
+      var k;
+      for (k in STR_EN) if (k.charAt(0) !== "_") merged[k] = STR_EN[k];
+      if (pack && pack.ui) for (k in pack.ui) if (k.charAt(0) !== "_") merged[k] = pack.ui[k];
+      T = merged;
+      CATS.forEach(function (c) {
+        if (!c._en) c._en = { plain: c.plain, short: c.short, gloss: c.gloss };
+        var tr = pack && pack.cats ? pack.cats[c.key] : null;
+        c.plain = tr && tr.plain || c._en.plain;
+        c.short = tr && tr.short || c._en.short;
+        c.gloss = tr && tr.gloss || c._en.gloss;
+      });
+      setupFmt(pack ? pack.code : "en-GB");
+    }
+
+    function applyEventText(evs, pack) {
+      evs.forEach(function (ev) {
+        if (!ev._en) return;
+        var tr = pack && pack.events ? pack.events[ev._key] : null;
+        ev.title = tr && tr.t || ev._en.title;
+        ev.summary = tr && tr.s || ev._en.summary;
+        ev.entities = tr && tr.k || ev._en.entities;
+      });
+    }
+
+    var loadLang = useCallback(function (code) {
+      try { localStorage.setItem("hrw-lang", code); } catch (e) {}
+      var meta = null;
+      LANGS.forEach(function (l) { if (l.code === code) meta = l; });
+      document.documentElement.setAttribute("lang", code);
+      document.documentElement.setAttribute("dir", meta ? meta.dir : "ltr");
+      IS_RTL = !!(meta && meta.dir === "rtl");
+      if (code === "en") {
+        applyPack(null);
+        applyEventText(allEvents, null);
+        appliedPack.current = null;
+        setLang("en");
+        setAllEvents(function (a) { return a.slice(); });
+        return;
+      }
+      setLangLoading(true);
+      fetch("i18n/" + code + ".json?v=" + I18N_V)
+        .then(function (r) { if (!r.ok) throw new Error("pack status " + r.status); return r.json(); })
+        .then(function (pack) {
+          applyPack(pack);
+          applyEventText(allEvents, pack);
+          appliedPack.current = pack;
+          setLang(code);
+          setLangLoading(false);
+          setAllEvents(function (a) { return a.slice(); });
+        })
+        .catch(function (err) {
+          /* a failed pack must not leave the page half-mirrored: restore the
+             language the reader was actually looking at before the attempt */
+          setLangLoading(false);
+          var curMeta = null;
+          LANGS.forEach(function (l) { if (l.code === lang) curMeta = l; });
+          document.documentElement.setAttribute("lang", lang);
+          document.documentElement.setAttribute("dir", curMeta ? curMeta.dir : "ltr");
+          IS_RTL = !!(curMeta && curMeta.dir === "rtl");
+          applyPack(lang === "en" ? null : appliedPack.current);
+          applyEventText(allEvents, lang === "en" ? null : appliedPack.current);
+          setAllEvents(function (a) { return a.slice(); });
+          if (window.console && console.warn) console.warn("language pack failed to load", err);
+        });
+    }, [allEvents]);
+
+    var onLang = useCallback(function (e) { loadLang(e.target.value); }, [loadLang]);
+
+    /* a returning reader gets the language they left in */
+    useEffect(function () {
+      var saved = null;
+      try { saved = localStorage.getItem("hrw-lang"); } catch (e) {}
+      if (saved && saved !== "en") {
+        for (var i = 0; i < LANGS.length; i++) {
+          if (LANGS[i].code === saved) { loadLang(saved); break; }
+        }
+      }
+    }, []);
 
     /* the Citations panel is no descendant of the scroller, so it needs its own
        listener: whichever axis the gesture dominates, it pans the columns */
@@ -796,7 +1002,8 @@
         var d = e.deltaY;
         if (e.deltaMode === 1) d *= 18;
         else if (e.deltaMode === 2) d *= cover.clientWidth;
-        cover.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : d;
+        var horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+        vSet(cover, vGet(cover) + (horiz ? (IS_RTL ? -e.deltaX : e.deltaX) : d));
       };
       cover.addEventListener("wheel", onCoverWheel, { passive: false });
       return function () { cover.removeEventListener("wheel", onCoverWheel); };
@@ -867,7 +1074,7 @@
       for (var i = 0; i < layout.years.length; i++) if (String(layout.years[i].year) === y) yr = layout.years[i];
       if (!yr) return;
       var el = scrollRef.current;
-      scrollToX(el, yr.mid - el.clientWidth / 2);
+      scrollToX(el, physToV(el, yr.mid) - el.clientWidth / 2);
     }, [layout]);
 
     /* ---- search: ranked results, no dimming of the timeline ---- */
@@ -902,7 +1109,7 @@
       var el = scrollRef.current;
       if (el) {
         var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
-        scrollToX(el, ev._x + CARD_W / 2 - room / 2);
+        scrollToX(el, physToV(el, ev._x + CARD_W / 2) - room / 2);
       }
       setDropOpen(false);
       setActiveIdx(-1);
@@ -955,7 +1162,7 @@
         var next = visible[idx + dir];
         if (next && scrollRef.current) {
           var el = scrollRef.current;
-          scrollToX(el, next._x + CARD_W / 2 - el.clientWidth / 2);
+          scrollToX(el, physToV(el, next._x + CARD_W / 2) - el.clientWidth / 2);
         }
         return next || cur;
       });
@@ -1054,8 +1261,11 @@
       if (!citeMapRef.current) citeMapRef.current = measureCiteMap();
       var map = citeMapRef.current;
       if (!map || !map.length) return;
-      var inset = 30;              /* judge the month a little inside the panel's left edge */
-      var edge = cover.scrollLeft + inset;
+      var inset = 30;              /* judge the month a little inside the panel's leading edge */
+      /* the window's leading edge in the flow's physical coordinates:
+         in RTL the eye enters from the right and scrollLeft runs negative */
+      var edge = IS_RTL ? cover.scrollWidth + cover.scrollLeft - inset
+                        : cover.scrollLeft + inset;
       var absF;
       if (edge <= map[0].x) absF = map[0].abs;
       else if (edge >= map[map.length - 1].x) absF = map[map.length - 1].abs;
@@ -1066,10 +1276,13 @@
         var frac = b.x > a.x ? (edge - a.x) / (b.x - a.x) : 0;
         absF = a.abs + (b.abs - a.abs) * frac;
       }
-      var mx = layout.pad + (layout.latestAbs - absF) * MONTH_W;
-      var maxC = el.scrollWidth - el.clientWidth;
-      var target = Math.max(0, Math.min(maxC, mx - inset));
-      el.scrollLeft = target;
+      /* positions on the main canvas are mirrored in RTL — the same virtual
+         formula then places the month at the leading edge either way */
+      var mxLtr = layout.pad + (layout.latestAbs - absF) * MONTH_W;
+      var mxPhys = IS_RTL ? layout.totalWidth - mxLtr : mxLtr;
+      var maxV = el.scrollWidth - el.clientWidth;
+      var v = Math.max(0, Math.min(maxV, physToV(el, mxPhys) - inset));
+      vSet(el, v);
     }, [layout, railW]);
 
     function railRow(lm, extraClass) {
@@ -1078,7 +1291,7 @@
           style=${{ top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
-            title=${(lm.collapsed ? "Expand " : "Collapse ") + cat.plain}
+            title=${fill(T[lm.collapsed ? "expand-cat" : "collapse-cat"], { cat: cat.plain })}
             onClick=${function () { toggleCollapse(lm.lane.cat); }}>
           <span class="rail-caret">${lm.collapsed ? "▸" : "▾"}</span>
           <span class="rail-text">
@@ -1086,8 +1299,8 @@
             ${lm.collapsed ? null : html`<span class="rail-gloss">${cat.gloss}</span>`}
           </span>
         </button>
-        <span class="rail-count" title=${lm.lane.cat === "Citations" ? lm.lane.cards.length + " dated endnotes since 2014 are shown; the report has " + CITE_TOTAL + " endnotes in all — the rest are ibids, pre-2014 sources, or undated statutes, and appear in event details" : null}>
-          ${lm.lane.cat === "Citations" && lm.lane.cards.length !== CITE_TOTAL ? lm.lane.cards.length + " of " + CITE_TOTAL : lm.lane.cards.length}
+        <span class="rail-count" title=${lm.lane.cat === "Citations" ? fill(T["cites-strip-tip"], { n: lm.lane.cards.length, total: CITE_TOTAL }) : null}>
+          ${lm.lane.cat === "Citations" && lm.lane.cards.length !== CITE_TOTAL ? fill(T["count-of"], { n: lm.lane.cards.length, total: CITE_TOTAL }) : lm.lane.cards.length}
         </span>
       </div>`;
     }
@@ -1100,13 +1313,14 @@
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
         citeOpen=${!collapsed["Citations"]} citeSort=${citeSort} onToggleCiteSort=${toggleCiteSort}
         theme=${theme} onCycleTheme=${cycleTheme}
+        lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${onPick}
         onJump=${onJump} />`}
 
-      <p class="copyright">Interactive timeline © Mahesh Shantaram /${" "}
+      <p class="copyright">${T["cr-label"]} © Mahesh Shantaram /${" "}
         <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
-        <span class="cr-hrw">Report © Human Rights Watch</span></p>
+        <span class="cr-hrw">${T["cr-report"]} © Human Rights Watch</span></p>
 
       <nav class="rail" ref=${railRef}>
         <div class="rail-rows" ref=${railRowsRef}>
@@ -1115,7 +1329,7 @@
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
-            <strong>Source</strong><br />
+            <strong>${T["colophon-source"]}</strong><br />
             <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
             <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a><br />
             (Nov 2026).
@@ -1147,13 +1361,13 @@
           })}
           <div class="watermark" aria-hidden="true" style=${{ position: "absolute", top: 0, left: 0 }}><span>Human Rights Watch</span></div>
           ${!layout && html`<div class="empty">
-            <p class="empty-title">No events to show</p>
-            <p class="empty-body">The embedded dataset has no events dated ${MIN_DATE} or later.
+            <p class="empty-title">${T["empty-data-title"]}</p>
+            <p class="empty-body">${fill(T["empty-none-body"], { min: MIN_DATE })}
               Check <code>hrw_india_timeline.csv</code> in the project folder.</p>
           </div>`}
           ${layout && visible.length === 0 && html`<div class="empty">
-            <p class="empty-title">Nothing to show</p>
-            <p class="empty-body">No events dated ${MIN_DATE} or later were found in the embedded dataset.</p>
+            <p class="empty-title">${T["empty-none-title"]}</p>
+            <p class="empty-body">${fill(T["empty-none-body"], { min: MIN_DATE })}</p>
           </div>`}
         </div>
       </div>
@@ -1179,11 +1393,11 @@
           </div>
         </div>
         <button class=${"cite-close" + (coverClosing ? " closing" : "")}
-            title="Collapse Citations" aria-expanded="true"
+            title=${T["cite-close-tip"]} aria-expanded="true"
             onClick=${function () { toggleCollapse("Citations"); }}>
           <span class="rail-caret">▾</span>
-          <span class="cite-close-name">Citations</span>
-          <span class="rail-count">${coverMeta.lane.cards.length === CITE_TOTAL ? coverMeta.lane.cards.length : coverMeta.lane.cards.length + " of " + CITE_TOTAL}</span>
+          <span class="cite-close-name">${(CATMAP.Citations || { plain: "Citations" }).plain}</span>
+          <span class="rail-count">${coverMeta.lane.cards.length === CITE_TOTAL ? coverMeta.lane.cards.length : fill(T["count-of"], { n: coverMeta.lane.cards.length, total: CITE_TOTAL })}</span>
         </button>
       </div>`}
 

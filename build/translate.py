@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Translate the timeline's content into the twelve Eighth Schedule languages.
+
+    SARVAM_API_KEY=... python3 build/translate.py             translate everything stale
+    SARVAM_API_KEY=... python3 build/translate.py --lang hi   one language only
+    SARVAM_API_KEY=... python3 build/translate.py --check     report what would be done
+
+The pipeline is incremental: every translated item carries the hash of its
+English source in the pack's _meta block. An item is re-translated only when
+its source has changed — so hand corrections to a translation are never
+overwritten, and adding events in 2027 costs only the new rows.
+
+Packs live in build/i18n/<lang>.json and are keyed by content, not position:
+an event's key is the FNV-1a hash of its date and title, the same hash the
+page computes at runtime, so inserting rows never shifts a translation onto
+the wrong event.
+"""
+import argparse
+import csv
+import hashlib
+import io
+import json
+import os
+import sys
+import time
+import urllib.request
+import urllib.error
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = os.path.join(ROOT, "build")
+I18N = os.path.join(BUILD, "i18n")
+EVENTS_CSV = os.path.join(ROOT, "hrw_india_timeline.csv")
+STRINGS = os.path.join(I18N, "strings.en.json")
+
+API = "https://api.sarvam.ai/translate"
+MODEL = "sarvam-translate:v1"
+MAX_INPUT = 1900          # the api allows 2000; keep margin
+
+# pack code -> (sarvam code, native name, direction)
+LANGS = {
+    "as": ("as-IN", "অসমীয়া", "ltr"),
+    "bn": ("bn-IN", "বাংলা", "ltr"),
+    "gu": ("gu-IN", "ગુજરાતી", "ltr"),
+    "hi": ("hi-IN", "हिन्दी", "ltr"),
+    "kn": ("kn-IN", "ಕನ್ನಡ", "ltr"),
+    "ml": ("ml-IN", "മലയാളം", "ltr"),
+    "mr": ("mr-IN", "मराठी", "ltr"),
+    "or": ("od-IN", "ଓଡ଼ିଆ", "ltr"),
+    "pa": ("pa-IN", "ਪੰਜਾਬੀ", "ltr"),
+    "ta": ("ta-IN", "தமிழ்", "ltr"),
+    "te": ("te-IN", "తెలుగు", "ltr"),
+    "ur": ("ur-IN", "اردو", "rtl"),
+}
+
+CATS = [
+    "Parliament & Legislation", "Investigative Agencies", "Judiciary",
+    "Election Commission", "Human Rights & Civil Society", "Media & Speech",
+    "Religious Minorities", "Citations",
+]
+CAT_EN = {
+    "Parliament & Legislation":     ("Laws & Parliament", "Laws", "Bills, amendments and votes"),
+    "Investigative Agencies":       ("Investigations", "Probes", "CBI, ED and NIA investigations"),
+    "Judiciary":                    ("Courts", "Courts", "Court rulings and judgments"),
+    "Election Commission":          ("Elections", "Elections", "How elections are run"),
+    "Human Rights & Civil Society": ("Rights Groups", "Rights", "Watchdogs, lawyers, activists"),
+    "Media & Speech":               ("Media & Speech", "Media", "Press, censorship, free speech"),
+    "Religious Minorities":         ("Religious Minorities", "Minorities", "Violence against minorities"),
+    "Citations":                    ("Citations", "Cites", "Dated report endnotes"),
+}
+
+
+def hkey(s):
+    """FNV-1a, bit-identical to the hkey() the page runs in JavaScript."""
+    h = 0x811c9dc5
+    for ch in s:
+        h ^= ord(ch)
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    return format(h, "x")
+
+
+def srchash(s):
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()[:12]
+
+
+def read(path):
+    with io.open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+class Translator(object):
+    def __init__(self, key):
+        self.key = key
+        self.calls = 0
+        self.retries = 0
+
+    def translate(self, text, target, attempts=4):
+        body = json.dumps({
+            "input": text,
+            "source_language_code": "en-IN",
+            "target_language_code": target,
+            "model": MODEL,
+        }).encode("utf-8")
+        delay = 2
+        for attempt in range(attempts):
+            req = urllib.request.Request(API, data=body, headers={
+                "Content-Type": "application/json",
+                "api-subscription-key": self.key,
+            })
+            try:
+                with urllib.request.urlopen(req, timeout=40) as r:
+                    self.calls += 1
+                    out = json.loads(r.read().decode("utf-8"))
+                    return out["translated_text"]
+            except urllib.error.HTTPError as exc:
+                self.retries += 1
+                if exc.code in (429, 500, 502, 503, 504) and attempt + 1 < attempts:
+                    time.sleep(delay)
+                    delay *= 2
+                    continue
+                raise RuntimeError("sarvam %s: %s" % (exc.code, exc.read()[:300]))
+            except (urllib.error.URLError, TimeoutError):
+                self.retries += 1
+                if attempt + 1 < attempts:
+                    time.sleep(delay)
+                    delay *= 2
+                    continue
+                raise
+        raise RuntimeError("unreachable")
+
+
+def chunks_event(title, entities, summary):
+    """One event as newline-separated lines: title, entities (when present),
+    summary. The model keeps the line structure; empty entities need no
+    translation at all, so they simply take no line."""
+    lines = [title]
+    if entities.strip():
+        lines.append(entities)
+    lines.append(summary)
+    return lines
+
+
+def translate_lines(tr, lines, target):
+    """Translate a small structured block, verifying the line structure
+    survives. On mismatch, fall back to one call per line."""
+    if sum(len(x) for x in lines) + len(lines) > MAX_INPUT:
+        # oversized: field by field, and the summary on its own
+        return [tr.translate(x, target) if x.strip() else "" for x in lines]
+    joined = "\n".join(lines)
+    out = tr.translate(joined, target)
+    out_lines = out.split("\n")
+    if len(out_lines) == len(lines):
+        return [x.strip() for x in out_lines]
+    # structure broke — degrade to per-line calls rather than accept a merge
+    return [tr.translate(x, target).strip() if x.strip() else "" for x in lines]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--lang", help="translate only this pack code (e.g. hi)")
+    ap.add_argument("--check", action="store_true", help="report what would be done, translate nothing")
+    ap.add_argument("--workers", type=int, default=4)
+    args = ap.parse_args()
+
+    key = os.environ.get("SARVAM_API_KEY", "").strip()
+    if not key and not args.check:
+        print("SARVAM_API_KEY is not set — export it first")
+        return 1
+
+    strings = json.loads(read(STRINGS))
+    ui_src = {k: v for k, v in strings.items() if not k.startswith("_")}
+    rows = list(csv.DictReader(io.open(EVENTS_CSV, encoding="utf-8")))
+    events = []
+    for r in rows:
+        k = hkey(r["Date"] + "|" + r["Event Title"])
+        events.append({
+            "key": k,
+            "title": r["Event Title"],
+            "entities": r["Key Entities"],
+            "summary": r["Event Summary"],
+            "src": srchash(r["Event Title"] + "|" + r["Key Entities"] + "|" + r["Event Summary"]),
+        })
+
+    targets = [args.lang] if args.lang else sorted(LANGS)
+    for code in targets:
+        if code not in LANGS:
+            print("unknown pack code %r — choices: %s" % (code, ", ".join(sorted(LANGS))))
+            return 1
+
+    tr = Translator(key)
+    total_done = 0
+
+    for code in targets:
+        sarvam_code, name, direction = LANGS[code]
+        path = os.path.join(I18N, "%s.json" % code)
+        if os.path.exists(path):
+            pack = json.loads(read(path))
+        else:
+            pack = {"code": code, "name": name, "dir": direction,
+                    "ui": {}, "cats": {}, "events": {}, "_meta": {"ui": {}, "cats": {}, "events": {}}}
+        pack.setdefault("_meta", {}).setdefault("ui", {})
+        pack["_meta"].setdefault("cats", {})
+        pack["_meta"].setdefault("events", {})
+
+        # ---------- work out what is missing or stale ----------
+        ui_todo = [k for k, v in ui_src.items()
+                   if k not in pack["ui"] or pack["_meta"]["ui"].get(k) != srchash(v)]
+        cat_todo = [c for c in CATS
+                    if c not in pack["cats"] or pack["_meta"]["cats"].get(c) != srchash("|".join(CAT_EN[c]))]
+        ev_todo = [e for e in events
+                   if e["key"] not in pack["events"] or pack["_meta"]["events"].get(e["key"]) != e["src"]]
+
+        print("%s (%s): %d ui, %d categories, %d events to translate"
+              % (code, name, len(ui_todo), len(cat_todo), len(ev_todo)))
+        if args.check:
+            continue
+        if not (ui_todo or cat_todo or ev_todo):
+            continue
+
+        # ---------- build the task list ----------
+        tasks = []   # (kind, key, lines)
+        for k in ui_todo:
+            tasks.append(("ui", k, [ui_src[k]]))
+        for c in cat_todo:
+            tasks.append(("cat", c, list(CAT_EN[c])))
+        for e in ev_todo:
+            tasks.append(("ev", e["key"], chunks_event(e["title"], e["entities"], e["summary"])))
+
+        failures = []
+
+        def work(task):
+            kind, k, lines = task
+            try:
+                out = translate_lines(tr, lines, sarvam_code)
+                return (task, out, None)
+            except Exception as exc:
+                return (task, None, exc)
+
+        done = 0
+        with ThreadPoolExecutor(max_workers=args.workers) as pool:
+            for task, out, err in pool.map(work, tasks):
+                kind, k, lines = task
+                if err is not None:
+                    failures.append((kind, k, str(err)[:120]))
+                    continue
+                if kind == "ui":
+                    # template placeholders must survive verbatim
+                    src_line, out_line = lines[0], out[0]
+                    import re as _re
+                    missing = [p for p in _re.findall(r"\{\w+\}", src_line) if p not in out_line]
+                    if missing:
+                        failures.append((kind, k, "lost placeholder(s) %s" % ",".join(missing)))
+                        continue
+                    pack["ui"][k] = out_line
+                    pack["_meta"]["ui"][k] = srchash(src_line)
+                elif kind == "cat":
+                    pack["cats"][k] = {"plain": out[0], "short": out[1], "gloss": out[2]}
+                    pack["_meta"]["cats"][k] = srchash("|".join(CAT_EN[k]))
+                else:
+                    if len(lines) == 3:
+                        entry = {"t": out[0], "k": out[1], "s": out[2]}
+                    else:
+                        entry = {"t": out[0], "k": "", "s": out[1]}
+                    pack["events"][k] = entry
+                    src = [e for e in events if e["key"] == k][0]
+                    pack["_meta"]["events"][k] = src["src"]
+                done += 1
+                total_done += 1
+                if done % 25 == 0:
+                    print("  %s: %d/%d" % (code, done, len(tasks)))
+
+        # drop stale event entries whose source no longer exists
+        live = {e["key"] for e in events}
+        for stale in [k for k in pack["events"] if k not in live]:
+            del pack["events"][k]
+            pack["_meta"]["events"].pop(stale, None)
+
+        tmp = path + ".tmp"
+        with io.open(tmp, "w", encoding="utf-8") as f:
+            json.dump(pack, f, ensure_ascii=False, indent=1, sort_keys=True)
+            f.write("\n")
+        os.replace(tmp, path)
+        print("  %s: wrote %s — %d items translated, %d failures"
+              % (code, os.path.relpath(path, ROOT), done, len(failures)))
+        for kind, k, msg in failures[:10]:
+            print("    FAILED %s %s: %s" % (kind, k, msg))
+
+    print("done — %d api calls, %d retries, %d items" % (tr.calls, tr.retries, total_done))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

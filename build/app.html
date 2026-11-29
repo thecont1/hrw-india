@@ -54,9 +54,19 @@ __FONTS__
     --c-media:#CA8A04;        --c-media-ink:#A16207;        --c-media-tint:#FBF7ED;
     --c-minorities:#DB2777;   --c-minorities-ink:#BE185D;   --c-minorities-tint:#FCF0F5;
     --c-cites:#475569;        --c-cites-ink:#334155;        --c-cites-tint:#F1F5F9;
-    --serif:"Fraunces","Iowan Old Style",Georgia,serif;
-    --sans:"DM Sans","Helvetica Neue",Arial,sans-serif;
-    --label:"DM Sans","Helvetica Neue",Arial,sans-serif;
+    /* Indic scripts ride the system fonts the reader's device already has —
+       fallback is per-character, so each name only ever renders the glyphs
+       it covers: Nirmala UI (Windows, all Indic), the Apple script faces,
+       the Noto family (Android/Linux), Nastaliq for Urdu. Nothing is shipped. */
+    --indic-sans:"Nirmala UI","Kohinoor Devanagari","Devanagari MT","Bangla MN","Bangla Sangam MN",
+      "Tamil MN","Tamil Sangam MN","Kannada MN","Kannada Sangam MN","Malayalam MN","Malayalam Sangam MN",
+      "Gurmukhi MN","Oriya MN","Telugu MN","Gujarati MT",
+      "Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Telugu","Noto Sans Kannada",
+      "Noto Sans Malayalam","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Oriya",
+      "Noto Nastaliq Urdu","Urdu Typesetting","Noto Naskh Arabic","Geeza Pro";
+    --serif:"Fraunces","Iowan Old Style",Georgia,var(--indic-sans),serif;
+    --sans:"DM Sans","Helvetica Neue",Arial,var(--indic-sans),sans-serif;
+    --label:"DM Sans","Helvetica Neue",Arial,var(--indic-sans),sans-serif;
     --mono:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;
     /* one scale, 1.2 ratio from 9px, expressed in rem so user settings are honoured */
     --t-micro:0.5625rem;  /*  9.0px — badges, glosses, dates, hints        */
@@ -445,6 +455,19 @@ __FONTS__
     .card,.drawer,.rail-row,.reset-btn,.jump,.search{transition:none}
     .lane.cover,.cite-close{animation:none}
   }
+
+  /* ---------- rtl (Urdu) ---------------------------------------------
+     the timeline geometry mirrors in the layout itself; here the chrome
+     follows: the rail moves to the right — exactly where the mirrored
+     canvas padding leaves it room — the drawer enters from the left,
+     and the copyright line takes the opposite corner */
+  [dir="rtl"] .rail{left:auto;right:0}
+  [dir="rtl"] .rail::before{border-right:none;border-left:1px solid var(--rule)}
+  [dir="rtl"] .copyright{right:auto;left:var(--s-4);text-align:left}
+  [dir="rtl"] .drawer{right:auto;left:0;border-left:none;border-right:1px solid var(--rule);
+    box-shadow:24px 0 60px var(--sh-md);transform:translateX(-102%)}
+  [dir="rtl"] .drawer.open{transform:translateX(0)}
+  [dir="rtl"] .rail-count{margin-left:0;margin-inline-start:auto}
 </style>
 
 </head>

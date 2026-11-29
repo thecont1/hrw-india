@@ -20,6 +20,7 @@ the build is clean: a broken source can never overwrite a working page.
 """
 import argparse
 import csv
+import hashlib
 import io
 import json
 import os
@@ -40,6 +41,9 @@ CITES_CSV = os.path.join(ROOT, "hrw_citations.csv")
 TEMPLATE = os.path.join(BUILD, "app.html")
 APP_JS = os.path.join(BUILD, "app.js")
 ASSETS = os.path.join(BUILD, "assets")   # favicon, OG image, etc. — served from public/
+I18N = os.path.join(BUILD, "i18n")       # strings.en.json is the source of truth;
+                                         # the other files are language packs, served
+                                         # from public/i18n/ and fetched once per switch
 OUT_HTML = os.path.join(ROOT, "hrw_india_timeline.html")
 OUT_MD = os.path.join(ROOT, "hrw_india_timeline.md")
 PUBLIC_HTML = os.path.join(ROOT, "public", "index.html")   # what the Worker serves
@@ -256,6 +260,59 @@ def build_html(events_raw, notes, cite_meta, problems):
     if "</scr" in cites_json.lower():
         problems.add("build", "the citations contain '</scr'")
 
+    # UI strings: strings.en.json is baked into the page as the default, and the
+    # language packs beside it are published to i18n/ — versioned by content hash
+    # so a reader's browser can cache them forever yet never serve a stale one
+    strings_json = "{}"
+    packs = []
+    strings_path = os.path.join(I18N, "strings.en.json")
+    if not os.path.exists(strings_path):
+        problems.add("build", "missing UI strings %s" % strings_path)
+    else:
+        try:
+            strings_obj = json.loads(read(strings_path))
+            strings_json = json.dumps(strings_obj, ensure_ascii=False, sort_keys=True)
+        except ValueError as exc:
+            problems.add("build", "strings.en.json is not valid JSON: %s" % exc)
+    if os.path.isdir(I18N):
+        for name in sorted(os.listdir(I18N)):
+            if name == "strings.en.json" or not name.endswith(".json"):
+                continue
+            path = os.path.join(I18N, name)
+            try:
+                pack = json.loads(read(path))
+            except ValueError as exc:
+                problems.add("build", "language pack %s is not valid JSON: %s" % (name, exc))
+                continue
+            for field in ("code", "name", "dir", "ui", "cats", "events"):
+                if field not in pack:
+                    problems.add("build", "language pack %s has no %r field" % (name, field))
+            if "</scr" in read(path).lower():
+                problems.add("build", "language pack %s contains '</scr'" % name)
+            packs.append((name, path))
+    i18n_version = "0"
+    if not len(problems):
+        h = hashlib.sha256()
+        h.update(strings_json.encode("utf-8"))
+        for name, path in packs:
+            h.update(read(path).encode("utf-8"))
+        i18n_version = h.hexdigest()[:12]
+    if "</scr" in strings_json.lower():
+        problems.add("build", "the UI strings contain '</scr'")
+
+    LANG_META = [
+        ("as", "অসমীয়া", "ltr"), ("bn", "বাংলা", "ltr"), ("gu", "ગુજરાતી", "ltr"),
+        ("hi", "हिन्दी", "ltr"), ("kn", "ಕನ್ನಡ", "ltr"), ("ml", "മലയാളം", "ltr"),
+        ("mr", "मराठी", "ltr"), ("or", "ଓଡ଼ିଆ", "ltr"), ("pa", "ਪੰਜਾਬੀ", "ltr"),
+        ("ta", "தமிழ்", "ltr"), ("te", "తెలుగు", "ltr"), ("ur", "اردو", "rtl"),
+    ]
+    have = {name[:-5] for name, _ in packs}   # strip .json
+    langs_menu = [{"code": "en", "name": "English", "dir": "ltr"}]
+    for code, native, direction in LANG_META:
+        if code in have:
+            langs_menu.append({"code": code, "name": native, "dir": direction})
+    langs_json = json.dumps(langs_menu, ensure_ascii=False)
+
     # every numbered endnote rides the Citations lane: the pane is the full
     # directory of the report's sources. Undated ones (statutes) carry an
     # empty date and sink to the end of the chronological flow
@@ -272,6 +329,9 @@ def build_html(events_raw, notes, cite_meta, problems):
     out = out.replace("__CITATIONS__", cites_json, 1)
     out = out.replace("__CITE_EVENTS__", cite_events_json, 1)
     out = out.replace("__CSV__", events_raw, 1)
+    out = out.replace("__STR_EN__", strings_json, 1)
+    out = out.replace("__I18N_V__", i18n_version, 1)
+    out = out.replace("__LANGS__", langs_json, 1)
     return out
 
 
@@ -323,7 +383,8 @@ def check_output(html, problems):
     """The built page must be complete and syntactically valid."""
     if html is None:
         return
-    for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__CSV__"]:
+    for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__CSV__",
+                               "__STR_EN__", "__I18N_V__", "__LANGS__"]:
         if slot in html:
             problems.add("output", "placeholder %s was not filled in" % slot)
     if not html.lstrip().startswith("<!DOCTYPE html>"):
@@ -395,6 +456,16 @@ def run(check_only=False):
             src = os.path.join(ASSETS, name)
             if os.path.isfile(src):
                 shutil.copyfile(src, os.path.join(os.path.dirname(PUBLIC_HTML), name))
+    # language packs are served from /i18n/ and fetched once per switch
+    if os.path.isdir(I18N):
+        pack_dir = os.path.join(os.path.dirname(PUBLIC_HTML), "i18n")
+        if not os.path.isdir(pack_dir):
+            os.makedirs(pack_dir)
+        for name in sorted(os.listdir(I18N)):
+            src = os.path.join(I18N, name)
+            if name == "strings.en.json" or not name.endswith(".json") or not os.path.isfile(src):
+                continue
+            shutil.copyfile(src, os.path.join(pack_dir, name))
     print("wrote %s (%d bytes)" % (os.path.relpath(OUT_HTML, ROOT), len(html)))
     print("wrote %s (%d events)" % (os.path.relpath(OUT_MD, ROOT), len(events)))
     print("wrote %s (the copy the Worker serves)" % os.path.relpath(PUBLIC_HTML, ROOT))
