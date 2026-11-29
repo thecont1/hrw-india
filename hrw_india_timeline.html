@@ -579,6 +579,9 @@ try {
        almost full-width. the dropdowns and theme button move into the menu */
     .tools{display:contents}
     .theme-btn,.lang-dd,.year-dd{display:none}
+    /* citations sort leaves the phone header — search already finds any
+       citation by number, and the row cannot afford the width */
+    .cite-sort-btn{display:none}
     .menu-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
       width:44px;padding:0;flex:0 0 auto}
     .masthead{flex:1 1 100%;min-width:0}
@@ -2106,7 +2109,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
               ariaLabel=${T["lang-aria"]}
               options=${LANGS.map(function (l) { return { v: l.code, label: l.name }; })}
               onPick=${function (v) { props.onLang({ target: { value: v } }); }} />
-          ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
+          ${props.citeOpen && html`<button class="reset-btn cite-sort-btn" onClick=${props.onToggleCiteSort}
               title=${T["sort-tip"]}>
             ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}
           ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}

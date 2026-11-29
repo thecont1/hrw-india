@@ -897,7 +897,7 @@
               ariaLabel=${T["lang-aria"]}
               options=${LANGS.map(function (l) { return { v: l.code, label: l.name }; })}
               onPick=${function (v) { props.onLang({ target: { value: v } }); }} />
-          ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
+          ${props.citeOpen && html`<button class="reset-btn cite-sort-btn" onClick=${props.onToggleCiteSort}
               title=${T["sort-tip"]}>
             ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}
           ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
