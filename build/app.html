@@ -152,7 +152,8 @@ __FONTS__
      rail tab and lane strip alike, so it reads as one band across the window */
   .lane.collapsed.cite{background:var(--cite-ground)}
   .lane.collapsed.cite:hover{background:var(--cite-ground-hi)}
-  .rail-row.cite{background:var(--cite-ground)}
+  .rail-row.cite{background:var(--cite-ground);box-shadow:inset 0 2px 0 var(--lane)}
+  .rail-row.rail-cover{box-shadow:inset 0 3px 0 var(--lane)}
 
   /* the Citations lane slides open upward over every other lane */
   @keyframes cover-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
@@ -168,6 +169,9 @@ __FONTS__
      not a pixel of it may cross the footer line */
   .cover-clip{position:fixed;right:0;z-index:6;overflow:hidden;pointer-events:none}
   .cover-clip .lane.cover{pointer-events:auto}
+  .cover-clip::after{content:"";position:absolute;left:0;top:0;bottom:0;width:28px;z-index:5;pointer-events:none;
+    background:linear-gradient(to right,var(--cite-ground),rgba(213,220,231,0));opacity:0;transition:opacity .3s ease}
+  .cover-clip.scrolled::after{opacity:1}
   .rail-cover-clip{position:absolute;left:0;right:0;top:0;z-index:4;overflow:hidden;pointer-events:none}
   .rail-cover-clip .rail-row{pointer-events:auto}
 

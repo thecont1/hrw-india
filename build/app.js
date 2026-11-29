@@ -954,6 +954,7 @@
     var onCoverScroll = useCallback(function () {
       var cover = coverRef.current, el = scrollRef.current;
       if (!cover || !el || !layout) return;
+      if (cover.parentNode) cover.parentNode.classList.toggle("scrolled", cover.scrollLeft > 4);
       if (!citeMapRef.current) citeMapRef.current = measureCiteMap();
       var map = citeMapRef.current;
       if (!map || !map.length) return;
@@ -978,7 +979,7 @@
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
       return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
-          style=${{ top: lm.y + "px", height: lm.h + "px" }}>
+          style=${{ top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
             title=${(lm.collapsed ? "Expand " : "Collapse ") + cat.plain}
