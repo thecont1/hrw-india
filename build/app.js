@@ -12,6 +12,7 @@
    * ------------------------------------------------------------------ */
   var CITATIONS = __CITATIONS__;
   var CITE_EVENTS = __CITE_EVENTS__;
+  var CITE_TOTAL = Object.keys(CITATIONS).length;
 
   var URL_RE = /https?:\/\/[^\s<>"\u201d]+/g;
 
@@ -999,7 +1000,9 @@
             ${lm.collapsed ? null : html`<span class="rail-gloss">${cat.gloss}</span>`}
           </span>
         </button>
-        <span class="rail-count">${lm.lane.cards.length}</span>
+        <span class="rail-count" title=${lm.lane.cat === "Citations" ? lm.lane.cards.length + " dated endnotes since 2014 are shown; the report has " + CITE_TOTAL + " endnotes in all — the rest are ibids, pre-2014 sources, or undated statutes, and appear in event details" : null}>
+          ${lm.lane.cat === "Citations" ? lm.lane.cards.length + " of " + CITE_TOTAL : lm.lane.cards.length}
+        </span>
       </div>`;
     }
 
@@ -1086,7 +1089,7 @@
             onClick=${function () { toggleCollapse("Citations"); }}>
           <span class="rail-caret">▾</span>
           <span class="cite-close-name">Citations</span>
-          <span class="rail-count">${coverMeta.lane.cards.length}</span>
+          <span class="rail-count">${coverMeta.lane.cards.length + " of " + CITE_TOTAL}</span>
         </button>
       </div>`}
 
