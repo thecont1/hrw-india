@@ -562,6 +562,14 @@ try {
     .rail-name{font-size:var(--t-small);white-space:normal;overflow:hidden;text-overflow:clip;line-height:1.35;
       hyphens:auto;overflow-wrap:break-word}
     .rail-nameline{align-items:flex-start;flex-wrap:wrap}
+    /* on phones the rail is a key, not marginalia: rows leave their lane
+       positions and become a ruled list that shares the rail's height
+       evenly — no voids, no arbitrary gaps. the stripe spine is unbroken;
+       retracted, the same flex-fill turns the rows into even colour bands */
+    .rail-rows{display:flex;flex-direction:column;overflow-y:auto;top:var(--header-h)}
+    .rail-rows .rail-row{position:relative;flex:1 0 auto;align-items:center;
+      padding:var(--s-1) 6px var(--s-1) 0;border-top:1px solid var(--rule)}
+    .rail-rows .rail-row:first-child{border-top:0}
     .icon-btn{width:44px;height:44px}
     .dd-item{min-height:44px;align-items:center;padding-top:6px;padding-bottom:6px}
     .empty{padding:var(--s-4)}
@@ -588,6 +596,9 @@ try {
     .rail.retracted .rail-foot{opacity:0;transition:opacity .15s ease}
     .rail.retracted .rail-toggle{pointer-events:none}
     .rail.retracted .rail-row{padding-right:14px}
+    /* invisible text must not inflate the row: in a 28px rail the hidden
+       label would wrap one letter per line and stretch the band it lives in */
+    .rail.retracted .rail-text{position:absolute}
     .rail.retracted .rail-stripe{width:7px;flex-basis:7px}
   }
   /* touch targets grow to the 44px minimum on coarse pointers */
@@ -2741,7 +2752,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: lm.lane.cat, gloss: "" };
       return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
-          style=${extraClass === "pinned" ? { "--lane": cat.color } : { top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
+          style=${extraClass === "pinned" || pinCite ? { "--lane": cat.color } : { top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
             title=${fill(T[lm.collapsed ? "expand-cat" : "collapse-cat"], { cat: cat.plain })}

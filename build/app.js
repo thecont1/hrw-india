@@ -1543,7 +1543,7 @@
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: lm.lane.cat, gloss: "" };
       return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
-          style=${extraClass === "pinned" ? { "--lane": cat.color } : { top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
+          style=${extraClass === "pinned" || pinCite ? { "--lane": cat.color } : { top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
             title=${fill(T[lm.collapsed ? "expand-cat" : "collapse-cat"], { cat: cat.plain })}
