@@ -977,7 +977,7 @@
 
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
-      return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (extraClass ? " " + extraClass : "")}
+      return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
           style=${{ top: lm.y + "px", height: lm.h + "px" }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
@@ -1039,7 +1039,7 @@
           ${layout && html`<div class="flow-space" aria-hidden="true" style=${{ height: spacerH + "px" }}></div>`}
           ${flowRows.map(function (lm) {
             var lcat = CATMAP[lm.lane.cat] || { color: "#64748B" };
-            return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "")}
+            return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
                 onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>

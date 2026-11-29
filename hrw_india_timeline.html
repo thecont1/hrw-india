@@ -27,6 +27,7 @@
     --paper:#ffffff; --paper-2:#f6f9fd; --surface:#ffffff;
     --ink:#0d1b2a; --ink-2:#3d4f63; --ink-3:#5b6b7f;
     --rule:#e2e9f2; --rule-2:#ccd8e6;
+    --cite-ground:#d5dce7; --cite-ground-hi:#c6d0de;
     --hrw:#0071CE;
     --serif:"Fraunces","Iowan Old Style",Georgia,serif;
     --sans:"DM Sans","Helvetica Neue",Arial,sans-serif;
@@ -149,6 +150,11 @@
 
   .lane.collapsed{border-top:2px solid var(--lane);cursor:pointer}
   .lane.collapsed:hover{background:#eef3fa}
+  /* the Citations strip is the folded edge of the cover: same dark grey ground,
+     rail tab and lane strip alike, so it reads as one band across the window */
+  .lane.collapsed.cite{background:var(--cite-ground)}
+  .lane.collapsed.cite:hover{background:var(--cite-ground-hi)}
+  .rail-row.cite{background:var(--cite-ground)}
 
   /* the Citations lane slides open upward over every other lane */
   @keyframes cover-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
@@ -157,20 +163,19 @@
   /* the citations row in the rail rises in the same motion as the panel, an
      opaque plate sliding up over the other category rows — nothing vanishes,
      everything is covered, and the close plays the same choreography back */
-  .rail-cover{background:var(--paper);z-index:4;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
+  .rail-cover{z-index:4;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
   .rail-cover.closing{animation:cover-out .7s cubic-bezier(.5,0,.75,0) forwards}
   /* the open Citations panel is a fixed reading surface: endnotes flow down
      newspaper columns and the columns run sideways, newest first — there is
      no vertical scroll because every column is exactly the panel's height */
-  .lane.cover{position:fixed;right:0;z-index:6;background:#d5dce7;overflow-x:auto;overflow-y:hidden;
+  .lane.cover{position:fixed;right:0;z-index:6;background:var(--cite-ground);overflow-x:auto;overflow-y:hidden;
     border-top:3px solid var(--lane);border-bottom:0;
     box-shadow:0 -14px 34px rgba(13,27,42,.14);scrollbar-width:thin;
     scrollbar-color:var(--rule-2) transparent;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
   .lane.cover::-webkit-scrollbar{height:10px;width:0}
   .cite-flow{column-width:320px;column-gap:22px;column-fill:auto;
     height:100%;box-sizing:border-box;padding:12px 4px 14px 20px}
-  .card.flow{position:relative;display:block;width:auto;margin:0 0 14px 0;break-inside:avoid;}
-    overflow-y:auto;scrollbar-width:thin}
+  .card.flow{position:relative;display:block;width:auto;margin:0 0 14px 0;break-inside:avoid;overflow-y:auto;scrollbar-width:thin}
   .lane.cover::-webkit-scrollbar-track{background:transparent}
   .lane.cover::-webkit-scrollbar-thumb{background:var(--rule-2);border-radius:6px}
   .card.nolink{cursor:default}
@@ -1835,7 +1840,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
-      return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (extraClass ? " " + extraClass : "")}
+      return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
           style=${{ top: lm.y + "px", height: lm.h + "px" }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
@@ -1897,7 +1902,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
           ${layout && html`<div class="flow-space" aria-hidden="true" style=${{ height: spacerH + "px" }}></div>`}
           ${flowRows.map(function (lm) {
             var lcat = CATMAP[lm.lane.cat] || { color: "#64748B" };
-            return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "")}
+            return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
                 onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>
