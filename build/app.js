@@ -11,6 +11,7 @@
    * Citation_Number -> footnote text (exactly as printed in the report).
    * ------------------------------------------------------------------ */
   var CITATIONS = __CITATIONS__;
+  var CITE_EVENTS = __CITE_EVENTS__;
 
   var URL_RE = /https?:\/\/[^\s<>"\u201d]+/g;
 
@@ -141,7 +142,9 @@
     { key: "Media & Speech",               plain: "Media & Speech",      short: "Media",    gloss: "Press, censorship, free speech",
       color: "#CA8A04", ink: "#A16207", tint: "#FBF7ED" },
     { key: "Religious Minorities",         plain: "Religious Minorities",short: "Minorities",gloss: "Violence against minorities",
-      color: "#DB2777", ink: "#BE185D", tint: "#FCF0F5" }
+      color: "#DB2777", ink: "#BE185D", tint: "#FCF0F5" },
+    { key: "Citations",                   plain: "Citations",           short: "Cites",    gloss: "Dated report endnotes",
+      color: "#475569", ink: "#334155", tint: "#F1F5F9" }
   ];
   var CATMAP = {};
   CATS.forEach(function (c) { CATMAP[c.key] = c; });
@@ -436,7 +439,7 @@
           <span class=${"card-date" + (ev.precision === "Year" ? " year" : "")}>${ev._disp || ev.date}</span>
           <span class="card-cat" style=${{ color: cat.ink }}>${cat.short}</span>
         </span>
-        <span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${ev.title}</span>
+        <span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${ev.blurb || ev.title}</span>
       </button>`;
   }
 
@@ -500,12 +503,12 @@
             <span class="badge big" style=${{ color: cat.ink, background: cat.color + "14", borderColor: cat.color + "40" }}>${cat.plain}</span>
           </div>
           <h2 class="d-title" id="drawer-title">${e.title}</h2>
-          <div class="d-block">
+          ${String(e.id).charAt(0) !== "c" && html`<div class="d-block">
             <div class="d-label">Key entities</div>
             <div class="d-text">${e.entities || "—"}</div>
-          </div>
+          </div>`}
           <div class="d-block">
-            <div class="d-label">Event summary</div>
+            <div class="d-label">${String(e.id).charAt(0) === "c" ? "Citation text" : "Event summary"}</div>
             <div class="d-text">${e.summary || "—"}</div>
           </div>
           <${CitationList} cites=${e.cites} />
@@ -570,7 +573,15 @@
   function App() {
     var s0 = useState(function () {
       var raw = document.getElementById("csv-data").textContent;
-      return toEvents(parseCSV(raw)).events;
+      var evs = toEvents(parseCSV(raw)).events;
+      /* dated endnotes ride the same lanes as events, on the Citations row */
+      CITE_EVENTS.forEach(function (c) {
+        var blurb = c.text.length > 84 ? c.text.slice(0, 84).replace(/\s+\S*$/, "") + "…" : c.text;
+        evs.push({ id: "c" + c.n, date: c.date, precision: c.precision,
+                   title: "Citation " + c.n, category: "Citations",
+                   entities: "", summary: c.text, cites: "", blurb: blurb });
+      });
+      return evs;
     });
     var allEvents = s0[0], setAllEvents = s0[1];
 

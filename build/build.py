@@ -46,7 +46,7 @@ PUBLIC_HTML = os.path.join(ROOT, "public", "index.html")   # what the Worker ser
 
 EVENT_COLUMNS = ["Date", "Date Precision", "Event Title", "Category",
                   "Key Entities", "Event Summary", "Citation Numbers"]
-CITE_COLUMNS = ["Citation_Number", "Citation_Text"]
+CITE_COLUMNS = ["Citation_Number", "Date", "Date Precision", "Citation_Text"]
 PRECISIONS = ("Year", "Month", "Exact")
 DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 
@@ -145,28 +145,33 @@ def parse_events(problems):
 
 
 def parse_citations(problems):
-    """Read and validate the citations CSV. Returns ({number: text}, raw_text)."""
+    """Read and validate the citations CSV.
+
+    Returns (notes, raw_text, meta): notes maps number -> endnote text for the
+    drawer, meta maps number -> (date, precision) for citations that carry a
+    date (undated ones, like statutes, never reach the timeline).
+    """
     if not os.path.exists(CITES_CSV):
         problems.add("citations", "missing file %s" % CITES_CSV)
-        return {}, ""
+        return {}, "", {}
     raw = read(CITES_CSV)
     if "</scr" in raw.lower():
         problems.add("citations", "the CSV contains '</scr' and would break the HTML")
     rows = list(csv.reader(io.StringIO(raw)))
     if not rows:
         problems.add("citations", "the file is empty")
-        return {}, raw
+        return {}, raw, {}
     head = [h.strip() for h in rows[0]]
     if head != CITE_COLUMNS:
         problems.add("citations", "header is %s, expected %s" % (head, CITE_COLUMNS))
-        return {}, raw
-    notes, seen = {}, set()
+        return {}, raw, {}
+    notes, meta, seen = {}, {}, set()
     for n, r in enumerate(rows[1:], start=2):
         where = "citations row %d" % n
-        if len(r) != 2:
-            problems.add(where, "has %d fields, expected 2" % len(r))
+        if len(r) != 4:
+            problems.add(where, "has %d fields, expected 4" % len(r))
             continue
-        num, text = r[0].strip(), r[1]
+        num, date, prec, text = r[0].strip(), r[1].strip(), r[2].strip(), r[3]
         if not num.isdigit() or int(num) < 1:
             problems.add(where, "citation number %r is not a positive integer" % num)
             continue
@@ -179,13 +184,24 @@ def parse_citations(problems):
             problems.add(where, "citation %d has no text" % num)
             continue
         notes[num] = text
+        if date or prec:
+            m = DATE_RE.match(date)
+            if not m:
+                problems.add(where, "citation %d has date %r, not YYYY-MM-DD" % (num, date))
+            elif prec not in PRECISIONS:
+                problems.add(where, "citation %d has date precision %r" % (num, prec))
+            elif prec in ("Year", "Month") and int(m.group(3)) != 1:
+                problems.add(where, "citation %d is %s-precision, so the day must be 01"
+                             % (num, prec))
+            else:
+                meta[num] = (date, prec)
     if notes:
         lo, hi = min(notes), max(notes)
         missing = [n for n in range(lo, hi + 1) if n not in notes]
         if missing:
             problems.add("citations", "numbers %s are absent between %d and %d"
                          % (", ".join(str(m) for m in missing[:8]), lo, hi))
-    return notes, raw
+    return notes, raw, meta
 
 
 def check_references(events, notes, problems):
@@ -211,7 +227,7 @@ def check_references(events, notes, problems):
 
 
 # ------------------------------------------------------------------------ build
-def build_html(events_raw, notes, problems):
+def build_html(events_raw, notes, cite_meta, problems):
     """Assemble the single-file page from the template, the vendored assets and the data."""
     if not os.path.exists(TEMPLATE):
         problems.add("build", "missing template %s" % TEMPLATE)
@@ -241,11 +257,20 @@ def build_html(events_raw, notes, problems):
     if "</scr" in cites_json.lower():
         problems.add("build", "the citations contain '</scr'")
 
+    # dated citations become timeline events on the Citations lane;
+    # undated ones (statutes, "Ibid.") only appear inside the drawer
+    cite_events = [{"n": n, "date": cite_meta[n][0], "precision": cite_meta[n][1],
+                    "text": notes[n]} for n in sorted(cite_meta)]
+    cite_events_json = json.dumps(cite_events, ensure_ascii=False)
+    if "</scr" in cite_events_json.lower():
+        problems.add("build", "the citation events contain '</scr'")
+
     out = template
     for slot, body in assets.items():
         out = out.replace(slot, body, 1)
     out = out.replace("__APP__", app, 1)
     out = out.replace("__CITATIONS__", cites_json, 1)
+    out = out.replace("__CITE_EVENTS__", cite_events_json, 1)
     out = out.replace("__CSV__", events_raw, 1)
     return out
 
@@ -280,7 +305,9 @@ class PageParser(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag == "script":
             self.scripts += 1
-            self.in_script = True
+            # only real JavaScript feeds the syntax check — the csv-data
+            # block is text/plain and would fail node --check as raw CSV
+            self.in_script = not any(a[0] == "type" for a in attrs)
 
     def handle_endtag(self, tag):
         if tag == "script":
@@ -296,7 +323,7 @@ def check_output(html, problems):
     """The built page must be complete and syntactically valid."""
     if html is None:
         return
-    for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CSV__"]:
+    for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__CSV__"]:
         if slot in html:
             problems.add("output", "placeholder %s was not filled in" % slot)
     if not html.lstrip().startswith("<!DOCTYPE html>"):
@@ -331,12 +358,12 @@ def check_output(html, problems):
 def run(check_only=False):
     problems = Problems()
     events, events_raw = parse_events(problems)
-    notes, _ = parse_citations(problems)
+    notes, _, cite_meta = parse_citations(problems)
     used = check_references(events, notes, problems)
 
     html = None
     if not len(problems):
-        html = build_html(events_raw, notes, problems)
+        html = build_html(events_raw, notes, cite_meta, problems)
         check_output(html, problems)
 
     if len(problems):
