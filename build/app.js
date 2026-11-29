@@ -1007,7 +1007,7 @@
         <div class="rail-rows" ref=${railRowsRef}>
           ${flowRows.map(railRow)}
         </div>
-        ${coverMeta ? railRow(coverMeta, "rail-cover" + (coverClosing ? " closing" : "")) : null}
+        ${coverMeta ? html`<div class="rail-cover-clip" style=${{ height: metrics.footTop + "px" }}>${railRow(coverMeta, "rail-cover" + (coverClosing ? " closing" : ""))}</div>` : null}
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
@@ -1021,10 +1021,10 @@
 
       <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
-          ${coverMeta && html`<div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
+          ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", left: railW + "px", height: coverMeta.h + "px" }}>
+            <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
               onScroll=${onCoverScroll}
-              style=${{ top: metrics.stackTop + "px", left: railW + "px", height: coverMeta.h + "px",
-                        "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
+              style=${{ "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
             <div class="cite-flow">
               ${coverMeta.lane.cards.slice()
                 .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
@@ -1032,6 +1032,7 @@
                   return html`<${Card} key=${ev.id} ev=${ev} flow=${true} maxH=${coverMeta.h - 32} onSelect=${onSelect} />`;
                 })}
             </div>
+          </div>
           </div>`}
           ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
