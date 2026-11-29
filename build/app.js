@@ -1475,7 +1475,7 @@
     var railPanRef = useRef({ v: null, fwd: 0, back: 0 });
     var onScroll = useCallback(function () {
       var el = scrollRef.current, rr = railRowsRef.current;
-      if (el && rr) rr.style.transform = window.innerWidth <= 640 ? "" : "translateY(" + (-el.scrollTop) + "px)";
+      if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
       /* phones: panning deeper into the record folds the category rail to its
          colour stripes — the cards carry their category labels, so nothing is
          lost — and panning back brings it home. the fold is lazy (a sustained
@@ -1548,7 +1548,7 @@
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: lm.lane.cat, gloss: "" };
       return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "") + (extraClass ? " " + extraClass : "")}
-          style=${extraClass === "pinned" || pinCite ? { "--lane": cat.color } : { top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
+          style=${extraClass === "pinned" ? { "--lane": cat.color } : { top: lm.y + "px", height: lm.h + "px", "--lane": cat.color }}>
         <span class="rail-stripe" style=${{ background: cat.color }}></span>
         <button class="rail-toggle" aria-expanded=${!lm.collapsed}
             title=${fill(T[lm.collapsed ? "expand-cat" : "collapse-cat"], { cat: cat.plain })}
@@ -1593,12 +1593,14 @@
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
-        <div class="rail-rows" ref=${railRowsRef}
+        <div class="rail-rows"
             style=${pinCite ? { bottom: (footH + 52) + "px" } : null}>
-          ${flowRows.map(function (lm) {
-            if (pinCite && lm.lane.cat === "Citations") return null;
-            return railRow(lm);
-          })}
+          <div class="rail-rows-inner" ref=${railRowsRef}>
+            ${flowRows.map(function (lm) {
+              if (pinCite && lm.lane.cat === "Citations") return null;
+              return railRow(lm);
+            })}
+          </div>
         </div>
         ${pinCite && citeLm && html`<div class="rail-cite-pin" style=${{ bottom: (footH + 6) + "px" }}>${railRow(citeLm, "pinned")}</div>`}
         <div class="rail-foot" ref=${footRef}>
