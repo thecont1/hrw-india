@@ -738,8 +738,10 @@
 
     /* drag to pan */
     var dragState = useRef(null);
+    var panMoved = useRef(false);
     var onMouseDown = useCallback(function (e) {
       if (e.button !== 0 || e.target.closest(".card") || e.target.closest("select")) return;
+      panMoved.current = false;
       /* dragging on the open Citations panel pans its columns; anywhere else
          it pans the timeline */
       var coverEl = e.target.closest && e.target.closest(".lane.cover");
@@ -750,6 +752,7 @@
     useEffect(function () {
       var move = function (e) {
         if (!dragState.current) return;
+        if (Math.abs(e.clientX - dragState.current.x) > 4) panMoved.current = true;
         dragState.current.el.scrollLeft = dragState.current.left - (e.clientX - dragState.current.x);
       };
       var up = function () { dragState.current = null; setDrag(false); };
@@ -1056,6 +1059,12 @@
       ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", height: coverMeta.h + "px", "--lane": (CATMAP.Citations || { color: "#475569" }).color }}>
         <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
           onScroll=${onCoverScroll}
+          onMouseDown=${onMouseDown}
+          onClick=${function (e) {
+            if (e.target.closest(".card")) return;
+            if (panMoved.current) { panMoved.current = false; return; }
+            toggleCollapse("Citations");
+          }}
           style=${{ "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
           <div class="cite-flow">
             ${coverMeta.lane.cards.slice()
