@@ -137,7 +137,7 @@
   /* resolve an "Ibid." footnote to the note it points at */
   function resolveIbid(n) {
     var chain = [], cur = n, guard = 0;
-    while (guard++ < 8) {
+    while (guard++ < 500) {
       var t = CITATIONS[String(cur)];
       if (t == null) return null;
       if (!isIbid(t)) return { target: cur, text: t, chain: chain };
@@ -1117,6 +1117,7 @@ function TopBar(props) {
     var s16 = useState("en");   var lang = s16[0], setLang = s16[1];
     var s17 = useState(false);  var langLoading = s17[0], setLangLoading = s17[1];
     var appliedPack = useRef(null);
+    var langSeq = useRef(0);
     var dropRef = useRef(null);
     var railRef = useRef(null);
     var footRef = useRef(null);
@@ -1218,7 +1219,20 @@ function TopBar(props) {
       };
       onResize();
       window.addEventListener("resize", onResize);
-      return function () { window.removeEventListener("resize", onResize); };
+      /* the rail changes width on its own account — retracting on a phone —
+         with no window resize to measure it by. observe the rail itself so
+         the canvas inset tracks the transition as it happens */
+      var ro = null;
+      if (window.ResizeObserver && railRef.current) {
+        ro = new ResizeObserver(function () {
+          if (railRef.current) setRailW(railRef.current.offsetWidth);
+        });
+        ro.observe(railRef.current);
+      }
+      return function () {
+        window.removeEventListener("resize", onResize);
+        if (ro) ro.disconnect();
+      };
     }, []);
 
     /* shift+wheel -> horizontal pan; plain wheel is native in both axes */
@@ -1285,45 +1299,50 @@ function TopBar(props) {
     }
 
     var loadLang = useCallback(function (code) {
-      try { localStorage.setItem("hrw-lang", code); } catch (e) {}
       var meta = null;
       LANGS.forEach(function (l) { if (l.code === code) meta = l; });
-      document.documentElement.setAttribute("lang", code);
-      document.documentElement.setAttribute("dir", meta ? meta.dir : "ltr");
-      IS_RTL = !!(meta && meta.dir === "rtl");
-      TITLE_LH = titleLHFor(code);
+      /* every choice supersedes the one still travelling: a slow pack can
+         never overwrite a newer language the reader has already asked for */
+      langSeq.current += 1;
+      var seq = langSeq.current;
       if (code === "en") {
         applyPack(null);
         applyEventText(allEvents, null);
         appliedPack.current = null;
+        document.documentElement.setAttribute("lang", "en");
+        document.documentElement.setAttribute("dir", "ltr");
+        IS_RTL = false;
+        TITLE_LH = titleLHFor("en");
         setLang("en");
+        setLangLoading(false);
+        try { localStorage.setItem("hrw-lang", code); } catch (e) {}
         setAllEvents(function (a) { return a.slice(); });
         return;
       }
+      /* the current locale stays fully active while the pack travels: text,
+         direction and geometry commit together when it arrives — the page
+         is never half one language and half another, and the preference is
+         only remembered once it has actually applied */
       setLangLoading(true);
       fetch("i18n/" + code + ".json?v=" + I18N_V)
         .then(function (r) { if (!r.ok) throw new Error("pack status " + r.status); return r.json(); })
         .then(function (pack) {
+          if (seq !== langSeq.current) return;
+          document.documentElement.setAttribute("lang", code);
+          document.documentElement.setAttribute("dir", meta ? meta.dir : "ltr");
+          IS_RTL = !!(meta && meta.dir === "rtl");
+          TITLE_LH = titleLHFor(code);
           applyPack(pack);
           applyEventText(allEvents, pack);
           appliedPack.current = pack;
           setLang(code);
           setLangLoading(false);
+          try { localStorage.setItem("hrw-lang", code); } catch (e) {}
           setAllEvents(function (a) { return a.slice(); });
         })
         .catch(function (err) {
-          /* a failed pack must not leave the page half-mirrored: restore the
-             language the reader was actually looking at before the attempt */
+          if (seq !== langSeq.current) return;
           setLangLoading(false);
-          var curMeta = null;
-          LANGS.forEach(function (l) { if (l.code === lang) curMeta = l; });
-          document.documentElement.setAttribute("lang", lang);
-          document.documentElement.setAttribute("dir", curMeta ? curMeta.dir : "ltr");
-          IS_RTL = !!(curMeta && curMeta.dir === "rtl");
-          TITLE_LH = titleLHFor(lang);
-          applyPack(lang === "en" ? null : appliedPack.current);
-          applyEventText(allEvents, lang === "en" ? null : appliedPack.current);
-          setAllEvents(function (a) { return a.slice(); });
           if (window.console && console.warn) console.warn("language pack failed to load", err);
         });
     }, [allEvents]);
@@ -1376,9 +1395,11 @@ function TopBar(props) {
       var cr = card.getBoundingClientRect(), vr = cover.getBoundingClientRect();
       cover.scrollLeft += (cr.left - vr.left) - (vr.width - cr.width) / 2;
       card.classList.add("flash");
-      var t = setTimeout(function () { card.classList.remove("flash"); }, 1800);
+      /* the timer lives on its own terms: clearing pendingCite reruns this
+         effect, and a cleanup-bound timer would die before it could strip
+         the class — in reduced-motion the highlight would never leave */
+      setTimeout(function () { card.classList.remove("flash"); }, 1800);
       setPendingCite(null);
-      return function () { clearTimeout(t); };
     }, [citeOpen, pendingCite]);
 
     /* drag to pan */
@@ -1720,7 +1741,7 @@ function TopBar(props) {
       var maxV = el.scrollWidth - el.clientWidth;
       var v = Math.max(0, Math.min(maxV, physToV(el, mxPhys) - inset));
       vSet(el, v);
-    }, [layout, railW]);
+    }, [layout, railW, citeSort]);
 
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: lm.lane.cat, gloss: "" };
