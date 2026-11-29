@@ -290,7 +290,7 @@ __FONTS__
   /* sticky bars inside the canvas: the Citations cover hangs under the header,
      the axis band is pinned to the top of the footer zone — both scroll
      horizontally with the months but never move vertically */
-  .stick-axis{position:sticky;z-index:4;height:0}
+  .stick-axis{position:sticky;z-index:4;height:0;overflow:hidden;background:var(--paper)}
   .flow-space{width:100%}
 
   /* the category rail labels ride the same vertical scroll as the lanes */
@@ -555,15 +555,19 @@ __FONTS__
     .masthead{flex:1 1 100%;min-width:0}
     .search-wrap{flex:1 1 auto;min-width:0}
     .rail-foot{display:none}
-    /* the retracted rail: colour stripes only, the pane a tap away */
-    .rail{transition:width .24s ease}
-    .rail.retracted{width:15px;pointer-events:auto;cursor:pointer}
+    /* the retracted rail: colour stripes only, wide enough to tap. the fold
+       is slow and dignified — the words fade first, the width follows — and
+       the return reverses it: width first, then the words fade home */
+    .rail{transition:width .55s cubic-bezier(.25,.8,.3,1);overflow:hidden}
+    .rail::before{transition:opacity .45s ease}
+    .rail .rail-text,.rail .rail-caret,.rail .rail-foot{transition:opacity .28s ease .24s}
+    .rail.retracted{width:28px;pointer-events:auto;cursor:pointer}
     .rail.retracted::before{opacity:0}
     .rail.retracted .rail-text,.rail.retracted .rail-caret,
-    .rail.retracted .rail-foot{display:none}
+    .rail.retracted .rail-foot{opacity:0;transition:opacity .15s ease}
     .rail.retracted .rail-toggle{pointer-events:none}
-    .rail.retracted .rail-row{padding-right:3px}
-    .rail.retracted .rail-stripe{width:5px;flex-basis:5px}
+    .rail.retracted .rail-row{padding-right:14px}
+    .rail.retracted .rail-stripe{width:7px;flex-basis:7px}
   }
   /* touch targets grow to the 44px minimum on coarse pointers */
   @media (pointer:coarse){

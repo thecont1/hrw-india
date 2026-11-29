@@ -292,7 +292,7 @@ try {
   /* sticky bars inside the canvas: the Citations cover hangs under the header,
      the axis band is pinned to the top of the footer zone — both scroll
      horizontally with the months but never move vertically */
-  .stick-axis{position:sticky;z-index:4;height:0}
+  .stick-axis{position:sticky;z-index:4;height:0;overflow:hidden;background:var(--paper)}
   .flow-space{width:100%}
 
   /* the category rail labels ride the same vertical scroll as the lanes */
@@ -557,15 +557,19 @@ try {
     .masthead{flex:1 1 100%;min-width:0}
     .search-wrap{flex:1 1 auto;min-width:0}
     .rail-foot{display:none}
-    /* the retracted rail: colour stripes only, the pane a tap away */
-    .rail{transition:width .24s ease}
-    .rail.retracted{width:15px;pointer-events:auto;cursor:pointer}
+    /* the retracted rail: colour stripes only, wide enough to tap. the fold
+       is slow and dignified — the words fade first, the width follows — and
+       the return reverses it: width first, then the words fade home */
+    .rail{transition:width .55s cubic-bezier(.25,.8,.3,1);overflow:hidden}
+    .rail::before{transition:opacity .45s ease}
+    .rail .rail-text,.rail .rail-caret,.rail .rail-foot{transition:opacity .28s ease .24s}
+    .rail.retracted{width:28px;pointer-events:auto;cursor:pointer}
     .rail.retracted::before{opacity:0}
     .rail.retracted .rail-text,.rail.retracted .rail-caret,
-    .rail.retracted .rail-foot{display:none}
+    .rail.retracted .rail-foot{opacity:0;transition:opacity .15s ease}
     .rail.retracted .rail-toggle{pointer-events:none}
-    .rail.retracted .rail-row{padding-right:3px}
-    .rail.retracted .rail-stripe{width:5px;flex-basis:5px}
+    .rail.retracted .rail-row{padding-right:14px}
+    .rail.retracted .rail-stripe{width:7px;flex-basis:7px}
   }
   /* touch targets grow to the 44px minimum on coarse pointers */
   @media (pointer:coarse){
@@ -2635,16 +2639,24 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     var coverMeta = null;
     var flowRows = [];
     laneMeta.rows.forEach(function (lm) { if (lm.cover) coverMeta = lm; else flowRows.push(lm); });
-    var spacerH = layout ? laneMeta.bottom + (metrics.vh - metrics.footTop) : 0;
+    var spacerH = layout ? laneMeta.bottom : 0;
 
+    var railPanRef = useRef({ v: null, fwd: 0, back: 0 });
     var onScroll = useCallback(function () {
       var el = scrollRef.current, rr = railRowsRef.current;
       if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
-      /* phones: panning the timeline folds the category rail to its colour
-         stripes — the cards carry their category labels, so nothing is lost.
-         the stripes stay tappable to bring the pane back. */
+      /* phones: panning deeper into the record folds the category rail to its
+         colour stripes — the cards carry their category labels, so nothing is
+         lost — and panning back brings it home. the fold is lazy (a sustained
+         pan, not a twitch) and the return eager. the stripes stay tappable. */
       if (el && window.innerWidth <= 640) {
-        if (Math.abs(el.scrollLeft) > 30) setRailRetracted(true);
+        var v = vGet(el), st = railPanRef.current;
+        if (st.v === null) { st.v = v; return; }   /* first sample only seeds the baseline */
+        var dv = v - st.v; st.v = v;
+        if (dv > 1.5) { st.fwd += dv; st.back = 0; }
+        else if (dv < -1.5) { st.back -= dv; st.fwd = 0; }
+        if (st.fwd > 45) setRailRetracted(true);
+        else if (st.back > 24) setRailRetracted(false);
       }
     }, []);
 
@@ -2761,7 +2773,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 
       <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
-          ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px" }}>
+          ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px", height: (metrics.vh - metrics.footTop) + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
           </div>`}
           ${layout && html`<div class="flow-space" aria-hidden="true" style=${{ height: spacerH + "px" }}></div>`}

@@ -1462,16 +1462,24 @@
     var coverMeta = null;
     var flowRows = [];
     laneMeta.rows.forEach(function (lm) { if (lm.cover) coverMeta = lm; else flowRows.push(lm); });
-    var spacerH = layout ? laneMeta.bottom + (metrics.vh - metrics.footTop) : 0;
+    var spacerH = layout ? laneMeta.bottom : 0;
 
+    var railPanRef = useRef({ v: null, fwd: 0, back: 0 });
     var onScroll = useCallback(function () {
       var el = scrollRef.current, rr = railRowsRef.current;
       if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
-      /* phones: panning the timeline folds the category rail to its colour
-         stripes — the cards carry their category labels, so nothing is lost.
-         the stripes stay tappable to bring the pane back. */
+      /* phones: panning deeper into the record folds the category rail to its
+         colour stripes — the cards carry their category labels, so nothing is
+         lost — and panning back brings it home. the fold is lazy (a sustained
+         pan, not a twitch) and the return eager. the stripes stay tappable. */
       if (el && window.innerWidth <= 640) {
-        if (Math.abs(el.scrollLeft) > 30) setRailRetracted(true);
+        var v = vGet(el), st = railPanRef.current;
+        if (st.v === null) { st.v = v; return; }   /* first sample only seeds the baseline */
+        var dv = v - st.v; st.v = v;
+        if (dv > 1.5) { st.fwd += dv; st.back = 0; }
+        else if (dv < -1.5) { st.back -= dv; st.fwd = 0; }
+        if (st.fwd > 45) setRailRetracted(true);
+        else if (st.back > 24) setRailRetracted(false);
       }
     }, []);
 
@@ -1588,7 +1596,7 @@
 
       <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
-          ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px" }}>
+          ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px", height: (metrics.vh - metrics.footTop) + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
           </div>`}
           ${layout && html`<div class="flow-space" aria-hidden="true" style=${{ height: spacerH + "px" }}></div>`}
