@@ -86,7 +86,7 @@ try {
     --ease:cubic-bezier(.22,1,.36,1);
     --fast:160ms; --slow:240ms;
     /* structure */
-    --header-h:54px; --rail-w:220px;
+    --header-h:62px; --rail-w:220px;
     --focus:0 0 0 2px var(--paper), 0 0 0 4px var(--hrw);
   }
 
@@ -158,7 +158,7 @@ try {
     gap:var(--s-4);padding:0 var(--s-4);background:var(--glass);backdrop-filter:blur(14px);
     -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
   .masthead{min-width:0;flex:1 1 auto;display:flex;align-items:center}
-  .masthead-title{margin:0;font-family:var(--serif);font-weight:600;font-size:1.68rem;line-height:1.08;
+  .masthead-title{margin:0;font-family:var(--serif);font-weight:600;font-size:1.68rem;line-height:1.3;
     letter-spacing:-.018em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .masthead-span{font-weight:400;color:var(--ink-3);letter-spacing:-.01em}
   .tools{flex:0 0 auto;display:flex;align-items:center;gap:var(--s-2)}
@@ -1266,7 +1266,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
   var COLLAPSED_H = 22;          // height of a collapsed category row
   var RIGHT_PAD = 40;
-  var HEADER_H  = 54;
+  var HEADER_H  = 62;
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
@@ -1740,15 +1740,15 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
+          <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
+              title=${T["theme-tip"]}>
+            ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
           <select class="jump lang" value=${props.lang} onChange=${props.onLang}
               disabled=${props.langLoading} aria-label=${T["lang-aria"]}>
             ${LANGS.map(function (l) {
               return html`<option key=${l.code} value=${l.code}>${l.name}</option>`;
             })}
           </select>
-          <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
-              title=${T["theme-tip"]}>
-            ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
           ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
               title=${T["sort-tip"]}>
             ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}

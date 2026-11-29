@@ -213,7 +213,7 @@
   var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
   var COLLAPSED_H = 22;          // height of a collapsed category row
   var RIGHT_PAD = 40;
-  var HEADER_H  = 54;
+  var HEADER_H  = 62;
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
@@ -687,15 +687,15 @@
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
+          <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
+              title=${T["theme-tip"]}>
+            ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
           <select class="jump lang" value=${props.lang} onChange=${props.onLang}
               disabled=${props.langLoading} aria-label=${T["lang-aria"]}>
             ${LANGS.map(function (l) {
               return html`<option key=${l.code} value=${l.code}>${l.name}</option>`;
             })}
           </select>
-          <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
-              title=${T["theme-tip"]}>
-            ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
           ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
               title=${T["sort-tip"]}>
             ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}
