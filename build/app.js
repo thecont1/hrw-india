@@ -1102,7 +1102,7 @@
       return function () { window.removeEventListener("resize", onResize); };
     }, []);
 
-    /* wheel -> horizontal scroll */
+    /* shift+wheel -> horizontal pan; plain wheel is native in both axes */
     useEffect(function () {
       var el = scrollRef.current; if (!el) return;
       var onWheel = function (e) {
@@ -1110,9 +1110,11 @@
         /* the open Citations panel scrolls only sideways: any wheel gesture
            over it pans the columns, whichever axis dominates. shift+wheel
            anywhere else scrolls the rows vertically (native). */
-        if (e.shiftKey) {
-          return;
-        }
+        /* the axes are free: vertical wheel scrolls the rows, horizontal
+           wheel pans the record, both native. shift+wheel keeps the old
+           convenience of panning sideways with a vertical-only mouse */
+        if (!e.shiftKey) return;
+        if (e.ctrlKey) return;
         e.preventDefault();
         var d = e.deltaY;
         if (e.deltaMode === 1) d *= 18;
@@ -1270,14 +1272,15 @@
          it pans the timeline */
       var coverEl = e.target.closest && e.target.closest(".lane.cover");
       var target = coverEl || scrollRef.current;
-      dragState.current = { x: e.clientX, left: target.scrollLeft, el: target };
+      dragState.current = { x: e.clientX, y: e.clientY, left: target.scrollLeft, top: target.scrollTop, el: target, twoD: !coverEl };
       setDrag(true);
     }, []);
     useEffect(function () {
       var move = function (e) {
         if (!dragState.current) return;
-        if (Math.abs(e.clientX - dragState.current.x) > 4) panMoved.current = true;
+        if (Math.abs(e.clientX - dragState.current.x) + Math.abs(e.clientY - dragState.current.y) > 4) panMoved.current = true;
         dragState.current.el.scrollLeft = dragState.current.left - (e.clientX - dragState.current.x);
+        if (dragState.current.twoD) dragState.current.el.scrollTop = dragState.current.top - (e.clientY - dragState.current.y);
       };
       var up = function () { dragState.current = null; setDrag(false); };
       window.addEventListener("mousemove", move);
@@ -1295,6 +1298,8 @@
         var step = e.shiftKey ? horiz.clientWidth * 0.8 : 460;
         if (e.key === "ArrowRight") { e.preventDefault(); horiz.scrollLeft += step; }
         if (e.key === "ArrowLeft") { e.preventDefault(); horiz.scrollLeft -= step; }
+        if (e.key === "ArrowDown") { e.preventDefault(); el.scrollTop += 120; }
+        if (e.key === "ArrowUp") { e.preventDefault(); el.scrollTop -= 120; }
         if (e.key === "PageDown") { e.preventDefault(); el.scrollTop += el.clientHeight * 0.8; }
         if (e.key === "PageUp") { e.preventDefault(); el.scrollTop -= el.clientHeight * 0.8; }
         if (e.key === "Escape") setSelected(null);
@@ -1470,7 +1475,7 @@
     var railPanRef = useRef({ v: null, fwd: 0, back: 0 });
     var onScroll = useCallback(function () {
       var el = scrollRef.current, rr = railRowsRef.current;
-      if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
+      if (el && rr) rr.style.transform = window.innerWidth <= 640 ? "" : "translateY(" + (-el.scrollTop) + "px)";
       /* phones: panning deeper into the record folds the category rail to its
          colour stripes — the cards carry their category labels, so nothing is
          lost — and panning back brings it home. the fold is lazy (a sustained
