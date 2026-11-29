@@ -542,12 +542,7 @@
             <span class="badge big" style=${{ color: cat.ink, background: cat.color + "14", borderColor: cat.color + "40" }}>${cat.plain}</span>
           </div>
           <h2 class="d-title" id="drawer-title">${e.title}</h2>
-          ${String(e.id).charAt(0) !== "c" && html`<div class="d-block">
-            <div class="d-label">Key entities</div>
-            <div class="d-text">${e.entities || "—"}</div>
-          </div>`}
           <div class="d-block">
-            <div class="d-label">${String(e.id).charAt(0) === "c" ? "Citation text" : "Event summary"}</div>
             <div class="d-text">${e.summary || "—"}</div>
           </div>
           <${CitationList} cites=${e.cites} />
