@@ -55,7 +55,6 @@ SLOTS = {
     "__REACT__": ("react.js",),
     "__REACTDOM__": ("react-dom.js",),
     "__HTM__": ("htm.js",),
-    "__D3__": ("d3.js",),
 }
 
 
@@ -261,8 +260,7 @@ def build_html(events_raw, notes, cite_meta, problems):
     # directory of the report's sources. Undated ones (statutes) carry an
     # empty date and sink to the end of the chronological flow
     cite_events = [{"n": n, "date": cite_meta.get(n, ("", ""))[0],
-                    "precision": cite_meta.get(n, ("", ""))[1],
-                    "text": notes[n]} for n in sorted(notes)]
+                    "precision": cite_meta.get(n, ("", ""))[1]} for n in sorted(notes)]
     cite_events_json = json.dumps(cite_events, ensure_ascii=False)
     if "</scr" in cite_events_json.lower():
         problems.add("build", "the citation events contain '</scr'")
@@ -336,10 +334,10 @@ def check_output(html, problems):
     except Exception as exc:
         problems.add("output", "the page does not parse: %s" % exc)
         return
-    if p.scripts != 6:
-        problems.add("output", "the page has %d script elements, expected 6" % p.scripts)
-    if p.script_ends != 6:
-        problems.add("output", "the page closes %d script elements, expected 6" % p.script_ends)
+    if p.scripts != 5:
+        problems.add("output", "the page has %d script elements, expected 5" % p.scripts)
+    if p.script_ends != 5:
+        problems.add("output", "the page closes %d script elements, expected 5" % p.script_ends)
     node = shutil.which("node")
     if node:
         fd, tmp = tempfile.mkstemp(suffix=".js")

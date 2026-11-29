@@ -1,7 +1,7 @@
 
 (function () {
   "use strict";
-  var React = window.React, ReactDOM = window.ReactDOM, htm = window.htm, d3 = window.d3;
+  var React = window.React, ReactDOM = window.ReactDOM, htm = window.htm;
   var html = htm.bind(React.createElement);
   var useState = React.useState, useMemo = React.useMemo, useRef = React.useRef,
       useEffect = React.useEffect, useCallback = React.useCallback;
@@ -377,38 +377,29 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Axis (D3)
+   * Axis — the four calls d3 once supplied, written out plainly:
+   * a linear interpolation, a month-index range, and the tick groups
+   * rendered in htm like everything else (no post-render mutation pass)
    * ------------------------------------------------------------------ */
   function Axis(props) {
-    var L = props.layout, ref = useRef(null);
-    var scale = useMemo(function () {
-      /* ticks sit at the CENTRE of each month cell so the first label is clear of the rail */
-      return d3.scaleLinear().domain([0, L.totalMonths - 1])
-        .range([L.pad + MONTH_W / 2, L.pad + (L.totalMonths - 0.5) * MONTH_W]);
-    }, [L.totalMonths]);
-
-    useEffect(function () {
-      if (!ref.current) return;
-      var g = d3.select(ref.current);
-      g.call(d3.axisBottom(scale)
-        .tickValues(d3.range(L.totalMonths))
-        .tickFormat(function (i) {
-          var m = L.monthLabels[i];
-          /* January opens a year: name the year alone, and name it large */
-          return m.name === "January" ? String(m.year) : m.year + " " + m.name;
-        })
-        .tickSizeOuter(0).tickSize(4));
-      g.selectAll(".tick text").attr("class", function (i) {
-        return L.monthLabels[i].name === "January" ? "month-label year-label" : "month-label";
-      });
-      g.selectAll(".tick line").attr("class", "month-tick");
-      g.attr("transform", "translate(0," + props.lineY + ")");
-    }, [scale, L.totalMonths, props.lineY]);
-
+    var L = props.layout;
+    var x0 = L.pad + MONTH_W / 2, x1 = L.pad + (L.totalMonths - 0.5) * MONTH_W;
+    var xAt = function (i) { return x0 + (x1 - x0) * i / (L.totalMonths - 1); };
+    var ticks = [];
+    for (var i = 0; i < L.totalMonths; i++) ticks.push(i);
     return html`
       <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
         <line class="axis-line" x1=${props.left} y1=${props.lineY} x2=${L.totalWidth} y2=${props.lineY} />
-        <g ref=${ref}></g>
+        <g transform=${"translate(0," + props.lineY + ")"}>
+          ${ticks.map(function (i) {
+            var m = L.monthLabels[i];
+            var jan = m.name === "January";
+            return html`<g class="tick" key=${i} transform=${"translate(" + xAt(i) + ",0)"}>
+              <line class="month-tick" y2="4"></line>
+              <text class=${jan ? "month-label year-label" : "month-label"} y="7" dy="0.71em">${jan ? String(m.year) : m.year + " " + m.name}</text>
+            </g>`;
+          })}
+        </g>
         <g>
           ${L.years.map(function (yr) {
             return html`<g key=${yr.year}>
@@ -638,7 +629,7 @@
       CITE_EVENTS.forEach(function (c) {
         /* an ibid carries no text of its own — it IS the source it points at,
            so the card shows the resolved citation, exactly as the drawer does */
-        var text = c.text;
+        var text = CITATIONS[String(c.n)] || "";
         if (isIbid(text)) {
           var r = resolveIbid(c.n);
           if (r) text = r.text;
