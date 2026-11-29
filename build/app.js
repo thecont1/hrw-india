@@ -813,6 +813,24 @@
    * and attribution that desktop carries in the rail. Reuses existing
    * translated strings throughout, so it needs no new ones. */
   function MobileMenu(props) {
+    /* the sheet covers the whole screen, and its close control lands exactly
+       where the hamburger was — measured, not guessed, so any header
+       geometry is correct by construction */
+    var closeRef = useRef(null);
+    useEffect(function () {
+      if (!props.open) return;
+      var hb = document.querySelector(".menu-btn"), x = closeRef.current;
+      if (!hb || !x) return;
+      var r = hb.getBoundingClientRect();
+      x.style.position = "fixed";
+      x.style.left = r.left + "px";
+      x.style.top = r.top + "px";
+      x.style.width = r.width + "px";
+      x.style.height = r.height + "px";
+      x.style.margin = "0";
+      x.style.zIndex = "111";
+    }, [props.open]);
+
     useEffect(function () {
       if (!props.open) return;
       var onKey = function (e) { if (e.key === "Escape") props.onClose(); };
@@ -829,7 +847,7 @@
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
       <div class="mmenu" role="dialog" aria-modal="true">
         <div class="mmenu-head">
-          <button class="icon-btn" onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
+          <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <path d="M2 2 L10 10 M10 2 L2 10" /></svg>
@@ -866,7 +884,7 @@
               <p class="colophon" dir="ltr">
                 <strong>${T["colophon-source"]}</strong><br />
                 <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a><br />
+                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a> 
                 (Nov 2026).
               </p>
             </div>
