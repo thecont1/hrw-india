@@ -956,6 +956,29 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     return null;
   }
 
+  /* ibids mean "the same source", so entries that resolve to the same endnote
+     are one citation wearing several numbers: group them, keep every number —
+     the print cross-reference survives — and show the resolved text once */
+  function mergeCites(nums) {
+    var entries = [], index = {};
+    nums.forEach(function (n) {
+      var txt = CITATIONS[String(n)];
+      var key, text = null, unresolved = false, missing = false;
+      if (txt == null) { key = "x" + n; missing = true; }
+      else if (isIbid(txt)) {
+        var r = resolveIbid(n);
+        if (r) { key = "r" + r.target; text = r.text; }
+        else { key = "x" + n; unresolved = true; }
+      } else { key = "r" + n; text = txt; }
+      if (!index[key]) {
+        index[key] = { nums: [], text: text, unresolved: unresolved, missing: missing };
+        entries.push(index[key]);
+      }
+      index[key].nums.push(n);
+    });
+    return entries;
+  }
+
   function CitationList(props) {
     var raw = props.cites || "";
     var nums = raw.split(";").map(function (s) { return s.trim(); })
@@ -971,35 +994,15 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       <div class="d-label">Sources & citations</div>
       <div class="cite-note">${nums.length} endnote${nums.length > 1 ? "s" : ""} attached to this event in the report body</div>
       <ol class="cite-list">
-        ${nums.map(function (n) {
-          var txt = CITATIONS[String(n)];
-          if (txt == null) {
-            return html`<li key=${"c" + n} class="cite-item">
-              <span class="cite-num">[${n}]</span>
-              <span class="cite-text cite-none">Citation text not present in the report endnotes.</span>
-            </li>`;
-          }
-          if (isIbid(txt)) {
-            var r = resolveIbid(n);
-            if (!r) {
-              return html`<li key=${"c" + n} class="cite-item">
-                <span class="cite-num">[${n}]</span>
-                <span class="cite-text"><span class="ibid">Ibid.</span>
-                  <span class="ibid-note">— refers to [${n - 1}], which could not be resolved</span></span>
-              </li>`;
-            }
-            return html`<li key=${"c" + n} class="cite-item">
-              <span class="cite-num">[${n}]</span>
-              <span class="cite-text">
-                <span class="ibid">Ibid.</span>
-                <span class="ibid-note">— refers to [${r.target}]</span>
-                <span class="ibid-resolved">${linkify(r.text)}</span>
-              </span>
-            </li>`;
-          }
-          return html`<li key=${"c" + n} class="cite-item">
-            <span class="cite-num">[${n}]</span>
-            <span class="cite-text">${linkify(txt)}</span>
+        ${mergeCites(nums).map(function (g) {
+          return html`<li key=${"c" + g.nums[0]} class="cite-item">
+            <span class="cite-num">[${g.nums.join(", ")}]</span>
+            ${g.missing
+              ? html`<span class="cite-text cite-none">Citation text not present in the report endnotes.</span>`
+              : g.unresolved
+                ? html`<span class="cite-text"><span class="ibid">Ibid.</span>
+                    <span class="ibid-note">— refers to [${g.nums[0] - 1}], which could not be resolved</span></span>`
+                : html`<span class="cite-text">${linkify(g.text)}</span>`}
           </li>`;
         })}
       </ol>
