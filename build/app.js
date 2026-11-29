@@ -466,6 +466,7 @@
     return html`
       <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "")}
            aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title)}
+           data-abs=${props.flow ? ev._abs : undefined}
            style=${style}
            onClick=${function () { props.onSelect(ev); }}>
         <span class="bar" style=${{ background: cat.color }}></span>
@@ -697,6 +698,7 @@
       var onResize = function () {
         if (railRef.current) setRailW(railRef.current.offsetWidth);
         if (footRef.current) setFootH(footRef.current.offsetHeight);
+        citeMapRef.current = null;   /* columns reflow with the window */
         setAllEvents(function (a) { return a.slice(); });
       };
       onResize();
@@ -881,24 +883,26 @@
       if (!layout) return { rows: [], bottom: 0 };
       var MIN_PITCH = 64;   /* row pitch floor: keeps cards readable, forces scroll when cramped */
       var CITE_KEY = "Citations";
-      var coverOpen = layout.lanes.some(function (l) { return l.cat === CITE_KEY && !collapsed[l.cat]; });
+      /* the Citations strip never leaves the flow: opening the cover is a
+         purely additive overlay, so no lane position, rail row or strip
+         changes by a pixel at the moment of the click — the curtain simply
+         covers what is already there, and nothing can jump */
       var flowExpanded = layout.lanes.filter(function (l) { return l.cat !== CITE_KEY && !collapsed[l.cat]; });
-      var nCollapsed = layout.lanes.length - flowExpanded.length - (coverOpen ? 1 : 0);
+      var nCollapsed = layout.lanes.length - flowExpanded.length;
       var avail = Math.max(120, metrics.bandsHeight - nCollapsed * COLLAPSED_H);
       var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
       var pitch = Math.max(avail / totalSub, MIN_PITCH);
       var out = [], y = metrics.stackTop;
       layout.lanes.forEach(function (lane) {
-        var isC = !!collapsed[lane.cat];
-        var isCover = lane.cat === CITE_KEY && !isC;
+        var isCover = lane.cat === CITE_KEY && !collapsed[lane.cat];
         if (isCover) {
           /* the panel is a fixed reading surface: cards flow down newspaper
              columns and the columns run sideways, so there is nothing to
              estimate — the browser packs real card heights itself */
           out.push({ lane: lane, y: metrics.stackTop, h: metrics.bandsBottom - metrics.stackTop,
                      collapsed: false, cover: true });
-          return;
         }
+        var isC = lane.cat === CITE_KEY ? true : !!collapsed[lane.cat];
         var h = isC ? COLLAPSED_H : Math.max(46, lane.subRows * pitch);
         var rowPitch = isC ? 0 : h / lane.subRows;
         var cardH = isC ? 0 : Math.max(34, Math.min(96, Math.round(rowPitch - 8)));
@@ -925,16 +929,51 @@
       if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
     }, []);
 
-    /* the citations columns and the month axis both run newest-first over the
-       same span of years, so panning one should move the other: the axis
-       tracks the panel's horizontal scroll in proportion to its own range */
+    /* the citations columns are packed by volume, not time, so a proportional
+       scroll mapping drifts months away from the truth. Instead the axis is
+       driven by measured fact: each month's first card position in the flow,
+       interpolated, so the month under the reader's eye is the month the axis
+       shows at that edge of the window. */
+    var citeMapRef = useRef(null);
+    function measureCiteMap() {
+      var cover = coverRef.current; if (!cover) return null;
+      var flow = cover.querySelector(".cite-flow"); if (!flow) return null;
+      var fl = flow.getBoundingClientRect().left;
+      var seen = {}, arr = [];
+      var cards = cover.querySelectorAll(".card[data-abs]");
+      for (var i = 0; i < cards.length; i++) {
+        var abs = +cards[i].getAttribute("data-abs");
+        if (seen[abs]) continue;   /* first occurrence in flow order stands for its month */
+        seen[abs] = 1;
+        arr.push({ x: cards[i].getBoundingClientRect().left - fl, abs: abs });
+      }
+      arr.sort(function (a, b) { return a.x - b.x; });
+      return arr;
+    }
+
     var onCoverScroll = useCallback(function () {
       var cover = coverRef.current, el = scrollRef.current;
-      if (!cover || !el) return;
-      var maxP = cover.scrollWidth - cover.clientWidth;
+      if (!cover || !el || !layout) return;
+      if (!citeMapRef.current) citeMapRef.current = measureCiteMap();
+      var map = citeMapRef.current;
+      if (!map || !map.length) return;
+      var inset = 30;              /* judge the month a little inside the panel's left edge */
+      var edge = cover.scrollLeft + inset;
+      var absF;
+      if (edge <= map[0].x) absF = map[0].abs;
+      else if (edge >= map[map.length - 1].x) absF = map[map.length - 1].abs;
+      else {
+        var lo = 0, hi = map.length - 1;
+        while (lo + 1 < hi) { var mid = (lo + hi) >> 1; if (map[mid].x <= edge) lo = mid; else hi = mid; }
+        var a = map[lo], b = map[hi];
+        var frac = b.x > a.x ? (edge - a.x) / (b.x - a.x) : 0;
+        absF = a.abs + (b.abs - a.abs) * frac;
+      }
+      var mx = layout.pad + (layout.latestAbs - absF) * MONTH_W;
       var maxC = el.scrollWidth - el.clientWidth;
-      if (maxP > 0 && maxC > 0) el.scrollLeft = (cover.scrollLeft / maxP) * maxC;
-    }, []);
+      var target = Math.max(0, Math.min(maxC, mx - railW - inset));
+      el.scrollLeft = target;
+    }, [layout, railW]);
 
     function railRow(lm, extraClass) {
       var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
