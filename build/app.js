@@ -899,7 +899,7 @@
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
             <strong>Source</strong><br />
-            <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>{" "}
+            <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
             <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a> (Nov 2026).
           </p>
         </div>
