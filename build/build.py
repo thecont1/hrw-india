@@ -12,7 +12,7 @@ Sources
     hrw_citations.csv        the endnotes: Citation_Number, Citation_Text (verbatim)
 
 Output
-    hrw_india_timeline.html  one self-contained file: React + D3 + htm + fonts + data
+    hrw_india_timeline.html  one self-contained file: React + htm + fonts + data
     hrw_india_timeline.md    the same events as a markdown table
 
 Every problem is reported, not just the first one, and nothing is written unless
@@ -457,10 +457,13 @@ def run(check_only=False):
                                       json.dumps(packs_obj, ensure_ascii=False), 1)
             for fn in ("fraunces.woff2", "dm-sans.woff2", "jetbrains-mono.woff2"):
                 fp = os.path.join(ASSETS, fn)
-                if os.path.isfile(fp):
-                    with open(fp, "rb") as f:
-                        uri = "data:font/woff2;base64," + base64.b64encode(f.read()).decode("ascii")
-                    standalone = standalone.replace("url(/%s)" % fn, "url(%s)" % uri)
+                if not os.path.isfile(fp):
+                    problems.add("standalone", "font %s is missing — the file cannot carry its fonts"
+                                 % fn)
+                    continue
+                with open(fp, "rb") as f:
+                    uri = "data:font/woff2;base64," + base64.b64encode(f.read()).decode("ascii")
+                standalone = standalone.replace("url(/%s)" % fn, "url(%s)" % uri)
             standalone = re.sub(r'<link rel="preload" href="/[a-z-]+\.woff2"[^>]*/>\n?', "", standalone)
             html = html.replace("__EMBEDDED_PACKS__", "{}", 1)
         check_output(html, problems)

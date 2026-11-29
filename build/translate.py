@@ -302,6 +302,7 @@ def main():
     tr = Translator(key)
     total_done = 0
 
+    total_failures = 0
     for code in targets:
         sarvam_code, name, direction = LANGS[code]
         path = os.path.join(I18N, "%s.json" % code)
@@ -326,7 +327,17 @@ def main():
               % (code, name, len(ui_todo), len(cat_todo), len(ev_todo)))
         if args.check:
             continue
-        if not (ui_todo or cat_todo or ev_todo):
+
+        # drop stale event entries whose source no longer exists — before the
+        # skip below, because a deletion-only change has empty todo lists and
+        # the cleanup must still run
+        live = {e["key"] for e in events}
+        cleaned = 0
+        for stale in [k for k in pack["events"] if k not in live]:
+            del pack["events"][stale]
+            pack["_meta"]["events"].pop(stale, None)
+            cleaned += 1
+        if not (ui_todo or cat_todo or ev_todo or cleaned):
             continue
 
         # ---------- build the task list ----------
@@ -381,25 +392,20 @@ def main():
                 if done % 25 == 0:
                     print("  %s: %d/%d" % (code, done, len(tasks)))
 
-        # drop stale event entries whose source no longer exists
-        live = {e["key"] for e in events}
-        for stale in [k for k in pack["events"] if k not in live]:
-            del pack["events"][k]
-            pack["_meta"]["events"].pop(stale, None)
-
         normalize_pack(pack, code)
         tmp = path + ".tmp"
         with io.open(tmp, "w", encoding="utf-8") as f:
             json.dump(pack, f, ensure_ascii=False, indent=1, sort_keys=True)
             f.write("\n")
         os.replace(tmp, path)
+        total_failures += len(failures)
         print("  %s: wrote %s — %d items translated, %d failures"
               % (code, os.path.relpath(path, ROOT), done, len(failures)))
         for kind, k, msg in failures[:10]:
             print("    FAILED %s %s: %s" % (kind, k, msg))
 
     print("done — %d api calls, %d retries, %d items" % (tr.calls, tr.retries, total_done))
-    return 0
+    return 1 if total_failures else 0
 
 
 if __name__ == "__main__":

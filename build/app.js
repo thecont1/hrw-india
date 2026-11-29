@@ -95,7 +95,10 @@
   function extractFirstUrl(text) {
     var m = String(text || "").match(/https?:\/\/[^\s<>"\u201d]+/);
     if (!m) return "";
-    var u = m[0].replace(/[.,;:]+$/, "");
+    var u = m[0];
+    var ap = u.indexOf("(accessed");
+    if (ap > -1) u = u.slice(0, ap);
+    u = u.replace(/[.,;:]+$/, "");
     while (u.length > 1 && u.charAt(u.length - 1) === ")" &&
            u.split(")").length - 1 > u.split("(").length - 1) {
       u = u.slice(0, -1);
@@ -112,6 +115,10 @@
       var p = raw.indexOf("(accessed");
       if (p > -1) { extra = raw.slice(p); raw = raw.slice(0, p); }
       var u = raw.replace(/[.,;:]+$/, "");
+      while (u.length > 1 && u.charAt(u.length - 1) === ")" &&
+             u.split(")").length - 1 > u.split("(").length - 1) {
+        u = u.slice(0, -1);
+      }
       extra = raw.slice(u.length) + extra;
       if (m.index > last) out.push(html`<span key=${"t" + (seq++)}>${s.slice(last, m.index)}</span>`);
       if (u) out.push(html`<a key=${"u" + (seq++)} class="cite-link" href=${u} target="_blank" rel="noopener noreferrer">${u}</a>`);
@@ -518,7 +525,7 @@
   function Axis(props) {
     var L = props.layout;
     var x0 = L.pad + MONTH_W / 2, x1 = L.pad + (L.totalMonths - 0.5) * MONTH_W;
-    var xAt = function (i) { return x0 + (x1 - x0) * i / (L.totalMonths - 1); };
+    var xAt = function (i) { return L.totalMonths > 1 ? x0 + (x1 - x0) * i / (L.totalMonths - 1) : x0; };
     var ticks = [];
     for (var i = 0; i < L.totalMonths; i++) ticks.push(i);
     return html`
@@ -1362,6 +1369,7 @@ function TopBar(props) {
           setLang(code);
           setLangLoading(false);
           try { localStorage.setItem("hrw-lang", code); } catch (e) {}
+          citeMapRef.current = null;   /* direction flipped — the column coordinates mean nothing */
           setAllEvents(function (a) { return a.slice(); });
         })
         .catch(function (err) {
@@ -1471,6 +1479,9 @@ function TopBar(props) {
         if (e.defaultPrevented) return;
         var t = e.target;
         if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) return;
+        /* focus inside a dialog — the mobile sheet, the drawer — means the
+           keys belong to that surface, not to the timeline behind it */
+        if (t && t.closest && t.closest('.mmenu, .drawer, [role="dialog"]')) return;
         var el = scrollRef.current; if (!el) return;
         var horiz = coverRef.current || el;   /* arrows walk the open panel's columns */
         var step = e.shiftKey ? horiz.clientWidth * 0.8 : 460;
@@ -1543,11 +1554,20 @@ function TopBar(props) {
         delete n[ev.category];
         return n;
       });
+      if (!collapsedRef.current["Citations"]) toggleCollapseRef.current("Citations");
       pendingPick.current = ev;
       setDropOpen(false);
       setActiveIdx(-1);
       setSelected(ev);
     }, []);
+
+    /* picking an ordinary event while the Citations curtain is up must drop
+       the curtain — the drawer opening beneath an opaque cover is no pick at
+       all. mirrors keep the stable callback reading live state */
+    var collapsedRef = useRef(collapsed);
+    collapsedRef.current = collapsed;
+    var toggleCollapseRef = useRef(toggleCollapse);
+    toggleCollapseRef.current = toggleCollapse;
 
     /* after a search pick renders — lane expansion included — bring the
        card into the visible rows on the vertical axis too */
@@ -1561,7 +1581,7 @@ function TopBar(props) {
         var lm = laneMeta.rows[i];
         if (lm.lane.cat !== ev.category) continue;
         var cardTop = lm.y + ev._row * (lm.rowPitch || 0);
-        var target = Math.max(0, cardTop - AXIS_BAND - 24);
+        var target = Math.max(0, cardTop - headH - 24);
         if (el.scrollTop < target - 4 || el.scrollTop > cardTop + 40) el.scrollTop = target;
         return;
       }
@@ -1570,15 +1590,33 @@ function TopBar(props) {
     var onQueryKey = useCallback(function (e) {
       if (e.key === "Escape") { setDropOpen(false); setActiveIdx(-1); return; }
       if (e.key === "ArrowDown" && results.length) {
-        e.preventDefault(); setActiveIdx((activeIdx + 1) % results.length);
+        e.preventDefault();
+        /* Escape closed the list — the first arrow reopens it rather than
+           navigating results the reader cannot see */
+        if (!dropOpen) { setDropOpen(true); setActiveIdx(0); return; }
+        setActiveIdx((activeIdx + 1) % results.length);
       } else if (e.key === "ArrowUp" && results.length) {
-        e.preventDefault(); setActiveIdx(activeIdx <= 0 ? results.length - 1 : activeIdx - 1);
+        e.preventDefault();
+        if (!dropOpen) { setDropOpen(true); setActiveIdx(results.length - 1); return; }
+        setActiveIdx(activeIdx <= 0 ? results.length - 1 : activeIdx - 1);
       } else if (e.key === "Enter") {
+        /* a closed list means no visible selection — Enter must not fire
+           into results the reader cannot see */
+        if (!dropOpen) return;
         e.preventDefault();
         var pick = activeIdx >= 0 ? results[activeIdx] : (results[0] || null);
         if (pick) onPick(pick.ev);
       }
-    }, [results, activeIdx, onPick]);
+    }, [results, activeIdx, onPick, dropOpen]);
+
+    /* arrow navigation keeps the active option inside the list viewport —
+       the input holds focus, so the list must scroll itself */
+    useEffect(function () {
+      if (activeIdx < 0 || !dropOpen) return;
+      var el = document.getElementById("search-results-hdr-opt-" + activeIdx) ||
+               document.getElementById("search-results-mm-opt-" + activeIdx);
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+    }, [activeIdx, dropOpen]);
 
     /* close the results list when the click lands outside it */
     useEffect(function () {
@@ -1594,7 +1632,10 @@ function TopBar(props) {
     /* the drawer steps through events only — endnotes live in search and
        the citations directory, never in the event sequence */
     var visible = useMemo(function () {
-      return layout ? layout.events.filter(function (e) { return e.category !== "Citations"; }) : [];
+      if (!layout) return [];
+      return layout.events.filter(function (e) { return e.category !== "Citations"; })
+        .slice()
+        .sort(function (a, b) { return (a._abs - b._abs) || (a._x - b._x); });
     }, [layout]);
 
     /* citations link out instead of opening the detail panel */
@@ -1809,6 +1850,7 @@ function TopBar(props) {
         query=${query} results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} onQuery=${onQuery} onQueryKey=${onQueryKey}
         onSearchFocus=${onSearchFocus} onActive=${onActive}
+        onQueryKey=${function (e) { onQueryKey(e); if (e.key === "Enter") setMenuOpen(false); }}
         onPick=${function (ev) { onPick(ev); setMenuOpen(false); }} />
 
       <p class="copyright">${T["cr-label"]} © Mahesh Shantaram /${" "}

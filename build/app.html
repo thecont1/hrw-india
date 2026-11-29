@@ -460,7 +460,7 @@ __FONTS__
   .sr-empty{padding:16px 14px;font-family:var(--sans);font-size:var(--t-small);color:var(--ink-3)}
 
   /* ---------- drawer ---------- */
-  .drawer{position:fixed;top:0;right:0;height:100vh;width:min(520px,95vw);z-index:100;display:flex;
+  .drawer{position:fixed;top:0;right:0;height:100vh;height:100dvh;width:min(520px,95vw);z-index:100;display:flex;
     flex-direction:column;background:var(--surface);border-left:1px solid var(--rule);
     box-shadow:-18px 0 42px var(--sh-md);transform:translateX(102%);
     transition:transform .24s cubic-bezier(.4,0,.2,1)}
@@ -570,7 +570,7 @@ __FONTS__
     .lang-dd{flex:0 0 auto}
     .search-wrap{flex:1 1 70px;min-width:0;display:flex}
     .search{width:100%;max-width:none}
-    .search-drop{width:min(400px,calc(100vw - 24px))}
+    .search-drop{width:min(400px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
     .dd-pop{max-width:calc(100vw - 16px)}
     .year-dd .dd-pop{inset-inline-start:auto;inset-inline-end:0}
     .rail-gloss{display:none}
