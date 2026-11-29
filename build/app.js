@@ -1266,7 +1266,7 @@
     var dragState = useRef(null);
     var panMoved = useRef(false);
     var onMouseDown = useCallback(function (e) {
-      if (e.button !== 0 || e.target.closest(".card") || e.target.closest("select")) return;
+      if (e.button !== 0 || e.target.closest("select")) return;
       panMoved.current = false;
       /* dragging on the open Citations panel pans its columns; anywhere else
          it pans the timeline */
@@ -1282,7 +1282,18 @@
         dragState.current.el.scrollLeft = dragState.current.left - (e.clientX - dragState.current.x);
         if (dragState.current.twoD) dragState.current.el.scrollTop = dragState.current.top - (e.clientY - dragState.current.y);
       };
-      var up = function () { dragState.current = null; setDrag(false); };
+      var up = function () {
+        if (dragState.current && panMoved.current) {
+          var swallow = function (ev) {
+            ev.stopPropagation(); ev.preventDefault();
+            panMoved.current = false;
+            window.removeEventListener("click", swallow, true);
+          };
+          window.addEventListener("click", swallow, true);
+          setTimeout(function () { window.removeEventListener("click", swallow, true); panMoved.current = false; }, 60);
+        }
+        dragState.current = null; setDrag(false);
+      };
       window.addEventListener("mousemove", move);
       window.addEventListener("mouseup", up);
       return function () {
@@ -1591,7 +1602,7 @@
         <span class="cr-hrw">${T["cr-report"]} © Human Rights Watch /${" "}
           <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org</a></span></p>
 
-      <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef}
+      <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef} onMouseDown=${onMouseDown}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
         <div class="rail-rows"
             style=${pinCite ? { bottom: (footH + 52) + "px" } : null}>
