@@ -174,13 +174,13 @@ try {
   .dd{position:relative;flex:0 0 auto}
   .dd-face{display:flex;align-items:center;gap:6px;background:var(--surface);
     border:1px solid var(--rule-2);color:var(--ink-2);font-family:var(--label);
-    font-size:var(--t-cap);font-weight:600;line-height:1;padding:8px 10px;
+    font-size:var(--t-small);font-weight:600;line-height:1;padding:9px 11px;
     border-radius:6px;cursor:pointer;white-space:nowrap}
   .dd-face:hover{border-color:var(--ink-3);color:var(--ink)}
   .dd-face:disabled{opacity:.55;cursor:default}
   .dd-face:focus-visible{outline:2px solid var(--hrw);outline-offset:2px}
   .dd-face .ph{color:var(--ink-3);font-weight:500}
-  .dd-caret{font-size:8px;color:var(--ink-3);line-height:1}
+  .dd-caret{font-size:9px;color:var(--ink-3);line-height:1}
   .dd-pop{position:absolute;top:calc(100% + 6px);inset-inline-start:0;min-width:100%;
     width:max-content;max-width:min(320px,80vw);max-height:min(430px,62vh);overflow-y:auto;
     margin:0;padding:4px;list-style:none;background:var(--surface);
@@ -228,12 +228,12 @@ try {
     font-weight:400;line-height:1.45;color:var(--ink-2)}
   .colophon em{font-style:italic}
   .reset-btn{background:var(--hrw-veil);border:1px solid var(--hrw-edge);color:var(--hrw);cursor:pointer;
-    font-family:var(--label);font-size:var(--t-cap);font-weight:700;letter-spacing:.04em;
-    padding:6px 9px;border-radius:6px;white-space:nowrap;transition:background var(--fast) var(--ease)}
+    font-family:var(--label);font-size:var(--t-small);font-weight:700;letter-spacing:.04em;
+    padding:8px 10px;border-radius:6px;white-space:nowrap;transition:background var(--fast) var(--ease)}
   /* fixed width sized to the longest localized label — tamil கருப்பு-வெள்ளை
      measures 105px at this font size, plus slack for cross-platform font
      widths — so the geometry never shifts whatever the language or state */
-  .theme-btn{width:122px;padding-left:0;padding-right:0;text-align:center}
+  .theme-btn{width:152px;padding-left:0;padding-right:0;text-align:center}
   .reset-btn:hover{background:var(--hrw-veil-2)}
   .reset-btn:active{background:var(--hrw-veil-3)}
   .hint{margin:0;font-family:var(--label);font-size:var(--t-micro);font-weight:600;line-height:1.45;color:var(--ink-3);
@@ -401,8 +401,6 @@ try {
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sr-empty{padding:16px 14px;font-family:var(--sans);font-size:var(--t-small);color:var(--ink-3)}
 
-  /* ---------- scattered Human Rights Watch marks ---------- */
-
   /* ---------- drawer ---------- */
   .drawer{position:fixed;top:0;right:0;height:100vh;width:min(520px,95vw);z-index:100;display:flex;
     flex-direction:column;background:var(--surface);border-left:1px solid var(--rule);
@@ -467,7 +465,6 @@ try {
 
   @media (max-width:900px){
     .masthead-title{font-size:var(--t-lead)}
-    .watermark span{font-size:min(11vw,10vh)}
     .rail-gloss{display:none}
     .rail-foot{flex-direction:column;gap:var(--s-2);padding:var(--s-2) var(--s-3)}
     .colophon{display:none}
@@ -2578,7 +2575,6 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
                   })}
             </div>`;
           })}
-          <div class="watermark" aria-hidden="true" style=${{ position: "absolute", top: 0, left: 0 }}><span>Human Rights Watch</span></div>
           ${!layout && html`<div class="empty">
             <p class="empty-title">${T["empty-data-title"]}</p>
             <p class="empty-body">${fill(T["empty-none-body"], { min: MIN_DATE })}

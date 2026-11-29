@@ -1495,7 +1495,6 @@
                   })}
             </div>`;
           })}
-          <div class="watermark" aria-hidden="true" style=${{ position: "absolute", top: 0, left: 0 }}><span>Human Rights Watch</span></div>
           ${!layout && html`<div class="empty">
             <p class="empty-title">${T["empty-data-title"]}</p>
             <p class="empty-body">${fill(T["empty-none-body"], { min: MIN_DATE })}
