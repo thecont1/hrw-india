@@ -768,7 +768,7 @@
       else if (e.key === "End") { e.preventDefault(); setActive(props.options.length - 1); }
       else if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        if (active >= 0 && props.options[active]) pick(props.options[active].v);
+        if (active >= 0 && props.options[active] && !props.options[active].disabled) pick(props.options[active].v);
       }
       else if (e.key === "Escape") { e.preventDefault(); close(true); }
       else if (e.key === "Tab") { close(false); }
@@ -795,9 +795,10 @@
               aria-label=${props.ariaLabel} onKeyDown=${onListKey}>
             ${props.options.map(function (o, i) {
               return html`<li key=${String(o.v)} role="option" aria-selected=${i === curIdx ? "true" : "false"}
-                  class=${"dd-item" + (i === active ? " active" : "") + (i === curIdx ? " sel" : "")}
-                  onMouseEnter=${function () { setActive(i); }}
-                  onClick=${function () { pick(o.v); }}>
+                  aria-disabled=${o.disabled ? "true" : undefined}
+                  class=${"dd-item" + (i === active ? " active" : "") + (i === curIdx ? " sel" : "") + (o.disabled ? " disabled" : "")}
+                  onMouseEnter=${function () { if (!o.disabled) setActive(i); }}
+                  onClick=${function () { if (!o.disabled) pick(o.v); }}>
                 <span class="dd-item-label">${o.label}</span>
                 ${i === curIdx ? html`<span class="dd-tick" aria-hidden="true">✓</span>` : null}
               </li>`;
@@ -903,9 +904,10 @@
           <div class="mmenu-sec">
             <div class="mmenu-title">${T["jump-tip"]}</div>
             ${flow(props.years.map(function (y) {
-              return html`<button key=${y} class="mmenu-link mmenu-year"
-                  onClick=${function () { props.onJump({ target: { value: String(y) } }); props.onClose(); }}>
-                ${y}</button>`;
+              return html`<button key=${y.y} class=${"mmenu-link mmenu-year" + (y.future ? " future" : "")}
+                  disabled=${y.future ? true : undefined}
+                  onClick=${function () { props.onJump({ target: { value: String(y.y) } }); props.onClose(); }}>
+                ${y.y}</button>`;
             }))}
           </div>
           <div class="mmenu-foot">
@@ -981,7 +983,7 @@ function TopBar(props) {
           ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
           <${Dropdown} className="year-dd" value=${props.jump} title=${T["jump-tip"]}
               ariaLabel=${T["jump-placeholder"]} placeholder=${T["jump-placeholder"]}
-              options=${props.years.map(function (y) { return { v: y, label: String(y) }; })}
+              options=${props.years.map(function (y) { return { v: y.y, label: String(y.y), disabled: y.future }; })}
               onPick=${function (v) { props.onJump({ target: { value: v } }); }} />
           ${searchBox(props)}
           <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label="Menu">
@@ -1471,9 +1473,19 @@ function TopBar(props) {
       });
     }, [visible]);
 
+    /* the ledger runs ahead of the writing: a few future years are printed
+       in the jump lists, disabled, as a standing promise that the timeline
+       will continue to be updated */
+    var FUTURE_YEARS = [2027, 2028, 2029];
     var yearList = useMemo(function () {
       if (!layout) return [];
-      return layout.years.map(function (y) { return y.year; }).sort(function (a, b) { return b - a; });
+      var dataYears = layout.years.map(function (y) { return y.year; });
+      var maxYear = Math.max.apply(null, dataYears);
+      var all = dataYears.map(function (y) { return { y: y, future: false }; });
+      FUTURE_YEARS.forEach(function (y) {
+        if (y > maxYear) all.push({ y: y, future: true });
+      });
+      return all.sort(function (a, b) { return b.y - a.y; });
     }, [layout]);
 
     var span = layout ? (Math.floor(layout.earliestAbs / 12) + "–" + Math.floor(layout.latestAbs / 12)) : "";

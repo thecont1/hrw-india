@@ -193,6 +193,8 @@ __FONTS__
     font-family:var(--label);font-size:var(--t-small);font-weight:500;line-height:1.35;
     color:var(--ink-2);cursor:pointer;white-space:nowrap}
   .dd-item.active{background:var(--paper-2);color:var(--ink)}
+  .dd-item.disabled{color:var(--ink-faint,var(--ink));opacity:.38;cursor:default}
+  .dd-item.disabled.active{background:transparent}
   .dd-item.sel{color:var(--ink);font-weight:700}
   .dd-item-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .dd-tick{flex:0 0 auto;font-size:var(--t-cap);color:var(--hrw);font-weight:700}
@@ -221,6 +223,7 @@ __FONTS__
   .mmenu-link:focus-visible{outline:2px solid var(--hrw);outline-offset:-2px}
   .mmenu-link.active{color:var(--hrw);font-weight:700}
   .mmenu-year{font-family:var(--mono);font-size:var(--t-small);font-variant-numeric:tabular-nums}
+  .mmenu-year.future{opacity:.38;cursor:default}
   .mmenu-tick{font-weight:700}
   .mmenu-foot{margin-top:6px;padding:16px 6px 4px;
     display:flex;flex-direction:column;gap:12px}
