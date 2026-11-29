@@ -902,8 +902,7 @@
               <p class="colophon" dir="ltr">
                 <strong>${T["colophon-source"]}</strong><br />
                 <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a> 
-                (Nov 2026).
+                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a> (Nov 2026).
               </p>
             </div>
             <p class="mmenu-cr" dir="ltr">${T["cr-label"]} © Mahesh Shantaram /${" "}
