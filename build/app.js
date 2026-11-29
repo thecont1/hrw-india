@@ -454,12 +454,19 @@
   function Card(props) {
     var ev = props.ev, cat = CATMAP[ev.category] || { color: "#64748B", ink: "#475569", short: "Other", plain: "Other", tint: "#F3F5F8" };
     var isCite = ev.category === "Citations";
+    var style = { borderColor: cat.color + "55", "--tint": cat.tint, "--edge": cat.color };
+    if (props.flow) {
+      /* a citation longer than the panel is tall degrades to a small in-card
+         scroll rather than clipping its text or breaking the column rhythm */
+      if (props.maxH) style.maxHeight = props.maxH + "px";
+    } else {
+      style.left = props.x + "px"; style.top = props.y + "px"; style.width = CARD_W + "px";
+      style.height = props.autoH ? "auto" : props.cardH + "px";
+    }
     return html`
-      <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "")}
+      <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "")}
            aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title)}
-           style=${{ left: props.x + "px", top: props.y + "px", width: CARD_W + "px",
-                     height: props.autoH ? "auto" : props.cardH + "px", borderColor: cat.color + "55",
-                     "--tint": cat.tint, "--edge": cat.color }}
+           style=${style}
            onClick=${function () { props.onSelect(ev); }}>
         <span class="bar" style=${{ background: cat.color }}></span>
         <span class="card-meta">
@@ -630,6 +637,7 @@
     var dropRef = useRef(null);
     var railRef = useRef(null);
     var footRef = useRef(null);
+    var coverRef = useRef(null);
 
     function toggleCollapse(k) {
       setCollapsed(function (o) {
@@ -680,13 +688,19 @@
       var el = scrollRef.current; if (!el) return;
       var onWheel = function (e) {
         if (e.ctrlKey) return;
-        /* over the open Citations panel a vertical-dominant wheel scrolls the
-           panel itself; anything else still pans the timeline horizontally.
-           shift+wheel anywhere else scrolls the rows vertically (native). */
+        /* the open Citations panel scrolls only sideways: any wheel gesture
+           over it pans the columns, whichever axis dominates. shift+wheel
+           anywhere else scrolls the rows vertically (native). */
         var cover = e.target && e.target.closest && e.target.closest(".lane.cover");
         if (cover) {
-          if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
-        } else if (e.shiftKey) {
+          e.preventDefault();
+          var dc = e.deltaY;
+          if (e.deltaMode === 1) dc *= 18;
+          else if (e.deltaMode === 2) dc *= el.clientWidth;
+          cover.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : dc;
+          return;
+        }
+        if (e.shiftKey) {
           return;
         }
         e.preventDefault();
@@ -703,13 +717,17 @@
     var dragState = useRef(null);
     var onMouseDown = useCallback(function (e) {
       if (e.button !== 0 || e.target.closest(".card") || e.target.closest("select")) return;
-      dragState.current = { x: e.clientX, left: scrollRef.current.scrollLeft };
+      /* dragging on the open Citations panel pans its columns; anywhere else
+         it pans the timeline */
+      var coverEl = e.target.closest && e.target.closest(".lane.cover");
+      var target = coverEl || scrollRef.current;
+      dragState.current = { x: e.clientX, left: target.scrollLeft, el: target };
       setDrag(true);
     }, []);
     useEffect(function () {
       var move = function (e) {
         if (!dragState.current) return;
-        scrollRef.current.scrollLeft = dragState.current.left - (e.clientX - dragState.current.x);
+        dragState.current.el.scrollLeft = dragState.current.left - (e.clientX - dragState.current.x);
       };
       var up = function () { dragState.current = null; setDrag(false); };
       window.addEventListener("mousemove", move);
@@ -723,9 +741,10 @@
     useEffect(function () {
       var onKey = function (e) {
         var el = scrollRef.current; if (!el) return;
-        var step = e.shiftKey ? el.clientWidth * 0.8 : 460;
-        if (e.key === "ArrowRight") { e.preventDefault(); el.scrollLeft += step; }
-        if (e.key === "ArrowLeft") { e.preventDefault(); el.scrollLeft -= step; }
+        var horiz = coverRef.current || el;   /* arrows walk the open panel's columns */
+        var step = e.shiftKey ? horiz.clientWidth * 0.8 : 460;
+        if (e.key === "ArrowRight") { e.preventDefault(); horiz.scrollLeft += step; }
+        if (e.key === "ArrowLeft") { e.preventDefault(); horiz.scrollLeft -= step; }
         if (e.key === "PageDown") { e.preventDefault(); el.scrollTop += el.clientHeight * 0.8; }
         if (e.key === "PageUp") { e.preventDefault(); el.scrollTop -= el.clientHeight * 0.8; }
         if (e.key === "Escape") setSelected(null);
@@ -852,18 +871,11 @@
         var isC = !!collapsed[lane.cat];
         var isCover = lane.cat === CITE_KEY && !isC;
         if (isCover) {
-          /* estimate each card's height from its text so rows can be spaced;
-             the cards themselves size to their content (height:auto) */
-          var rowMax = {};
-          lane.cards.forEach(function (ev) {
-            var est = CARD_CHROME + 16 + Math.ceil(((ev.summary || "").length) / 27) * 20.5;
-            var r = ev._row;
-            if (!rowMax[r] || est > rowMax[r]) rowMax[r] = est;
-          });
-          var rowTop = {}, acc = 10;
-          for (var r = 0; r < lane.subRows; r++) { rowTop[r] = acc; acc += (rowMax[r] || 0) + 10; }
+          /* the panel is a fixed reading surface: cards flow down newspaper
+             columns and the columns run sideways, so there is nothing to
+             estimate — the browser packs real card heights itself */
           out.push({ lane: lane, y: metrics.stackTop, h: metrics.bandsBottom - metrics.stackTop,
-                     collapsed: false, cover: true, rowTop: rowTop, contentH: acc });
+                     collapsed: false, cover: true });
           return;
         }
         var h = isC ? COLLAPSED_H : Math.max(46, lane.subRows * pitch);
@@ -938,18 +950,15 @@
 
       <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
-          ${coverMeta && html`<div class="stick-cover" style=${{ top: metrics.stackTop + "px" }}>
-            <div class="lane cover"
-                style=${{ top: 0, left: 0, width: "100%", height: coverMeta.h + "px",
-                          "--lane": (CATMAP.Citations || { color: "#64748B" }).color,
-                          "--lane-pad": layout.pad + "px" }}>
-              ${coverMeta.lane.cards.map(function (ev) {
-                return html`<${Card} key=${ev.id} ev=${ev}
-                  x=${ev._x} y=${coverMeta.rowTop[ev._row] + 4}
-                  cardH=${0} lines=${80} autoH=${true}
-                  onSelect=${onSelect} />`;
-              })}
-              <div aria-hidden="true" style=${{ height: coverMeta.contentH + "px" }}></div>
+          ${coverMeta && html`<div class="lane cover" ref=${coverRef}
+              style=${{ top: metrics.stackTop + "px", left: railW + "px", height: coverMeta.h + "px",
+                        "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
+            <div class="cite-flow">
+              ${coverMeta.lane.cards.slice()
+                .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
+                .map(function (ev) {
+                  return html`<${Card} key=${ev.id} ev=${ev} flow=${true} maxH=${coverMeta.h - 32} onSelect=${onSelect} />`;
+                })}
             </div>
           </div>`}
           ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px" }}>

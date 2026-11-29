@@ -133,7 +133,6 @@ __FONTS__
   /* sticky bars inside the canvas: the Citations cover hangs under the header,
      the axis band is pinned to the top of the footer zone — both scroll
      horizontally with the months but never move vertically */
-  .stick-cover{position:sticky;z-index:6;height:0}
   .stick-axis{position:sticky;z-index:4;height:0}
   .flow-space{width:100%}
 
@@ -151,10 +150,18 @@ __FONTS__
 
   /* the Citations lane slides open upward over every other lane */
   @keyframes cover-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
-  .lane.cover{overflow-y:auto;overflow-x:hidden;border-top:3px solid var(--lane);border-bottom:0;
+  /* the open Citations panel is a fixed reading surface: endnotes flow down
+     newspaper columns and the columns run sideways, newest first — there is
+     no vertical scroll because every column is exactly the panel's height */
+  .lane.cover{position:fixed;right:0;z-index:6;overflow-x:auto;overflow-y:hidden;
+    border-top:3px solid var(--lane);border-bottom:0;
     box-shadow:0 -14px 34px rgba(13,27,42,.14);scrollbar-width:thin;
     scrollbar-color:var(--rule-2) transparent;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
-  .lane.cover::-webkit-scrollbar{width:10px}
+  .lane.cover::-webkit-scrollbar{height:10px;width:0}
+  .cite-flow{column-width:320px;column-gap:16px;column-fill:auto;
+    height:100%;box-sizing:border-box;padding:12px 4px 14px 20px}
+  .card.flow{position:relative;display:block;width:auto;margin:0 0 10px 0;break-inside:avoid;
+    overflow-y:auto;scrollbar-width:thin}
   .lane.cover::-webkit-scrollbar-track{background:transparent}
   .lane.cover::-webkit-scrollbar-thumb{background:var(--rule-2);border-radius:6px}
   .card.nolink{cursor:default}
