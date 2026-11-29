@@ -237,12 +237,11 @@ __FONTS__
 
   /* ---------- frozen category rail (the only category key + the filter) ---------- */
   .rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:20;pointer-events:none}
-  .rail::before{content:"";position:absolute;left:0;right:0;top:var(--header-h);bottom:0;
-    border-right:1px solid var(--rule)}
+  .rail::before{content:"";position:absolute;left:0;right:0;top:var(--header-h);bottom:0}
   .rail-row{position:absolute;left:0;right:0;z-index:1;display:flex;align-items:flex-start;gap:2px;
-    padding:var(--s-1) var(--s-3) 0 0;pointer-events:auto}
+    padding:0 var(--s-3) 0 0;pointer-events:auto}
   .rail-toggle{display:flex;align-items:flex-start;gap:6px;flex:1 1 auto;min-width:0;
-    background:none;border:0;padding:0;text-align:start;cursor:pointer;font:inherit;
+    background:none;border:0;padding:var(--s-1) 0 0;text-align:start;cursor:pointer;font:inherit;
     transition:color var(--fast) var(--ease)}
   .rail-caret{font-size:var(--t-micro);line-height:1.5;color:var(--ink-3);flex:0 0 auto}
   .rail-toggle:hover .rail-name{color:var(--ink)}
@@ -317,13 +316,15 @@ __FONTS__
      page runs right-to-left — without it the column would flow from the
      canvas's right end in RTL and the pin could never engage */
   .rail-rows-anchor{direction:ltr;pointer-events:none}
-  .rail-rows-inner{position:sticky;left:0;z-index:3;width:var(--rail-w);
-    pointer-events:none;transition:width .55s cubic-bezier(.25,.8,.3,1)}
+  .rail-rows-inner{position:sticky;left:0;z-index:7;width:var(--rail-w);
+    background:var(--paper);border-right:1px solid var(--rule);
+    pointer-events:none;transition:width .55s cubic-bezier(.25,.8,.3,1),border-right-color .45s ease}
   .rail-rows-inner .rail-row{pointer-events:auto}
   .rail-cite-pin{position:absolute;left:0;right:0;z-index:2;pointer-events:none;
     background:var(--glass-hi);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     border-top:1px solid var(--rule)}
   .rail-cite-pin .rail-row{position:relative;pointer-events:auto;height:46px;padding-top:6px;overflow:hidden}
+  .rail-cite-pin .rail-toggle{padding-top:0}
   .rail-rows-inner .rail-row{pointer-events:auto}
 
   /* ---------- swimlanes ---------- */
@@ -579,7 +580,7 @@ __FONTS__
     .rail-foot .colophon{display:none}
     .rail-row{padding-right:6px;gap:2px}
     .rail-stripe{width:3px;flex-basis:3px}
-    .rail-toggle{gap:4px}
+    .rail-toggle{gap:4px;padding-top:0}
     .rail-name{font-size:var(--t-small);white-space:normal;overflow:hidden;text-overflow:clip;line-height:1.35;
       hyphens:auto;overflow-wrap:break-word}
     .rail-nameline{flex-wrap:wrap}
@@ -627,7 +628,7 @@ __FONTS__
     .rail.retracted .rail-text,.rail.retracted .rail-caret,
     .rail.retracted .rail-foot{opacity:0;transition:opacity .15s ease}
     .rail.retracted .rail-toggle{pointer-events:none}
-    .rail-rows-inner.retracted{width:28px}
+    .rail-rows-inner.retracted{width:28px;border-right-color:transparent}
     .rail-rows-inner.retracted .rail-text,.rail-rows-inner.retracted .rail-caret{opacity:0;transition:opacity .15s ease}
     .rail-rows-inner.retracted .rail-toggle{pointer-events:none}
     .rail-rows-inner.retracted .rail-row{padding-right:14px}
@@ -658,8 +659,7 @@ __FONTS__
      canvas padding leaves it room — the drawer enters from the left,
      and the copyright line takes the opposite corner */
   [dir="rtl"] .rail{left:auto;right:0}
-  [dir="rtl"] .rail::before{border-right:none;border-left:1px solid var(--rule)}
-  [dir="rtl"] .copyright{right:auto;left:var(--s-4);text-align:left}
+    [dir="rtl"] .copyright{right:auto;left:var(--s-4);text-align:left}
   [dir="rtl"] .drawer{right:auto;left:0;border-left:none;border-right:1px solid var(--rule);
     box-shadow:18px 0 42px var(--sh-md);transform:translateX(-102%)}
   [dir="rtl"] .drawer.open{transform:translateX(0)}
