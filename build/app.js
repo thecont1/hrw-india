@@ -1640,7 +1640,7 @@
                 ? null
                 : lm.lane.cards.map(function (ev) {
                     return html`<${Card} key=${ev.id} ev=${ev}
-                      x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - lm.cardH) / 2}
+                      x=${ev._x} y=${ev._row * lm.rowPitch}
                       cardH=${lm.cardH} lines=${lm.lines}
                       onSelect=${onSelect} />`;
                   })}
