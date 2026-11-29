@@ -129,6 +129,12 @@ is structurally impossible. Details that make this work:
   margin derived from the same layout metrics, per breakpoint
 - an `direction: ltr` anchor wrapper gives the column a physical left origin
   in RTL languages
+- the column is an opaque paper surface above every card state (cards rise to
+  z-index 5–6 on hover/focus; the column sits at 7), so horizontally panning
+  cards pass behind the category margin; the seam rule is the column's own
+  right edge, which no card can cross — never an overlay line painted over them
+- row padding belongs to the text toggle, not the row, so the colour stripe
+  stretches the full row height and meets the first card row's top border flush
 - the mobile rail fold (deep pan → colour stripes) is keyed on the host's own
   class, with widths transitioning in sync
 
