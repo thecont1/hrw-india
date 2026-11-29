@@ -487,6 +487,7 @@
       <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "")}
            aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title)}
            data-abs=${props.flow ? ev._abs : undefined}
+           data-evid=${props.flow ? ev.id : undefined}
            style=${style}
            onClick=${function () { props.onSelect(ev); }}>
         <span class="bar" style=${{ background: cat.color }}></span>
@@ -663,6 +664,7 @@
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
     var s13 = useState("chrono");  var citeSort = s13[0], setCiteSort = s13[1];
+    var s14 = useState(null);  var pendingCite = s14[0], setPendingCite = s14[1];
     var s11 = useState(false);  var coverClosing = s11[0], setCoverClosing = s11[1];
     var dropRef = useRef(null);
     var railRef = useRef(null);
@@ -794,6 +796,21 @@
       return function () { cover.removeEventListener("wheel", onCoverWheel); };
     }, [citeOpen]);
 
+    /* a citation picked in search: the curtain is already rising or long open —
+       centre the card in the window and flash it so the eye lands on it */
+    useEffect(function () {
+      if (!citeOpen || !pendingCite) return;
+      var cover = coverRef.current; if (!cover) return;
+      var card = cover.querySelector('.card.flow[data-evid="' + pendingCite + '"]');
+      if (!card) return;
+      var cr = card.getBoundingClientRect(), vr = cover.getBoundingClientRect();
+      cover.scrollLeft += (cr.left - vr.left) - (vr.width - cr.width) / 2;
+      card.classList.add("flash");
+      var t = setTimeout(function () { card.classList.remove("flash"); }, 1800);
+      setPendingCite(null);
+      return function () { clearTimeout(t); };
+    }, [citeOpen, pendingCite]);
+
     /* drag to pan */
     var dragState = useRef(null);
     var panMoved = useRef(false);
@@ -862,7 +879,18 @@
       if (ev.category === "Citations") {
         setDropOpen(false);
         setActiveIdx(-1);
-        if (ev.url) window.open(ev.url, "_blank", "noopener");
+        /* open the pane without ever reading stale state: the functional
+           update decides against the live collapse map — and if the curtain
+           is mid-descent, cancel the close before it commits */
+        if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; setCoverClosing(false); }
+        setCollapsed(function (o) {
+          if (!o["Citations"]) return o;
+          var n = {};
+          for (var c in o) if (Object.prototype.hasOwnProperty.call(o, c)) n[c] = o[c];
+          delete n["Citations"];
+          return n;
+        });
+        setPendingCite(ev.id);
         return;
       }
       var el = scrollRef.current;

@@ -195,6 +195,9 @@ __FONTS__
   .cite-flow{column-width:320px;column-gap:22px;column-fill:auto;
     height:100%;box-sizing:border-box;padding:38px 4px 14px 20px}
   .card.flow{position:relative;display:block;width:auto;margin:0 0 14px 0;break-inside:avoid;overflow-y:auto;scrollbar-width:thin}
+  @keyframes cite-flash{0%{box-shadow:0 0 0 0 rgba(71,85,105,0)}15%{box-shadow:0 0 0 3px rgba(71,85,105,.8)}70%{box-shadow:0 0 0 3px rgba(71,85,105,.8)}100%{box-shadow:0 0 0 3px rgba(71,85,105,0)}}
+  .card.flow.flash{animation:cite-flash 1.8s ease}
+  @media (prefers-reduced-motion:reduce){.card.flow.flash{animation:none;box-shadow:0 0 0 3px rgba(71,85,105,.8)}}
   .lane.cover::-webkit-scrollbar-track{background:transparent}
   .lane.cover::-webkit-scrollbar-thumb{background:var(--rule-2);border-radius:6px}
   .card.nolink{cursor:default}
