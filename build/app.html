@@ -238,7 +238,6 @@ __FONTS__
   /* ---------- frozen category rail (the only category key + the filter) ---------- */
   .rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:20;pointer-events:none}
   .rail::before{content:"";position:absolute;left:0;right:0;top:var(--header-h);bottom:0;
-    background:var(--glass-hi);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     border-right:1px solid var(--rule)}
   .rail-row{position:absolute;left:0;right:0;z-index:1;display:flex;align-items:flex-start;gap:2px;
     padding:var(--s-1) var(--s-3) 0 0;pointer-events:auto}
@@ -308,13 +307,24 @@ __FONTS__
   .stick-axis{position:sticky;z-index:4;height:0;overflow:hidden;background:var(--paper)}
   .flow-space{width:100%}
 
-  /* the category rail labels ride the same vertical scroll as the lanes */
-  .rail-rows{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  /* the category rail labels ride the same vertical scroll as the lanes —
+     literally: they live inside the scroller as a sticky-left column, so the
+     compositor moves rows and lanes as one surface and a fast fling can never
+     tear them apart. they pin beneath the fixed rail chrome, above the lanes,
+     below the axis band */
+  /* the anchor spans the canvas width in an LTR context of its own, so the
+     sticky column physically starts at the canvas's left edge even when the
+     page runs right-to-left — without it the column would flow from the
+     canvas's right end in RTL and the pin could never engage */
+  .rail-rows-anchor{direction:ltr;pointer-events:none}
+  .rail-rows-inner{position:sticky;left:0;z-index:3;width:var(--rail-w);
+    pointer-events:none;transition:width .55s cubic-bezier(.25,.8,.3,1)}
+  .rail-rows-inner .rail-row{pointer-events:auto}
   .rail-cite-pin{position:absolute;left:0;right:0;z-index:2;pointer-events:none;
     background:var(--glass-hi);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     border-top:1px solid var(--rule)}
   .rail-cite-pin .rail-row{position:relative;pointer-events:auto;height:46px;padding-top:6px;overflow:hidden}
-  .rail-rows .rail-row{pointer-events:auto}
+  .rail-rows-inner .rail-row{pointer-events:auto}
 
   /* ---------- swimlanes ---------- */
   /* One light colour for the whole category container; each category is a single
@@ -581,13 +591,13 @@ __FONTS__
        its lane and travels with it, but ruled and centred so the height reads
        as a cell, not a void. the outer box clips at the viewport; the inner
        wrapper mirrors vertical scroll, so the pin zone never moves */
-    .rail-rows .rail-row{align-items:center;overflow:hidden;
+    .rail-rows-inner .rail-row{align-items:center;overflow:hidden;
       padding:0 6px 0 0;border-top:1px solid var(--rule)}
-    .rail-rows .rail-row:first-child{border-top:0}
+    .rail-rows-inner .rail-row:first-child{border-top:0}
     /* the citations row must seam perfectly with its lane: the lane carries
        a 2px colour border, the row a 2px inset shadow — a hairline on top
        of that would make 3px against 2px at the boundary */
-    .rail-rows .rail-row.cite{border-top:0}
+    .rail-rows-inner .rail-row.cite{border-top:0}
     .icon-btn{width:44px;height:44px}
     .dd-item{min-height:44px;align-items:center;padding-top:6px;padding-bottom:6px}
     .empty{padding:var(--s-4)}
@@ -611,11 +621,18 @@ __FONTS__
     .rail{transition:width .55s cubic-bezier(.25,.8,.3,1);overflow:hidden}
     .rail::before{transition:opacity .45s ease}
     .rail .rail-text,.rail .rail-caret,.rail .rail-foot{transition:opacity .28s ease .24s}
+    .rail-rows-inner .rail-text,.rail-rows-inner .rail-caret{transition:opacity .28s ease .24s}
     .rail.retracted{width:28px;pointer-events:auto;cursor:pointer}
     .rail.retracted::before{opacity:0}
     .rail.retracted .rail-text,.rail.retracted .rail-caret,
     .rail.retracted .rail-foot{opacity:0;transition:opacity .15s ease}
     .rail.retracted .rail-toggle{pointer-events:none}
+    .rail-rows-inner.retracted{width:28px}
+    .rail-rows-inner.retracted .rail-text,.rail-rows-inner.retracted .rail-caret{opacity:0;transition:opacity .15s ease}
+    .rail-rows-inner.retracted .rail-toggle{pointer-events:none}
+    .rail-rows-inner.retracted .rail-row{padding-right:14px}
+    .rail-rows-inner.retracted .rail-text{position:absolute}
+    .rail-rows-inner.retracted .rail-stripe{width:7px;flex-basis:7px}
     .rail.retracted .rail-row{padding-right:14px}
     /* invisible text must not inflate the row: in a 28px rail the hidden
        label would wrap one letter per line and stretch the band it lives in */

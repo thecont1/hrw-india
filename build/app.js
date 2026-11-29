@@ -1191,7 +1191,6 @@ function TopBar(props) {
     }
 
     var scrollRef = useRef(null);
-    var railRowsRef = useRef(null);
 
     var layout = useMemo(function () { return buildLayout(allEvents, railW + 14); }, [allEvents, railW]);
 
@@ -1697,8 +1696,7 @@ function TopBar(props) {
 
     var railPanRef = useRef({ v: null, fwd: 0, back: 0 });
     var onScroll = useCallback(function () {
-      var el = scrollRef.current, rr = railRowsRef.current;
-      if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
+      var el = scrollRef.current;
       /* phones: panning deeper into the record folds the category rail to its
          colour stripes — the cards carry their category labels, so nothing is
          lost — and panning back brings it home. the fold is lazy (a sustained
@@ -1821,13 +1819,6 @@ function TopBar(props) {
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef} onMouseDown=${onMouseDown}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
-        <div class="rail-rows">
-          <div class="rail-rows-inner" ref=${railRowsRef}>
-            ${flowRows.map(function (lm) {
-              return railRow(lm);
-            })}
-          </div>
-        </div>
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
@@ -1844,7 +1835,13 @@ function TopBar(props) {
           ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px", height: (metrics.vh - metrics.footTop) + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
           </div>`}
-          ${layout && html`<div class="flow-space" aria-hidden="true" style=${{ height: spacerH + "px" }}></div>`}
+          ${layout && html`<div class="rail-rows-anchor" style=${{ height: (spacerH + metrics.vh - metrics.footTop) + "px", marginTop: -(metrics.vh - metrics.footTop) + "px" }}>
+            <div class=${"flow-space rail-rows-inner" + (railRetracted ? " retracted" : "")} style=${{ height: "100%" }}>
+              ${flowRows.map(function (lm) {
+                return railRow(lm);
+              })}
+            </div>
+          </div>`}
           ${flowRows.map(function (lm) {
             var lcat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)" };
             return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}

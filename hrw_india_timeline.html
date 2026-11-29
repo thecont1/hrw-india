@@ -237,7 +237,6 @@ try {
   /* ---------- frozen category rail (the only category key + the filter) ---------- */
   .rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:20;pointer-events:none}
   .rail::before{content:"";position:absolute;left:0;right:0;top:var(--header-h);bottom:0;
-    background:var(--glass-hi);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     border-right:1px solid var(--rule)}
   .rail-row{position:absolute;left:0;right:0;z-index:1;display:flex;align-items:flex-start;gap:2px;
     padding:var(--s-1) var(--s-3) 0 0;pointer-events:auto}
@@ -307,13 +306,24 @@ try {
   .stick-axis{position:sticky;z-index:4;height:0;overflow:hidden;background:var(--paper)}
   .flow-space{width:100%}
 
-  /* the category rail labels ride the same vertical scroll as the lanes */
-  .rail-rows{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  /* the category rail labels ride the same vertical scroll as the lanes —
+     literally: they live inside the scroller as a sticky-left column, so the
+     compositor moves rows and lanes as one surface and a fast fling can never
+     tear them apart. they pin beneath the fixed rail chrome, above the lanes,
+     below the axis band */
+  /* the anchor spans the canvas width in an LTR context of its own, so the
+     sticky column physically starts at the canvas's left edge even when the
+     page runs right-to-left — without it the column would flow from the
+     canvas's right end in RTL and the pin could never engage */
+  .rail-rows-anchor{direction:ltr;pointer-events:none}
+  .rail-rows-inner{position:sticky;left:0;z-index:3;width:var(--rail-w);
+    pointer-events:none;transition:width .55s cubic-bezier(.25,.8,.3,1)}
+  .rail-rows-inner .rail-row{pointer-events:auto}
   .rail-cite-pin{position:absolute;left:0;right:0;z-index:2;pointer-events:none;
     background:var(--glass-hi);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     border-top:1px solid var(--rule)}
   .rail-cite-pin .rail-row{position:relative;pointer-events:auto;height:46px;padding-top:6px;overflow:hidden}
-  .rail-rows .rail-row{pointer-events:auto}
+  .rail-rows-inner .rail-row{pointer-events:auto}
 
   /* ---------- swimlanes ---------- */
   /* One light colour for the whole category container; each category is a single
@@ -580,13 +590,13 @@ try {
        its lane and travels with it, but ruled and centred so the height reads
        as a cell, not a void. the outer box clips at the viewport; the inner
        wrapper mirrors vertical scroll, so the pin zone never moves */
-    .rail-rows .rail-row{align-items:center;overflow:hidden;
+    .rail-rows-inner .rail-row{align-items:center;overflow:hidden;
       padding:0 6px 0 0;border-top:1px solid var(--rule)}
-    .rail-rows .rail-row:first-child{border-top:0}
+    .rail-rows-inner .rail-row:first-child{border-top:0}
     /* the citations row must seam perfectly with its lane: the lane carries
        a 2px colour border, the row a 2px inset shadow — a hairline on top
        of that would make 3px against 2px at the boundary */
-    .rail-rows .rail-row.cite{border-top:0}
+    .rail-rows-inner .rail-row.cite{border-top:0}
     .icon-btn{width:44px;height:44px}
     .dd-item{min-height:44px;align-items:center;padding-top:6px;padding-bottom:6px}
     .empty{padding:var(--s-4)}
@@ -610,11 +620,18 @@ try {
     .rail{transition:width .55s cubic-bezier(.25,.8,.3,1);overflow:hidden}
     .rail::before{transition:opacity .45s ease}
     .rail .rail-text,.rail .rail-caret,.rail .rail-foot{transition:opacity .28s ease .24s}
+    .rail-rows-inner .rail-text,.rail-rows-inner .rail-caret{transition:opacity .28s ease .24s}
     .rail.retracted{width:28px;pointer-events:auto;cursor:pointer}
     .rail.retracted::before{opacity:0}
     .rail.retracted .rail-text,.rail.retracted .rail-caret,
     .rail.retracted .rail-foot{opacity:0;transition:opacity .15s ease}
     .rail.retracted .rail-toggle{pointer-events:none}
+    .rail-rows-inner.retracted{width:28px}
+    .rail-rows-inner.retracted .rail-text,.rail-rows-inner.retracted .rail-caret{opacity:0;transition:opacity .15s ease}
+    .rail-rows-inner.retracted .rail-toggle{pointer-events:none}
+    .rail-rows-inner.retracted .rail-row{padding-right:14px}
+    .rail-rows-inner.retracted .rail-text{position:absolute}
+    .rail-rows-inner.retracted .rail-stripe{width:7px;flex-basis:7px}
     .rail.retracted .rail-row{padding-right:14px}
     /* invisible text must not inflate the row: in a 28px rail the hidden
        label would wrap one letter per line and stretch the band it lives in */
@@ -2421,7 +2438,6 @@ function TopBar(props) {
     }
 
     var scrollRef = useRef(null);
-    var railRowsRef = useRef(null);
 
     var layout = useMemo(function () { return buildLayout(allEvents, railW + 14); }, [allEvents, railW]);
 
@@ -2927,8 +2943,7 @@ function TopBar(props) {
 
     var railPanRef = useRef({ v: null, fwd: 0, back: 0 });
     var onScroll = useCallback(function () {
-      var el = scrollRef.current, rr = railRowsRef.current;
-      if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
+      var el = scrollRef.current;
       /* phones: panning deeper into the record folds the category rail to its
          colour stripes — the cards carry their category labels, so nothing is
          lost — and panning back brings it home. the fold is lazy (a sustained
@@ -3051,13 +3066,6 @@ function TopBar(props) {
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef} onMouseDown=${onMouseDown}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
-        <div class="rail-rows">
-          <div class="rail-rows-inner" ref=${railRowsRef}>
-            ${flowRows.map(function (lm) {
-              return railRow(lm);
-            })}
-          </div>
-        </div>
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
@@ -3074,7 +3082,13 @@ function TopBar(props) {
           ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px", height: (metrics.vh - metrics.footTop) + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
           </div>`}
-          ${layout && html`<div class="flow-space" aria-hidden="true" style=${{ height: spacerH + "px" }}></div>`}
+          ${layout && html`<div class="rail-rows-anchor" style=${{ height: (spacerH + metrics.vh - metrics.footTop) + "px", marginTop: -(metrics.vh - metrics.footTop) + "px" }}>
+            <div class=${"flow-space rail-rows-inner" + (railRetracted ? " retracted" : "")} style=${{ height: "100%" }}>
+              ${flowRows.map(function (lm) {
+                return railRow(lm);
+              })}
+            </div>
+          </div>`}
           ${flowRows.map(function (lm) {
             var lcat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)" };
             return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
