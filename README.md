@@ -1,28 +1,39 @@
-# hrw-india
+# Modi's Authoritarian Playbook in India — an interactive timeline
 
-Interactive timeline page, deployed to https://hrw.thecontrarian.in as a
-Cloudflare Worker serving static assets.
+**[hrw.thecontrarian.in](https://hrw.thecontrarian.in)**
 
-## Files
+In November 2026, Human Rights Watch published
+[*"So What's This Democracy We're Talking About?"*](https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india),
+a report documenting how the BJP government has systematically undermined
+India's institutions since 2014 — parliament, the investigative agencies, the
+Election Commission, the judiciary, the press.
 
-- `hrw_india_timeline.html` — the page as one self-contained file: fonts and every language pack embedded, so it opens from disk with no network, server or build step.
-  **Generated** — edit the CSVs or `build/` and run `python3 build/build.py`
-- `hrw_india_timeline.csv`, `hrw_citations.csv`, `hrw_india_timeline.md` — source data
-- `wrangler.jsonc` — Worker config (assets dir `./public`, custom domain `hrw.thecontrarian.in`)
-- `public/index.html` — generated copy of the page that the Worker serves; **not committed** (see `.gitignore`)
-- `build/` — the generator: `build.py`, the page shell `app.html`, the application `app.js`, and the vendored React/htm/fonts
+The report is over a hundred pages long. This project turns it into something
+you can *see*: every event in the report laid out on a single timeline, so the
+pattern — the sheer accumulation of it, year after year — lands all at once.
 
-## Deploy
+## What you can do with it
 
-Automatic: pushes to `main` trigger a Cloudflare Workers Builds deploy.
+- **Take in the whole shape at a glance** — twelve years of democratic
+  backsliding as one continuous canvas, newest first
+- **Read closely** — 202 events, each with its date, the institutions involved,
+  and a summary drawn from the report
+- **Follow the evidence** — every claim carries the report's own endnotes:
+  458 citations, each linking to its primary source
+- **Read it in your language** — English, हिन्दी, বাংলা, தமிழ், తెలుగు, मराठी,
+  ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, অসমীয়া and اردو
+- **Carry it offline** — `hrw_india_timeline.html` in this repository is the
+  whole thing in a single file; download it and it opens anywhere, no internet
+  needed, in any of the thirteen languages
 
-Manual:
+## Links
 
-```sh
-python3 build/build.py     # writes hrw_india_timeline.html and public/index.html
-wrangler deploy
-```
+- **The timeline** — [hrw.thecontrarian.in](https://hrw.thecontrarian.in)
+- **The report** — [HRW report page](https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india)
+  · [full PDF](https://www.hrw.org/sites/default/files/media_2026/11/india1126web.pdf)
+- **Human Rights Watch** — [hrw.org](https://www.hrw.org)
+- **The maker** — [Mahesh Shantaram](https://thecontrarian.in)
 
-`python3 build/build.py --watch` rebuilds whenever either source CSV changes;
-`--check` validates the sources without writing anything. See `build/README.md`.
-
+Report © Human Rights Watch. The timeline is a public service project and is
+not affiliated with or endorsed by Human Rights Watch. Engineers and geeks:
+[TECH-SPEC.md](TECH-SPEC.md) tells you how it is built.
