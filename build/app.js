@@ -642,9 +642,12 @@
     useEffect(function () {
       var d = ref.current;
       if (!d) return;
+      /* a closed drawer is not a stop on the keyboard's journey */
+      d.inert = !props.open;
       if (props.open) {
         restoreTo.current = document.activeElement;
-        d.focus();
+        var first = d.querySelector(".icon-btn");
+        (first || d).focus();
       } else if (restoreTo.current && document.contains(restoreTo.current)) {
         restoreTo.current.focus();
         restoreTo.current = null;
@@ -792,9 +795,11 @@
         </button>
         ${open && html`
           <ul class="dd-pop" role="listbox" ref=${listRef} tabIndex="-1"
-              aria-label=${props.ariaLabel} onKeyDown=${onListKey}>
+              aria-label=${props.ariaLabel} onKeyDown=${onListKey}
+              aria-activedescendant=${active >= 0 ? (props.className || "dd") + "-opt-" + active : undefined}>
             ${props.options.map(function (o, i) {
               return html`<li key=${String(o.v)} role="option" aria-selected=${i === curIdx ? "true" : "false"}
+                  id=${(props.className || "dd") + "-opt-" + i}
                   aria-disabled=${o.disabled ? "true" : undefined}
                   class=${"dd-item" + (i === active ? " active" : "") + (i === curIdx ? " sel" : "") + (o.disabled ? " disabled" : "")}
                   onMouseEnter=${function () { if (!o.disabled) setActive(i); }}
@@ -896,8 +901,27 @@
       }
       place();
       window.addEventListener("resize", place);
-      return function () { window.removeEventListener("resize", place); };
+      /* the sheet is modal in truth, not just in aria: focus moves inside
+         on open and home to the hamburger on close */
+      if (closeRef.current) closeRef.current.focus();
+      var invoker = document.querySelector(".menu-btn");
+      return function () {
+        window.removeEventListener("resize", place);
+        if (invoker && invoker.getBoundingClientRect().width) invoker.focus();
+      };
     }, [props.open]);
+
+    /* keep Tab walking the sheet's own controls while it is open */
+    function onMenuKey(e) {
+      if (e.key !== "Tab") return;
+      var sheet = e.currentTarget;
+      var f = [].slice.call(sheet.querySelectorAll('button:not([disabled]), a[href], input, select, [tabindex]:not([tabindex="-1"])'))
+        .filter(function (el) { return el.getBoundingClientRect().width > 0; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
 
     useEffect(function () {
       if (!props.open) return;
@@ -913,9 +937,9 @@
     var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
-      <div class="mmenu" role="dialog" aria-modal="true">
+      <div class="mmenu" role="dialog" aria-modal="true" onKeyDown=${onMenuKey}>
         <div class="masthead mmenu-masthead" ref=${mastRef} aria-hidden="true"></div>
-        <div class="mmenu-search" ref=${searchPosRef}>${searchBox(props)}</div>
+        <div class="mmenu-search" ref=${searchPosRef}>${searchBox(props, "mm")}</div>
         <div class="mmenu-head" ref=${headRef}>
           <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
@@ -970,18 +994,21 @@
   /* ------------------------------------------------------------------ *
    * Top bar
    * ------------------------------------------------------------------ */
-      function searchBox(props) {
+      function searchBox(props, inst) {
+      var listId = "search-results-" + (inst || "hdr");
       return html`<div class="search-wrap">
         <input class="search" type="search" value=${props.query} onChange=${props.onQuery}
                onKeyDown=${props.onQueryKey} onFocus=${props.onSearchFocus}
                placeholder=${T["search-placeholder"]} aria-label=${T["search-aria"]}
-               role="combobox" aria-expanded=${props.dropOpen} aria-controls="search-results" />
+               role="combobox" aria-expanded=${props.dropOpen} aria-controls=${listId}
+               aria-activedescendant=${props.activeIdx >= 0 ? listId + "-opt-" + props.activeIdx : undefined} />
         ${props.dropOpen && props.query.trim() && html`
-          <div class="search-drop" id="search-results" role="listbox" ref=${props.dropRef}>
+          <div class="search-drop" id=${listId} role="listbox" ref=${props.dropRef}>
             ${props.results.length
               ? props.results.map(function (r, i) {
                   var cat = CATMAP[r.ev.category] || { short: "Other", ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" };
                   return html`<button type="button" role="option" aria-selected=${i === props.activeIdx}
+                      id=${listId + "-opt-" + i}
                       key=${r.ev.id} class=${"sr-item" + (i === props.activeIdx ? " active" : "")}
                       onMouseEnter=${function () { props.onActive(i); }}
                       onClick=${function () { props.onPick(r.ev); }}>
@@ -1024,7 +1051,7 @@ function TopBar(props) {
               ariaLabel=${T["jump-placeholder"]} placeholder=${T["jump-placeholder"]}
               options=${props.years.map(function (y) { return { v: y.y, label: String(y.y), disabled: y.future }; })}
               onPick=${function (v) { props.onJump({ target: { value: v } }); }} />
-          ${searchBox(props)}
+          ${searchBox(props, "hdr")}
           <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label="Menu">
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -1396,6 +1423,9 @@ function TopBar(props) {
 
     useEffect(function () {
       var onKey = function (e) {
+        if (e.defaultPrevented) return;
+        var t = e.target;
+        if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) return;
         var el = scrollRef.current; if (!el) return;
         var horiz = coverRef.current || el;   /* arrows walk the open panel's columns */
         var step = e.shiftKey ? horiz.clientWidth * 0.8 : 460;
@@ -1422,14 +1452,18 @@ function TopBar(props) {
     }, [layout]);
 
     /* ---- search: ranked results, no dimming of the timeline ---- */
+    /* the same capped list drives rendering, wrapping navigation and the
+       Enter pick — the keyboard can never reach a result the reader
+       cannot see */
     var results = useMemo(function () {
-      return layout ? rankResults(layout.events, query) : [];
+      return layout ? rankResults(layout.events, query).slice(0, 40) : [];
     }, [query, layout]);
 
-    var onQuery = useCallback(function (e) { setQuery(e.target.value); setActiveIdx(-1); }, []);
+    var onQuery = useCallback(function (e) { setQuery(e.target.value); setActiveIdx(-1); setDropOpen(true); }, []);
     var onSearchFocus = useCallback(function () { setDropOpen(true); }, []);
     var onActive = useCallback(function (i) { setActiveIdx(i); }, []);
 
+    var pendingPick = useRef(null);
     /* clicking a result goes to that card on the timeline and opens its detail;
        a citation result opens its link instead */
     var onPick = useCallback(function (ev) {
@@ -1455,10 +1489,38 @@ function TopBar(props) {
         var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
         scrollToX(el, physToV(el, ev._x + CARD_W / 2) - room / 2);
       }
+      /* a result in a collapsed lane is not even mounted: open its lane
+         first, then the post-render effect walks the vertical axis to it */
+      setCollapsed(function (o) {
+        if (!o[ev.category]) return o;
+        var n = {};
+        for (var c in o) if (Object.prototype.hasOwnProperty.call(o, c)) n[c] = o[c];
+        delete n[ev.category];
+        return n;
+      });
+      pendingPick.current = ev;
       setDropOpen(false);
       setActiveIdx(-1);
       setSelected(ev);
     }, []);
+
+    /* after a search pick renders — lane expansion included — bring the
+       card into the visible rows on the vertical axis too */
+    var pendingPickScroll = useEffect(function () {
+      var ev = pendingPick.current;
+      if (!ev) return;
+      pendingPick.current = null;
+      var el = scrollRef.current;
+      if (!el || !laneMeta.rows.length) return;
+      for (var i = 0; i < laneMeta.rows.length; i++) {
+        var lm = laneMeta.rows[i];
+        if (lm.lane.cat !== ev.category) continue;
+        var cardTop = lm.y + ev._row * (lm.rowPitch || 0);
+        var target = Math.max(0, cardTop - AXIS_BAND - 24);
+        if (el.scrollTop < target - 4 || el.scrollTop > cardTop + 40) el.scrollTop = target;
+        return;
+      }
+    });
 
     var onQueryKey = useCallback(function (e) {
       if (e.key === "Escape") { setDropOpen(false); setActiveIdx(-1); return; }
@@ -1477,17 +1539,17 @@ function TopBar(props) {
     useEffect(function () {
       if (!dropOpen) return;
       function onDoc(e) {
-        var w = dropRef.current;
-        if (w && w.contains(e.target)) return;
-        if (e.target.closest && e.target.closest(".search")) return;
+        if (e.target.closest && e.target.closest(".search-drop, .search")) return;
         setDropOpen(false);
       }
       document.addEventListener("click", onDoc, true);
       return function () { document.removeEventListener("click", onDoc, true); };
     }, [dropOpen]);
 
+    /* the drawer steps through events only — endnotes live in search and
+       the citations directory, never in the event sequence */
     var visible = useMemo(function () {
-      return layout ? layout.events : [];
+      return layout ? layout.events.filter(function (e) { return e.category !== "Citations"; }) : [];
     }, [layout]);
 
     /* citations link out instead of opening the detail panel */
