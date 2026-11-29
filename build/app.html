@@ -193,6 +193,28 @@ __FONTS__
   .dd-item-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .dd-tick{flex:0 0 auto;font-size:var(--t-cap);color:var(--hrw);font-weight:700}
 
+  /* ---------- mobile menu (the phone's options sheet) ---------- */
+  .mmenu-backdrop{position:fixed;inset:0;z-index:105;background:rgba(10,16,26,.22)}
+  .mmenu{position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(340px,88vw);z-index:110;
+    display:flex;flex-direction:column;background:var(--surface);border-inline-start:1px solid var(--rule);
+    box-shadow:-18px 0 42px var(--sh-md)}
+  [dir="rtl"] .mmenu{box-shadow:18px 0 42px var(--sh-md)}
+  .mmenu-head{display:flex;justify-content:flex-end;padding:8px 10px;border-bottom:1px solid var(--rule)}
+  .mmenu-body{flex:1 1 auto;overflow-y:auto;padding:6px 8px 20px}
+  .mmenu-item{display:flex;align-items:center;width:100%;min-height:44px;padding:10px 12px;border:0;
+    background:none;font-family:var(--label);font-size:var(--t-small);font-weight:500;line-height:1.3;
+    color:var(--ink-2);text-align:start;cursor:pointer;border-radius:6px}
+  .mmenu-item:hover{background:var(--paper-2);color:var(--ink)}
+  .mmenu-item:focus-visible{outline:2px solid var(--hrw);outline-offset:-2px}
+  .mmenu-label{flex:1 1 auto;min-width:0}
+  .mmenu-year .mmenu-label{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .mmenu-tick{flex:0 0 18px;color:var(--hrw);font-weight:700;text-align:end}
+  .mmenu-gap{height:14px}
+  .mmenu-foot{margin-top:18px;padding:14px 12px 4px;border-top:1px solid var(--rule);
+    display:flex;flex-direction:column;gap:10px}
+  .mmenu-foot .colophon{margin:0}
+  .mmenu-cr{margin:0;font-family:var(--label);font-size:var(--t-micro);line-height:1.5;color:var(--ink-3)}
+
   /* ---------- frozen category rail (the only category key + the filter) ---------- */
   .rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:20;pointer-events:none}
   .rail::before{content:"";position:absolute;left:0;right:0;top:var(--header-h);bottom:0;
@@ -213,11 +235,14 @@ __FONTS__
   .rail-stripe{width:4px;align-self:stretch;flex:0 0 4px}
   .rail-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
   .rail-name{font-family:var(--label);font-size:var(--t-small);font-weight:600;line-height:1.25;color:var(--ink);
-    letter-spacing:.004em;transition:color .14s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    letter-spacing:.004em;transition:color .14s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    min-width:0;flex:0 1 auto}
   .rail-gloss{font-family:var(--label);font-size:var(--t-micro);font-weight:400;line-height:1.3;color:var(--ink-3);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rail-count{margin-left:auto;font-family:var(--mono);font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
-    font-variant-numeric:tabular-nums;line-height:1;padding-top:2px}
+  .rail-nameline{display:flex;align-items:baseline;gap:4px;min-width:0}
+  .rail-count{font-family:var(--mono);font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
+    font-variant-numeric:tabular-nums;line-height:1;flex:0 0 auto}
+  .menu-btn{display:none}
   .rail-foot{position:absolute;left:0;right:0;bottom:0;z-index:1;pointer-events:auto;
     background:var(--paper);border-top:1px solid var(--rule);padding:var(--s-3) var(--s-3) var(--s-3);
     display:flex;align-items:flex-start;gap:var(--s-3)}
@@ -514,7 +539,26 @@ __FONTS__
     .icon-btn{width:44px;height:44px}
     .dd-item{min-height:44px;align-items:center;padding-top:6px;padding-bottom:6px}
     .empty{padding:var(--s-4)}
-    .copyright{right:8px;bottom:6px;font-size:11px;line-height:1.35;opacity:.85}
+    .copyright{display:none}
+    /* the header redistributes: tools children become direct topbar items —
+       masthead and the menu button share row one, search takes row two
+       almost full-width. the dropdowns and theme button move into the menu */
+    .tools{display:contents}
+    .theme-btn,.lang-dd,.year-dd{display:none}
+    .menu-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+      width:44px;padding:0;margin-inline-start:auto}
+    .masthead{flex:1 1 auto;min-width:0}
+    .search-wrap{flex:1 1 100%;order:10}
+    .rail-foot{display:none}
+    /* the retracted rail: colour stripes only, the pane a tap away */
+    .rail{transition:width .24s ease}
+    .rail.retracted{width:15px;pointer-events:auto;cursor:pointer}
+    .rail.retracted::before{opacity:0}
+    .rail.retracted .rail-text,.rail.retracted .rail-caret,
+    .rail.retracted .rail-foot{display:none}
+    .rail.retracted .rail-toggle{pointer-events:none}
+    .rail.retracted .rail-row{padding-right:3px}
+    .rail.retracted .rail-stripe{width:5px;flex-basis:5px}
   }
   /* touch targets grow to the 44px minimum on coarse pointers */
   @media (pointer:coarse){

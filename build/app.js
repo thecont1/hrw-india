@@ -806,6 +806,65 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * MobileMenu — the phone's options panel. One flat scrolling sheet:
+   * the three themes spelled out as direct links, every language in its
+   * own script, every jump year, and at the foot the brand mark, source
+   * and attribution that desktop carries in the rail. Reuses existing
+   * translated strings throughout, so it needs no new ones. */
+  function MobileMenu(props) {
+    useEffect(function () {
+      if (!props.open) return;
+      var onKey = function (e) { if (e.key === "Escape") props.onClose(); };
+      window.addEventListener("keydown", onKey);
+      return function () { window.removeEventListener("keydown", onKey); };
+    }, [props.open]);
+    if (!props.open) return null;
+    function tick(on) {
+      return html`<span class="mmenu-tick" aria-hidden="true">${on ? "\u2713" : ""}</span>`;
+    }
+    var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
+    return html`
+      <div class="mmenu-backdrop" onClick=${props.onClose}></div>
+      <div class="mmenu" role="dialog" aria-modal="true">
+        <div class="mmenu-head">
+          <button class="icon-btn" onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M2 2 L10 10 M10 2 L2 10" /></svg>
+          </button>
+        </div>
+        <div class="mmenu-body">
+          ${themes.map(function (th) {
+            return html`<button key=${th[0]} class="mmenu-item" onClick=${function () { props.onSetTheme(th[0]); props.onClose(); }}>
+              <span class="mmenu-label">${th[1]}</span>${tick(props.theme === th[0])}</button>`;
+          })}
+          <div class="mmenu-gap"></div>
+          ${LANGS.map(function (l) {
+            return html`<button key=${l.code} class="mmenu-item" onClick=${function () { props.onLang({ target: { value: l.code } }); props.onClose(); }}>
+              <span class="mmenu-label">${l.name}</span>${tick(props.lang === l.code)}</button>`;
+          })}
+          <div class="mmenu-gap"></div>
+          ${props.years.map(function (y) {
+            return html`<button key=${y} class="mmenu-item mmenu-year" onClick=${function () { props.onJump({ target: { value: String(y) } }); props.onClose(); }}>
+              <span class="mmenu-label">${y}</span></button>`;
+          })}
+          <div class="mmenu-foot">
+            <div class="rail-logo"><${HrwMark} size=${64} /></div>
+            <p class="colophon">
+              <strong>${T["colophon-source"]}</strong><br />
+              <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
+              <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a><br />
+              (Nov 2026).
+            </p>
+            <p class="mmenu-cr">${T["cr-label"]} © Mahesh Shantaram /${" "}
+              <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
+              ${T["cr-report"]} © Human Rights Watch</p>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------------ *
    * Top bar
    * ------------------------------------------------------------------ */
   function TopBar(props) {
@@ -831,6 +890,11 @@
               ariaLabel=${T["jump-placeholder"]} placeholder=${T["jump-placeholder"]}
               options=${props.years.map(function (y) { return { v: y, label: String(y) }; })}
               onPick=${function (v) { props.onJump({ target: { value: v } }); }} />
+          <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label="Menu">
+            <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M1 1 H15 M1 6 H15 M1 11 H15" /></svg>
+          </button>
           <div class="search-wrap">
             <input class="search" type="search" value=${props.query} onChange=${props.onQuery}
                    onKeyDown=${props.onQueryKey} onFocus=${props.onSearchFocus}
@@ -907,6 +971,8 @@
     var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
     var s13 = useState(HEADER_H); var headH = s13[0], setHeadH = s13[1];
+    var s16 = useState(false); var menuOpen = s16[0], setMenuOpen = s16[1];
+    var s17 = useState(false); var railRetracted = s17[0], setRailRetracted = s17[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
     var s13 = useState("chrono");  var citeSort = s13[0], setCiteSort = s13[1];
     var s15 = useState(function () {
@@ -992,8 +1058,14 @@
 
     useEffect(function () {
       var onResize = function () {
+        if (window.innerWidth > 640) setRailRetracted(false);
         if (railRef.current) setRailW(railRef.current.offsetWidth);
-        if (footRef.current) setFootH(footRef.current.offsetHeight);
+        if (footRef.current) {
+          /* on phones the rail foot moves into the menu — a hidden foot means
+             the bottom of the window belongs to the axis ticks alone */
+          var fh = footRef.current.offsetHeight;
+          setFootH(fh > 0 ? fh : AXIS_BAND + 14);
+        }
         /* the header wraps to two rows on narrow screens — measure the truth
            and share it with the css that positions everything below it */
         var tb = document.querySelector(".topbar");
@@ -1329,7 +1401,7 @@
       if (!layout) return { rows: [], bottom: 0 };
       /* row pitch floor: guarantees two full title lines whatever the script,
          and lets the canvas scroll rather than compress below readability */
-      var MIN_PITCH = Math.ceil(CARD_CHROME + 2 * TITLE_LH + 8);
+      var MIN_PITCH = Math.ceil(CARD_CHROME + 3 * TITLE_LH + 8);
       var CITE_KEY = "Citations";
       /* the Citations strip never leaves the flow: opening the cover is a
          purely additive overlay, so no lane position, rail row or strip
@@ -1378,6 +1450,12 @@
     var onScroll = useCallback(function () {
       var el = scrollRef.current, rr = railRowsRef.current;
       if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
+      /* phones: panning the timeline folds the category rail to its colour
+         stripes — the cards carry their category labels, so nothing is lost.
+         the stripes stay tappable to bring the pane back. */
+      if (el && window.innerWidth <= 640) {
+        if (Math.abs(el.scrollLeft) > 30) setRailRetracted(true);
+      }
     }, []);
 
     /* the citations columns are packed by volume, not time, so a proportional
@@ -1444,13 +1522,13 @@
             onClick=${function () { toggleCollapse(lm.lane.cat); }}>
           <span class="rail-caret">${lm.collapsed ? "▸" : "▾"}</span>
           <span class="rail-text">
-            <span class="rail-name">${cat.plain}</span>
+            <span class="rail-nameline">
+              <span class="rail-name">${cat.plain}</span>${" "}
+              <span class="rail-count" title=${lm.lane.cat === "Citations" ? fill(T["cites-strip-tip"], { n: lm.lane.cards.length, total: CITE_TOTAL }) : null}>(${lm.lane.cat === "Citations" && lm.lane.cards.length !== CITE_TOTAL ? fill(T["count-of"], { n: lm.lane.cards.length, total: CITE_TOTAL }) : lm.lane.cards.length})</span>
+            </span>
             ${lm.collapsed ? null : html`<span class="rail-gloss">${cat.gloss}</span>`}
           </span>
         </button>
-        <span class="rail-count" title=${lm.lane.cat === "Citations" ? fill(T["cites-strip-tip"], { n: lm.lane.cards.length, total: CITE_TOTAL }) : null}>
-          ${lm.lane.cat === "Citations" && lm.lane.cards.length !== CITE_TOTAL ? fill(T["count-of"], { n: lm.lane.cards.length, total: CITE_TOTAL }) : lm.lane.cards.length}
-        </span>
       </div>`;
     }
 
@@ -1461,17 +1539,22 @@
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
         citeOpen=${!collapsed["Citations"]} citeSort=${citeSort} onToggleCiteSort=${toggleCiteSort}
-        theme=${theme} onCycleTheme=${cycleTheme}
+        theme=${theme} onCycleTheme=${cycleTheme} onOpenMenu=${function () { setMenuOpen(true); }}
         lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${onPick}
         onJump=${onJump} />`}
 
+      <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}
+        theme=${theme} onSetTheme=${setTheme} lang=${lang} onLang=${onLang}
+        years=${yearList} onJump=${onJump} />
+
       <p class="copyright">${T["cr-label"]} © Mahesh Shantaram /${" "}
         <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
         <span class="cr-hrw">${T["cr-report"]} © Human Rights Watch</span></p>
 
-      <nav class="rail" ref=${railRef}>
+      <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef}
+          onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
         <div class="rail-rows" ref=${railRowsRef}>
           ${flowRows.map(railRow)}
         </div>
