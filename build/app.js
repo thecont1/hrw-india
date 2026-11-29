@@ -829,6 +829,11 @@
          a rotation must not strand the clones at stale coordinates */
       function place() {
         var hb = document.querySelector(".menu-btn"), x = closeRef.current;
+        /* the sheet belongs to the hamburger. if a rotation or resize hides
+           the trigger — the desktop width carries every control the sheet
+           does — the sheet has no business staying open, and measuring a
+           hidden button would strand the clones at the origin */
+        if (hb && !hb.getBoundingClientRect().width) { props.onClose(); return; }
         var xw = 0;
         if (hb && x) {
           var r = hb.getBoundingClientRect();
