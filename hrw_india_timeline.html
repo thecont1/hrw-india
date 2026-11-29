@@ -1721,7 +1721,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 
       <nav class="rail" ref=${railRef}>
         <div class="rail-rows" ref=${railRowsRef}>
-          ${flowRows.map(railRow)}
+          ${coverMeta ? null : flowRows.map(railRow)}
         </div>
         ${coverMeta ? railRow(coverMeta) : null}
         <div class="rail-foot" ref=${footRef}>

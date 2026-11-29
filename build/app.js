@@ -892,7 +892,7 @@
 
       <nav class="rail" ref=${railRef}>
         <div class="rail-rows" ref=${railRowsRef}>
-          ${flowRows.map(railRow)}
+          ${coverMeta ? null : flowRows.map(railRow)}
         </div>
         ${coverMeta ? railRow(coverMeta) : null}
         <div class="rail-foot" ref=${footRef}>
