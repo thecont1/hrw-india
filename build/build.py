@@ -19,7 +19,9 @@ Every problem is reported, not just the first one, and nothing is written unless
 the build is clean: a broken source can never overwrite a working page.
 """
 import argparse
+import base64
 import csv
+import datetime
 import hashlib
 import io
 import json
@@ -131,8 +133,13 @@ def parse_events(problems):
             y, mo, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
             if not 1 <= mo <= 12:
                 problems.add(where, "date %r has month %d" % (rec["Date"], mo))
-            if not 1 <= day <= 31:
+            elif not 1 <= day <= 31:
                 problems.add(where, "date %r has day %d" % (rec["Date"], day))
+            else:
+                try:
+                    datetime.date(y, mo, day)
+                except ValueError:
+                    problems.add(where, "date %r is not a real calendar date" % rec["Date"])
             prec = rec["Date Precision"].strip()
             if prec in ("Year", "Month") and day != 1:
                 problems.add(where, "date %r is %s-precision, so the day must be 01"
@@ -197,7 +204,13 @@ def parse_citations(problems):
                 problems.add(where, "citation %d is %s-precision, so the day must be 01"
                              % (num, prec))
             else:
-                meta[num] = (date, prec)
+                try:
+                    datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+                except ValueError:
+                    problems.add(where, "citation %d date %r is not a real calendar date"
+                                 % (num, date))
+                else:
+                    meta[num] = (date, prec)
     if notes:
         lo, hi = min(notes), max(notes)
         missing = [n for n in range(lo, hi + 1) if n not in notes]
@@ -338,7 +351,7 @@ def build_html(events_raw, notes, cite_meta, problems):
 def build_markdown(events, problems):
     """The events as a markdown table, for spreadsheets and plotting."""
     def esc(s):
-        return s.replace("|", "\\|")
+        return s.replace("|", "\\|").replace("\r", " ").replace("\n", " ")
     lines = ["| " + " | ".join(EVENT_COLUMNS) + " |",
              "|" + "|".join(["---"] * len(EVENT_COLUMNS)) + "|"]
     for rec in events:
@@ -384,7 +397,7 @@ def check_output(html, problems):
     if html is None:
         return
     for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__CSV__",
-                               "__STR_EN__", "__I18N_V__", "__LANGS__"]:
+                               "__STR_EN__", "__I18N_V__", "__LANGS__", "__EMBEDDED_PACKS__"]:
         if slot in html:
             problems.add("output", "placeholder %s was not filled in" % slot)
     if not html.lstrip().startswith("<!DOCTYPE html>"):
@@ -423,9 +436,35 @@ def run(check_only=False):
     used = check_references(events, notes, problems)
 
     html = None
+    standalone = None
     if not len(problems):
         html = build_html(events_raw, notes, cite_meta, problems)
+        if html is not None:
+            # the standalone file is the whole paper in one document: fonts
+            # travel inside it as data, and every advertised language pack is
+            # embedded, so it opens from disk with no network at all. the
+            # hosted copy stays lean and fetches packs once per switch
+            packs_obj = {}
+            if os.path.isdir(I18N):
+                for name in sorted(os.listdir(I18N)):
+                    if name == "strings.en.json" or not name.endswith(".json"):
+                        continue
+                    try:
+                        packs_obj[name[:-5]] = json.loads(read(os.path.join(I18N, name)))
+                    except ValueError:
+                        pass
+            standalone = html.replace("__EMBEDDED_PACKS__",
+                                      json.dumps(packs_obj, ensure_ascii=False), 1)
+            for fn in ("fraunces.woff2", "dm-sans.woff2", "jetbrains-mono.woff2"):
+                fp = os.path.join(ASSETS, fn)
+                if os.path.isfile(fp):
+                    with open(fp, "rb") as f:
+                        uri = "data:font/woff2;base64," + base64.b64encode(f.read()).decode("ascii")
+                    standalone = standalone.replace("url(/%s)" % fn, "url(%s)" % uri)
+            standalone = re.sub(r'<link rel="preload" href="/[a-z-]+\.woff2"[^>]*/>\n?', "", standalone)
+            html = html.replace("__EMBEDDED_PACKS__", "{}", 1)
         check_output(html, problems)
+        check_output(standalone, problems)
 
     if len(problems):
         print("BUILD FAILED — %d problem(s):" % len(problems))
@@ -433,6 +472,21 @@ def run(check_only=False):
         return 1
 
     if check_only:
+        stale = []
+        for path, body in ((OUT_HTML, standalone), (PUBLIC_HTML, html)):
+            if not os.path.exists(path):
+                stale.append("%s is missing" % os.path.relpath(path, ROOT))
+            elif read(path) != body:
+                stale.append("%s is stale — run the build" % os.path.relpath(path, ROOT))
+        if not os.path.exists(OUT_MD):
+            stale.append("%s is missing" % os.path.relpath(OUT_MD, ROOT))
+        elif read(OUT_MD) != build_markdown(events, problems):
+            stale.append("%s is stale — run the build" % os.path.relpath(OUT_MD, ROOT))
+        if stale:
+            print("BUILD CHECK FAILED:")
+            for s in stale:
+                print("  -", s)
+            return 1
         print("sources are clean: %d events, %d endnotes, %d of them cited"
               % (len(events), len(notes), len(used)))
         return 0
@@ -443,7 +497,7 @@ def run(check_only=False):
         problems.report()
         return 1
 
-    atomic_write(OUT_HTML, html)
+    atomic_write(OUT_HTML, standalone)
     atomic_write(OUT_MD, md)
     # the Worker serves public/ — keep the deploy copy in step with the page
     if not os.path.isdir(os.path.dirname(PUBLIC_HTML)):

@@ -23,6 +23,9 @@
    * ------------------------------------------------------------------ */
   var STR_EN = __STR_EN__;
   var I18N_V = "__I18N_V__";
+  /* the standalone file carries its language packs inside itself; the
+     hosted page leaves this empty and fetches them instead */
+  var EMBEDDED_PACKS = __EMBEDDED_PACKS__;
   var T = STR_EN;
 
   /* the menu offers only languages whose packs actually published —
@@ -85,6 +88,20 @@
   var URL_RE = /https?:\/\/[^\s<>"\u201d]+/g;
 
   function trimUrl(u) { return u.replace(/[.,;:]+$/, ""); }
+
+  /* one extractor for every surface: parentheses inside the address survive
+     (endnote 330's "(amendment)" is part of the filename); a closing paren
+     that was never opened inside the address is sentence punctuation */
+  function extractFirstUrl(text) {
+    var m = String(text || "").match(/https?:\/\/[^\s<>"\u201d]+/);
+    if (!m) return "";
+    var u = m[0].replace(/[.,;:]+$/, "");
+    while (u.length > 1 && u.charAt(u.length - 1) === ")" &&
+           u.split(")").length - 1 > u.split("(").length - 1) {
+      u = u.slice(0, -1);
+    }
+    return u;
+  }
 
   function linkify(text) {
     var s = (text == null ? "" : String(text));
@@ -342,12 +359,18 @@
       e._disp = fmtDateUTC(e._y, e._m, +e.date.slice(8, 10), e.precision);
       /* the axis spans the real months of the record — citations before 2014
          reach further back but the timeline's axis does not follow them there */
-      var realAbs = e._y * 12 + (e._m - 1);
+      /* the axis spans the months the cards actually stand in — a year-only
+         event placed in July must not fall past an axis that ends in the
+         January of its date string */
+      var realAbs = e._abs;
       if (e.category !== "Citations") {
         if (realAbs > latestAbs) latestAbs = realAbs;
         if (realAbs < earliestAbs) earliestAbs = realAbs;
       }
     }
+    /* a crop with no ordinary event has no axis: -Infinity months would
+       throw in new Array(). the empty-timeline path takes over instead */
+    if (!isFinite(latestAbs) || !isFinite(earliestAbs) || latestAbs < earliestAbs) return null;
     var totalMonths = latestAbs - earliestAbs + 1;
     var totalWidth  = PAD + totalMonths * MONTH_W + RIGHT_PAD;
 
@@ -1078,8 +1101,7 @@ function TopBar(props) {
           if (r) text = r.text;
         }
         var blurb = text.length > 84 ? text.slice(0, 84).replace(/\s+\S*$/, "") + "…" : text;
-        var um = text.match(/https?:\/\/[^\s"'<>)\]]+/);
-        var url = um ? um[0].replace(/[.,;:!?]+$/, "") : null;
+        var url = extractFirstUrl(text) || null;
         evs.push({ id: "c" + c.n, n: c.n, date: c.date, precision: c.precision,
                    title: "Citation " + c.n, category: "Citations",
                    entities: "", summary: text, cites: "", blurb: blurb, url: url });
@@ -1324,8 +1346,11 @@ function TopBar(props) {
          is never half one language and half another, and the preference is
          only remembered once it has actually applied */
       setLangLoading(true);
-      fetch("i18n/" + code + ".json?v=" + I18N_V)
-        .then(function (r) { if (!r.ok) throw new Error("pack status " + r.status); return r.json(); })
+      var packSrc = EMBEDDED_PACKS[code]
+        ? Promise.resolve(EMBEDDED_PACKS[code])
+        : fetch("i18n/" + code + ".json?v=" + I18N_V)
+            .then(function (r) { if (!r.ok) throw new Error("pack status " + r.status); return r.json(); });
+      packSrc
         .then(function (pack) {
           if (seq !== langSeq.current) return;
           document.documentElement.setAttribute("lang", code);
@@ -1791,7 +1816,8 @@ function TopBar(props) {
       <p class="copyright">${T["cr-label"]} © Mahesh Shantaram /${" "}
         <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
         <span class="cr-hrw">${T["cr-report"]} © Human Rights Watch /${" "}
-          <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org</a></span></p>
+          <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org</a><br />
+          <a href=${REPORT_URL} target="_blank" rel="noopener">${T["colophon-source"]}</a></span></p>
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef} onMouseDown=${onMouseDown}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>

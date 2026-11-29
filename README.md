@@ -5,12 +5,12 @@ Cloudflare Worker serving static assets.
 
 ## Files
 
-- `hrw_india_timeline.html` — the page (single source of truth, fully self-contained).
+- `hrw_india_timeline.html` — the page as one self-contained file: fonts and every language pack embedded, so it opens from disk with no network, server or build step.
   **Generated** — edit the CSVs or `build/` and run `python3 build/build.py`
 - `hrw_india_timeline.csv`, `hrw_citations.csv`, `hrw_india_timeline.md` — source data
 - `wrangler.jsonc` — Worker config (assets dir `./public`, custom domain `hrw.thecontrarian.in`)
 - `public/index.html` — generated copy of the page that the Worker serves; **not committed** (see `.gitignore`)
-- `build/` — the generator: `build.py`, the page shell `app.html`, the application `app.js`, and the vendored React/D3/htm/fonts
+- `build/` — the generator: `build.py`, the page shell `app.html`, the application `app.js`, and the vendored React/htm/fonts
 
 ## Deploy
 

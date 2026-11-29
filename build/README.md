@@ -14,7 +14,7 @@ python3 build/build.py --watch    # rebuild whenever either source CSV changes
 | File | What it holds |
 |---|---|
 | `hrw_india_timeline.csv` | the events: `Date`, `Date Precision`, `Event Title`, `Category`, `Key Entities`, `Event Summary`, `Citation Numbers` |
-| `hrw_citations.csv` | the endnotes: `Citation_Number`, `Citation_Text` (verbatim from the report) |
+| `hrw_citations.csv` | the endnotes: `Citation_Number`, `Date`, `Date Precision`, `Citation_Text` (verbatim from the report); `Date` and `Date Precision` stay blank for undated citations such as statutes |
 
 `Citation Numbers` holds the superscript footnote numbers the report attaches to
 that event, separated by semicolons (`142; 143`), blank when the report attaches
