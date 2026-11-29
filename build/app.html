@@ -224,6 +224,8 @@ __FONTS__
   .mmenu-link.active{color:var(--hrw);font-weight:700}
   .mmenu-year{font-family:var(--mono);font-size:var(--t-small);font-variant-numeric:tabular-nums}
   .mmenu-year.future{opacity:.38;cursor:default}
+  .mmenu-search .search-wrap{width:100%;height:100%}
+  .mmenu-search input.search{height:100%;box-sizing:border-box}
   .mmenu-tick{font-weight:700}
   .mmenu-foot{margin-top:6px;padding:16px 6px 4px;
     display:flex;flex-direction:column;gap:12px}
@@ -517,6 +519,12 @@ __FONTS__
     .rail-foot{flex-direction:column;gap:var(--s-2);padding:var(--s-2) var(--s-3)}
     .rail-foot .colophon{display:none}
     .search{width:180px;max-width:22vw}
+    /* the tablet header runs on the menu, as the phone does: the hamburger
+       carries theme, language and the year jump, so those controls leave
+       the header rather than duplicate what the sheet already holds */
+    .theme-btn,.lang-dd,.year-dd{display:none}
+    .menu-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+      width:44px;padding:0;flex:0 0 auto}
   }
 
   /* ---------- phone band (<=640px) ----------
@@ -532,6 +540,8 @@ __FONTS__
     .masthead{flex:1 1 100%}
     .tools{flex:1 1 100%;gap:6px;min-width:0;flex-wrap:wrap}
     .tools .reset-btn,.tools .dd{flex:0 0 auto}
+    .tools .search-wrap{flex:1 1 auto}
+    .tools .search-wrap .search{width:100%;max-width:none}
   }
 
   @media (max-width:640px){

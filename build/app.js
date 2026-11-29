@@ -820,44 +820,78 @@
     var closeRef = useRef(null);
     var mastRef = useRef(null);
     var searchPosRef = useRef(null);
+    var headRef = useRef(null);
     useEffect(function () {
       if (!props.open) return;
-      var hb = document.querySelector(".menu-btn"), x = closeRef.current;
-      if (hb && x) {
-        var r = hb.getBoundingClientRect();
-        x.style.position = "fixed";
-        x.style.left = r.left + "px";
-        x.style.top = r.top + "px";
-        x.style.width = r.width + "px";
-        x.style.height = r.height + "px";
-        x.style.margin = "0";
-        x.style.zIndex = "111";
+      /* every piece of the chrome is placed by measuring the live header,
+         so any geometry — phone, tablet, rotated — is correct by
+         construction. re-measured on resize while the sheet is open:
+         a rotation must not strand the clones at stale coordinates */
+      function place() {
+        var hb = document.querySelector(".menu-btn"), x = closeRef.current;
+        var xw = 0;
+        if (hb && x) {
+          var r = hb.getBoundingClientRect();
+          xw = r.width;
+          x.style.position = "fixed";
+          x.style.left = r.left + "px";
+          x.style.top = r.top + "px";
+          x.style.width = r.width + "px";
+          x.style.height = r.height + "px";
+          x.style.margin = "0";
+          x.style.zIndex = "111";
+          var xr = r;
+        }
+        /* the masthead does not move when the sheet opens: same element
+           geometry, same class, same markup — the header appears to stay
+           while everything beneath it becomes the menu. but the width is
+           the menu's own: the sheet has room the header did not, so the
+           title may run as far as the close control rather than keep the
+           header's truncation */
+        var sw = document.querySelector(".topbar .search-wrap"), swc = searchPosRef.current;
+        if (sw && swc) {
+          var r3 = sw.getBoundingClientRect();
+          swc.style.position = "fixed";
+          swc.style.left = r3.left + "px";
+          swc.style.top = r3.top + "px";
+          swc.style.width = r3.width + "px";
+          swc.style.height = r3.height + "px";
+          swc.style.zIndex = "111";
+          /* the field and the close control stand at one height */
+          if (hb && x) {
+            var hh2 = Math.max(xr.height, r3.height);
+            x.style.height = hh2 + "px";
+            swc.style.height = hh2 + "px";
+          }
+        }
+        var mh = document.querySelector(".topbar .masthead"), mc = mastRef.current;
+        if (mh && mc) {
+          var r2 = mh.getBoundingClientRect();
+          mc.style.position = "fixed";
+          mc.style.left = r2.left + "px";
+          mc.style.top = r2.top + "px";
+          var avail = hb ? (xr.left - r2.left - 12) : r2.width;
+          mc.style.width = Math.max(r2.width, avail) + "px";
+          mc.style.height = r2.height + "px";
+          mc.style.margin = "0";
+          mc.style.zIndex = "111";
+          mc.innerHTML = mh.innerHTML;
+        }
+        /* the body begins below the lowest edge of the fixed chrome —
+           measured, never assumed, so no header layout can occlude it */
+        var bottom = 0;
+        [closeRef.current, searchPosRef.current, mastRef.current].forEach(function (el) {
+          if (el) { var b = el.getBoundingClientRect().bottom; if (b > bottom) bottom = b; }
+        });
+        if (headRef.current && bottom > 0) {
+          headRef.current.style.height = Math.ceil(bottom + 6) + "px";
+          headRef.current.style.boxSizing = "border-box";
+          headRef.current.style.padding = "0";
+        }
       }
-      /* the masthead does not move when the sheet opens: same element
-         geometry, same class, same markup — the header appears to stay
-         while everything beneath it becomes the menu */
-      var sw = document.querySelector(".topbar .search-wrap"), swc = searchPosRef.current;
-      if (sw && swc) {
-        var r3 = sw.getBoundingClientRect();
-        swc.style.position = "fixed";
-        swc.style.left = r3.left + "px";
-        swc.style.top = r3.top + "px";
-        swc.style.width = r3.width + "px";
-        swc.style.height = r3.height + "px";
-        swc.style.zIndex = "111";
-      }
-      var mh = document.querySelector(".topbar .masthead"), mc = mastRef.current;
-      if (mh && mc) {
-        var r2 = mh.getBoundingClientRect();
-        mc.style.position = "fixed";
-        mc.style.left = r2.left + "px";
-        mc.style.top = r2.top + "px";
-        mc.style.width = r2.width + "px";
-        mc.style.height = r2.height + "px";
-        mc.style.margin = "0";
-        mc.style.zIndex = "111";
-        mc.innerHTML = mh.innerHTML;
-      }
+      place();
+      window.addEventListener("resize", place);
+      return function () { window.removeEventListener("resize", place); };
     }, [props.open]);
 
     useEffect(function () {
@@ -877,7 +911,7 @@
       <div class="mmenu" role="dialog" aria-modal="true">
         <div class="masthead mmenu-masthead" ref=${mastRef} aria-hidden="true"></div>
         <div class="mmenu-search" ref=${searchPosRef}>${searchBox(props)}</div>
-        <div class="mmenu-head">
+        <div class="mmenu-head" ref=${headRef}>
           <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
