@@ -1641,15 +1641,6 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         /* the open Citations panel scrolls only sideways: any wheel gesture
            over it pans the columns, whichever axis dominates. shift+wheel
            anywhere else scrolls the rows vertically (native). */
-        var cover = e.target && e.target.closest && e.target.closest(".lane.cover");
-        if (cover) {
-          e.preventDefault();
-          var dc = e.deltaY;
-          if (e.deltaMode === 1) dc *= 18;
-          else if (e.deltaMode === 2) dc *= el.clientWidth;
-          cover.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : dc;
-          return;
-        }
         if (e.shiftKey) {
           return;
         }
@@ -1662,6 +1653,30 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       el.addEventListener("wheel", onWheel, { passive: false });
       return function () { el.removeEventListener("wheel", onWheel); };
     }, []);
+
+    /* the Citations panel is no descendant of the scroller, so it needs its own
+       listener: whichever axis the gesture dominates, it pans the columns */
+    var citeOpen = !collapsed["Citations"];
+    useEffect(function () {
+      if (!citeOpen) return;
+      var cover = coverRef.current; if (!cover) return;
+      var onCoverWheel = function (e) {
+        if (e.ctrlKey) return;
+        /* a card taller than the panel scrolls inside itself — a vertical
+           gesture over such a card belongs to it, not to the columns */
+        var card = e.target && e.target.closest && e.target.closest(".card.flow");
+        if (card && card.scrollHeight > card.clientHeight && Math.abs(e.deltaY) >= Math.abs(e.deltaX)
+            && ((e.deltaY < 0 && card.scrollTop > 0)
+             || (e.deltaY > 0 && card.scrollTop + card.clientHeight < card.scrollHeight - 1))) return;
+        e.preventDefault();
+        var d = e.deltaY;
+        if (e.deltaMode === 1) d *= 18;
+        else if (e.deltaMode === 2) d *= cover.clientWidth;
+        cover.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : d;
+      };
+      cover.addEventListener("wheel", onCoverWheel, { passive: false });
+      return function () { cover.removeEventListener("wheel", onCoverWheel); };
+    }, [citeOpen]);
 
     /* drag to pan */
     var dragState = useRef(null);
