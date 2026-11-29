@@ -192,6 +192,20 @@ __FONTS__
   .card-title{padding:2px 8px 3px;font-family:var(--sans);font-weight:600;font-size:var(--t-small);line-height:1.2;
     color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 
+  /* ---------- citation cards: print-note typography ----------
+     The endnote is read, not scanned: quiet roman body, the quoted title in
+     italic serif, the apparatus (URL, access date) small and muted.        */
+  .cite-ref{margin-left:auto;font-family:var(--mono);font-weight:500;font-size:var(--t-micro);line-height:1;
+    color:var(--ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cite-body{display:block;padding:3px 9px 8px;font-family:var(--sans);font-weight:400;
+    font-size:var(--t-small);line-height:1.55;color:var(--ink-2);word-break:break-word;
+    hyphens:auto;-webkit-hyphens:auto;hanging-punctuation:first}
+  .cite-q{font-family:var(--serif);font-style:italic;color:var(--ink)}
+  .cite-url{font-family:var(--mono);font-size:var(--t-micro);line-height:1.55;color:var(--ink-3);
+    word-break:break-all;text-decoration:underline;text-decoration-color:var(--rule-2);
+    text-underline-offset:2px}
+  .cite-acc{color:var(--ink-3);font-size:var(--t-micro);line-height:1.55}
+
 
   /* ---------- search ---------- */
   .search-wrap{position:relative;flex:0 1 auto;display:flex;align-items:center;min-width:0}

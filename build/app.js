@@ -39,6 +39,32 @@
 
   function isIbid(txt) { return /^\s*Ibid\.?\s*$/i.test(String(txt || "")); }
 
+  /* Break a verbatim endnote into typographic segments: quoted titles in
+     italic serif, URLs and access dates quiet and small. The text itself is
+     never altered — only its dress. */
+  var CITE_TOKEN_RE = /(https?:\/\/[^\s<>"\u201d]+|\u201c[^\u201d]+\u201d|\(accessed [^)]*\))/g;
+  function citeSegs(text) {
+    var s = String(text || "");
+    var out = [], last = 0, seq = 0, m;
+    CITE_TOKEN_RE.lastIndex = 0;
+    while ((m = CITE_TOKEN_RE.exec(s)) !== null) {
+      if (m.index > last) out.push(s.slice(last, m.index));
+      var tok = m[0];
+      if (/^https?:/.test(tok)) {
+        var u = trimUrl(tok), trail = tok.slice(u.length);
+        out.push(html`<span key=${"s" + (seq++)} class="cite-url">${u}</span>`);
+        if (trail) out.push(trail);
+      } else if (tok.charAt(0) === "\u201c") {
+        out.push(html`<span key=${"s" + (seq++)} class="cite-q">${tok}</span>`);
+      } else {
+        out.push(html`<span key=${"s" + (seq++)} class="cite-acc">${tok}</span>`);
+      }
+      last = m.index + tok.length;
+    }
+    if (last < s.length) out.push(s.slice(last));
+    return out;
+  }
+
   /* resolve an "Ibid." footnote to the note it points at */
   function resolveIbid(n) {
     var chain = [], cur = n, guard = 0;
@@ -438,9 +464,13 @@
         <span class="bar" style=${{ background: cat.color }}></span>
         <span class="card-meta">
           <span class=${"card-date" + (ev.precision === "Year" ? " year" : "")}>${ev._disp || ev.date}</span>
-          <span class="card-cat" style=${{ color: cat.ink }}>${cat.short}</span>
+          ${isCite
+            ? html`<span class="cite-ref">[${ev.id.slice(1)}]</span>`
+            : html`<span class="card-cat" style=${{ color: cat.ink }}>${cat.short}</span>`}
         </span>
-        <span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${isCite ? ev.summary : (ev.blurb || ev.title)}</span>
+        ${isCite
+          ? html`<span class="cite-body">${citeSegs(ev.summary)}</span>`
+          : html`<span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${ev.blurb || ev.title}</span>`}
       </button>`;
   }
 
@@ -826,7 +856,7 @@
              the cards themselves size to their content (height:auto) */
           var rowMax = {};
           lane.cards.forEach(function (ev) {
-            var est = CARD_CHROME + 14 + Math.ceil(((ev.summary || "").length) / 24) * 15.6;
+            var est = CARD_CHROME + 16 + Math.ceil(((ev.summary || "").length) / 27) * 20.5;
             var r = ev._row;
             if (!rowMax[r] || est > rowMax[r]) rowMax[r] = est;
           });
