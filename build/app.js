@@ -612,6 +612,7 @@
     function expandAll() { setCollapsed({}); }
 
     var scrollRef = useRef(null);
+    var railRowsRef = useRef(null);
 
     var layout = useMemo(function () { return buildLayout(allEvents, railW + 14); }, [allEvents, railW]);
 
@@ -649,10 +650,15 @@
       var el = scrollRef.current; if (!el) return;
       var onWheel = function (e) {
         if (e.ctrlKey) return;
-        /* over the open Citations panel a plain vertical wheel scrolls the
-           panel itself; shift or a horizontal-dominant wheel still pans */
+        /* over the open Citations panel a vertical-dominant wheel scrolls the
+           panel itself; anything else still pans the timeline horizontally.
+           shift+wheel anywhere else scrolls the rows vertically (native). */
         var cover = e.target && e.target.closest && e.target.closest(".lane.cover");
-        if (cover && !e.shiftKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
+        if (cover) {
+          if (Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
+        } else if (e.shiftKey) {
+          return;
+        }
         e.preventDefault();
         var d = e.deltaY;
         if (e.deltaMode === 1) d *= 18;
@@ -690,6 +696,8 @@
         var step = e.shiftKey ? el.clientWidth * 0.8 : 460;
         if (e.key === "ArrowRight") { e.preventDefault(); el.scrollLeft += step; }
         if (e.key === "ArrowLeft") { e.preventDefault(); el.scrollLeft -= step; }
+        if (e.key === "PageDown") { e.preventDefault(); el.scrollTop += el.clientHeight * 0.8; }
+        if (e.key === "PageUp") { e.preventDefault(); el.scrollTop -= el.clientHeight * 0.8; }
         if (e.key === "Escape") setSelected(null);
       };
       window.addEventListener("keydown", onKey);
@@ -794,16 +802,21 @@
     var span = layout ? (Math.floor(layout.earliestAbs / 12) + "–" + Math.floor(layout.latestAbs / 12)) : "";
 
     /* lane vertical positions. The Citations lane never takes flow space:
-       collapsed it is a slim strip at the bottom; expanded it covers every
-       other lane from just under the header down to the axis. */
+       collapsed it is a slim strip at the bottom; expanded it becomes a
+       sticky panel covering the rows window under the header. Expanded rows
+       keep a minimum pitch — when they would compress below it the canvas
+       grows and the rows window scrolls. Returns { rows, bottom } where
+       bottom is the canvas y just past the last lane. */
     var laneMeta = useMemo(function () {
-      if (!layout) return [];
+      if (!layout) return { rows: [], bottom: 0 };
+      var MIN_PITCH = 64;   /* row pitch floor: keeps cards readable, forces scroll when cramped */
       var CITE_KEY = "Citations";
       var coverOpen = layout.lanes.some(function (l) { return l.cat === CITE_KEY && !collapsed[l.cat]; });
       var flowExpanded = layout.lanes.filter(function (l) { return l.cat !== CITE_KEY && !collapsed[l.cat]; });
       var nCollapsed = layout.lanes.length - flowExpanded.length - (coverOpen ? 1 : 0);
       var avail = Math.max(120, metrics.bandsHeight - nCollapsed * COLLAPSED_H);
       var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
+      var pitch = Math.max(avail / totalSub, MIN_PITCH);
       var out = [], y = metrics.stackTop;
       layout.lanes.forEach(function (lane) {
         var isC = !!collapsed[lane.cat];
@@ -823,19 +836,49 @@
                      collapsed: false, cover: true, rowTop: rowTop, contentH: acc });
           return;
         }
-        var h = isC ? COLLAPSED_H : Math.max(46, avail * lane.subRows / totalSub);
+        var h = isC ? COLLAPSED_H : Math.max(46, lane.subRows * pitch);
         var rowPitch = isC ? 0 : h / lane.subRows;
         var cardH = isC ? 0 : Math.max(34, Math.min(96, Math.round(rowPitch - 8)));
         var lines = Math.max(1, Math.min(5, Math.floor((cardH - CARD_CHROME) / 15.6)));
         out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
         y += h;
       });
-      return out;
+      return { rows: out, bottom: y };
     }, [layout, metrics, collapsed]);
 
 
     var pos = selected ? visible.indexOf(selected) : -1;
     var anyCollapsed = Object.keys(collapsed).length > 0;
+
+    /* the open Citations panel and the axis are sticky bars inside the
+       canvas; everything else is ordinary flow content that scrolls */
+    var coverMeta = null;
+    var flowRows = [];
+    laneMeta.rows.forEach(function (lm) { if (lm.cover) coverMeta = lm; else flowRows.push(lm); });
+    var spacerH = layout ? laneMeta.bottom + (metrics.vh - metrics.footTop) : 0;
+
+    var onScroll = useCallback(function () {
+      var el = scrollRef.current, rr = railRowsRef.current;
+      if (el && rr) rr.style.transform = "translateY(" + (-el.scrollTop) + "px)";
+    }, []);
+
+    function railRow(lm) {
+      var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
+      return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "")}
+          style=${{ top: lm.y + "px", height: lm.h + "px" }}>
+        <span class="rail-stripe" style=${{ background: cat.color }}></span>
+        <button class="rail-toggle" aria-expanded=${!lm.collapsed}
+            title=${(lm.collapsed ? "Expand " : "Collapse ") + cat.plain}
+            onClick=${function () { toggleCollapse(lm.lane.cat); }}>
+          <span class="rail-caret">${lm.collapsed ? "▸" : "▾"}</span>
+          <span class="rail-text">
+            <span class="rail-name">${cat.plain}</span>
+            ${lm.collapsed ? null : html`<span class="rail-gloss">${cat.gloss}</span>`}
+          </span>
+        </button>
+        <span class="rail-count">${lm.lane.cards.length}</span>
+      </div>`;
+    }
 
     return html`
       ${html`<${TopBar}
@@ -848,23 +891,10 @@
         onJump=${onJump} />`}
 
       <nav class="rail" ref=${railRef}>
-        ${laneMeta.map(function (lm) {
-          var cat = CATMAP[lm.lane.cat] || { color: "#64748B", ink: "#475569", plain: lm.lane.cat, gloss: "" };
-          return html`<div key=${lm.lane.cat} class=${"rail-row" + (lm.collapsed ? " collapsed" : "")}
-              style=${{ top: lm.y + "px", height: lm.h + "px" }}>
-            <span class="rail-stripe" style=${{ background: cat.color }}></span>
-            <button class="rail-toggle" aria-expanded=${!lm.collapsed}
-                title=${(lm.collapsed ? "Expand " : "Collapse ") + cat.plain}
-                onClick=${function () { toggleCollapse(lm.lane.cat); }}>
-              <span class="rail-caret">${lm.collapsed ? "▸" : "▾"}</span>
-              <span class="rail-text">
-                <span class="rail-name">${cat.plain}</span>
-                ${lm.collapsed ? null : html`<span class="rail-gloss">${cat.gloss}</span>`}
-              </span>
-            </button>
-            <span class="rail-count">${lm.lane.cards.length}</span>
-          </div>`;
-        })}
+        <div class="rail-rows" ref=${railRowsRef}>
+          ${flowRows.map(railRow)}
+        </div>
+        ${coverMeta ? railRow(coverMeta) : null}
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
@@ -875,37 +905,43 @@
         </div>
       </nav>
 
-      <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown}>
+      <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
-          ${laneMeta.map(function (lm) {
+          ${coverMeta && html`<div class="stick-cover" style=${{ top: metrics.stackTop + "px" }}>
+            <div class="lane cover"
+                style=${{ top: 0, left: 0, width: "100%", height: coverMeta.h + "px",
+                          "--lane": (CATMAP.Citations || { color: "#64748B" }).color,
+                          "--lane-pad": layout.pad + "px" }}>
+              ${coverMeta.lane.cards.map(function (ev) {
+                return html`<${Card} key=${ev.id} ev=${ev}
+                  x=${ev._x} y=${coverMeta.rowTop[ev._row] + 4}
+                  cardH=${0} lines=${80} autoH=${true}
+                  onSelect=${onSelect} />`;
+              })}
+              <div aria-hidden="true" style=${{ height: coverMeta.contentH + "px" }}></div>
+            </div>
+          </div>`}
+          ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px" }}>
+            <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
+          </div>`}
+          ${layout && html`<div class="flow-space" aria-hidden="true" style=${{ height: spacerH + "px" }}></div>`}
+          ${flowRows.map(function (lm) {
             var lcat = CATMAP[lm.lane.cat] || { color: "#64748B" };
-            var cls = "lane" + (lm.collapsed ? " collapsed" : "") +
-                      (lm.cover ? " cover" : "") + (lm.lane.cat === "Citations" ? " cites" : "");
-            return html`<div key=${lm.lane.cat} class=${cls}
+            return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "")}
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
                 onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>
               ${lm.collapsed
                 ? null
-                : lm.cover
-                  ? html`${lm.lane.cards.map(function (ev) {
-                        return html`<${Card} key=${ev.id} ev=${ev}
-                          x=${ev._x} y=${lm.rowTop[ev._row] + 4}
-                          cardH=${0} lines=${80} autoH=${true}
-                          onSelect=${onSelect} />`;
-                      })}
-                     <div aria-hidden="true" style=${{ height: lm.contentH + "px" }}></div>`
-                  : lm.lane.cards.map(function (ev) {
-                      return html`<${Card} key=${ev.id} ev=${ev}
-                        x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - lm.cardH) / 2}
-                        cardH=${lm.cardH} lines=${lm.lines}
-                        onSelect=${onSelect} />`;
-                    })}
+                : lm.lane.cards.map(function (ev) {
+                    return html`<${Card} key=${ev.id} ev=${ev}
+                      x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - lm.cardH) / 2}
+                      cardH=${lm.cardH} lines=${lm.lines}
+                      onSelect=${onSelect} />`;
+                  })}
             </div>`;
           })}
-          <div class="watermark" aria-hidden="true"><span>Human Rights Watch</span></div>
-          ${layout && html`<${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW}
-             top=${metrics.bandsBottom} lineY=${0} />`}
+          <div class="watermark" aria-hidden="true" style=${{ position: "absolute", top: 0, left: 0 }}><span>Human Rights Watch</span></div>
           ${!layout && html`<div class="empty">
             <p class="empty-title">No events to show</p>
             <p class="empty-body">The embedded dataset has no events dated ${MIN_DATE} or later.
