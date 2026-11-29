@@ -155,7 +155,6 @@
   .lane.collapsed.cite{background:var(--cite-ground)}
   .lane.collapsed.cite:hover{background:var(--cite-ground-hi)}
   .rail-row.cite{background:var(--cite-ground);box-shadow:inset 0 2px 0 var(--lane)}
-  .rail-row.rail-cover{box-shadow:inset 0 3px 0 var(--lane)}
 
   /* the Citations lane slides open upward over every other lane */
   @keyframes cover-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}
@@ -164,18 +163,21 @@
   /* the citations row in the rail rises in the same motion as the panel, an
      opaque plate sliding up over the other category rows — nothing vanishes,
      everything is covered, and the close plays the same choreography back */
-  .rail-cover{z-index:4;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
-  .rail-cover.closing{animation:cover-out .7s cubic-bezier(.5,0,.75,0) forwards}
   /* the curtain is clipped on both sides of the rail: it may only ever exist
      in the rows window between header and footer — mid-rise or mid-descent,
      not a pixel of it may cross the footer line */
-  .cover-clip{position:fixed;right:0;z-index:6;overflow:hidden;pointer-events:none}
+  .cover-clip{position:fixed;left:0;right:0;z-index:25;overflow:hidden;pointer-events:none}
   .cover-clip .lane.cover{pointer-events:auto}
-  .cover-clip::after{content:"";position:absolute;left:0;top:0;bottom:0;width:28px;z-index:5;pointer-events:none;
-    background:linear-gradient(to right,var(--cite-ground),rgba(213,220,231,0));opacity:0;transition:opacity .3s ease}
-  .cover-clip.scrolled::after{opacity:1}
-  .rail-cover-clip{position:absolute;left:0;right:0;top:0;z-index:4;overflow:hidden;pointer-events:none}
-  .rail-cover-clip .rail-row{pointer-events:auto}
+  /* the close control pins above the flowing columns at the top-left, riding
+     the same curtain motion; cards pass beneath it and flow off the screen */
+  .cite-close{position:absolute;top:0;left:0;z-index:7;display:flex;align-items:baseline;gap:6px;
+    padding:7px 12px 6px 10px;background:var(--cite-ground);border:0;cursor:pointer;font:inherit;
+    box-shadow:inset 0 3px 0 var(--lane);pointer-events:auto;
+    animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
+  .cite-close.closing{animation:cover-out .7s cubic-bezier(.5,0,.75,0) forwards}
+  .cite-close:hover{background:var(--cite-ground-hi)}
+  .cite-close-name{font-family:var(--label);font-size:var(--t-cap);font-weight:600;line-height:1.25;color:var(--ink);
+    letter-spacing:.004em}
 
   /* the open Citations panel is a fixed reading surface: endnotes flow down
      newspaper columns and the columns run sideways, newest first — there is
@@ -356,7 +358,7 @@
   }
   @media (prefers-reduced-motion:reduce){
     .card,.drawer,.rail-row,.reset-btn,.jump,.search{transition:none}
-    .lane.cover,.rail-cover{animation:none}
+    .lane.cover,.cite-close{animation:none}
   }
 </style>
 
@@ -1829,7 +1831,6 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     var onCoverScroll = useCallback(function () {
       var cover = coverRef.current, el = scrollRef.current;
       if (!cover || !el || !layout) return;
-      if (cover.parentNode) cover.parentNode.classList.toggle("scrolled", cover.scrollLeft > 4);
       if (!citeMapRef.current) citeMapRef.current = measureCiteMap();
       var map = citeMapRef.current;
       if (!map || !map.length) return;
@@ -1847,7 +1848,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       }
       var mx = layout.pad + (layout.latestAbs - absF) * MONTH_W;
       var maxC = el.scrollWidth - el.clientWidth;
-      var target = Math.max(0, Math.min(maxC, mx - railW - inset));
+      var target = Math.max(0, Math.min(maxC, mx - inset));
       el.scrollLeft = target;
     }, [layout, railW]);
 
@@ -1883,7 +1884,6 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         <div class="rail-rows" ref=${railRowsRef}>
           ${flowRows.map(railRow)}
         </div>
-        ${coverMeta ? html`<div class="rail-cover-clip" style=${{ height: metrics.footTop + "px" }}>${railRow(coverMeta, "rail-cover" + (coverClosing ? " closing" : ""))}</div>` : null}
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
@@ -1897,19 +1897,6 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
 
       <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
-          ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", left: railW + "px", height: coverMeta.h + "px" }}>
-            <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
-              onScroll=${onCoverScroll}
-              style=${{ "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
-            <div class="cite-flow">
-              ${coverMeta.lane.cards.slice()
-                .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
-                .map(function (ev) {
-                  return html`<${Card} key=${ev.id} ev=${ev} flow=${true} maxH=${coverMeta.h - 32} onSelect=${onSelect} />`;
-                })}
-            </div>
-          </div>
-          </div>`}
           ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
           </div>`}
@@ -1942,6 +1929,27 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
           </div>`}
         </div>
       </div>
+
+      ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", height: coverMeta.h + "px", "--lane": (CATMAP.Citations || { color: "#475569" }).color }}>
+        <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
+          onScroll=${onCoverScroll}
+          style=${{ "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
+          <div class="cite-flow">
+            ${coverMeta.lane.cards.slice()
+              .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
+              .map(function (ev) {
+                return html`<${Card} key=${ev.id} ev=${ev} flow=${true} maxH=${coverMeta.h - 32} onSelect=${onSelect} />`;
+              })}
+          </div>
+        </div>
+        <button class=${"cite-close" + (coverClosing ? " closing" : "")}
+            title="Collapse Citations" aria-expanded="true"
+            onClick=${function () { toggleCollapse("Citations"); }}>
+          <span class="rail-caret">▾</span>
+          <span class="cite-close-name">Citations</span>
+          <span class="rail-count">${coverMeta.lane.cards.length}</span>
+        </button>
+      </div>`}
 
       <${Drawer} ev=${selected} open=${!!selected} pos=${pos} total=${visible.length}
         onClose=${onClose} onStep=${onStep} />

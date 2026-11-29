@@ -954,7 +954,6 @@
     var onCoverScroll = useCallback(function () {
       var cover = coverRef.current, el = scrollRef.current;
       if (!cover || !el || !layout) return;
-      if (cover.parentNode) cover.parentNode.classList.toggle("scrolled", cover.scrollLeft > 4);
       if (!citeMapRef.current) citeMapRef.current = measureCiteMap();
       var map = citeMapRef.current;
       if (!map || !map.length) return;
@@ -972,7 +971,7 @@
       }
       var mx = layout.pad + (layout.latestAbs - absF) * MONTH_W;
       var maxC = el.scrollWidth - el.clientWidth;
-      var target = Math.max(0, Math.min(maxC, mx - railW - inset));
+      var target = Math.max(0, Math.min(maxC, mx - inset));
       el.scrollLeft = target;
     }, [layout, railW]);
 
@@ -1008,7 +1007,6 @@
         <div class="rail-rows" ref=${railRowsRef}>
           ${flowRows.map(railRow)}
         </div>
-        ${coverMeta ? html`<div class="rail-cover-clip" style=${{ height: metrics.footTop + "px" }}>${railRow(coverMeta, "rail-cover" + (coverClosing ? " closing" : ""))}</div>` : null}
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
@@ -1022,19 +1020,6 @@
 
       <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
-          ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", left: railW + "px", height: coverMeta.h + "px" }}>
-            <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
-              onScroll=${onCoverScroll}
-              style=${{ "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
-            <div class="cite-flow">
-              ${coverMeta.lane.cards.slice()
-                .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
-                .map(function (ev) {
-                  return html`<${Card} key=${ev.id} ev=${ev} flow=${true} maxH=${coverMeta.h - 32} onSelect=${onSelect} />`;
-                })}
-            </div>
-          </div>
-          </div>`}
           ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
           </div>`}
@@ -1067,6 +1052,27 @@
           </div>`}
         </div>
       </div>
+
+      ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", height: coverMeta.h + "px", "--lane": (CATMAP.Citations || { color: "#475569" }).color }}>
+        <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
+          onScroll=${onCoverScroll}
+          style=${{ "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
+          <div class="cite-flow">
+            ${coverMeta.lane.cards.slice()
+              .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
+              .map(function (ev) {
+                return html`<${Card} key=${ev.id} ev=${ev} flow=${true} maxH=${coverMeta.h - 32} onSelect=${onSelect} />`;
+              })}
+          </div>
+        </div>
+        <button class=${"cite-close" + (coverClosing ? " closing" : "")}
+            title="Collapse Citations" aria-expanded="true"
+            onClick=${function () { toggleCollapse("Citations"); }}>
+          <span class="rail-caret">▾</span>
+          <span class="cite-close-name">Citations</span>
+          <span class="rail-count">${coverMeta.lane.cards.length}</span>
+        </button>
+      </div>`}
 
       <${Drawer} ev=${selected} open=${!!selected} pos=${pos} total=${visible.length}
         onClose=${onClose} onStep=${onStep} />
