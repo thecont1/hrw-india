@@ -166,6 +166,32 @@ __FONTS__
   .jump:hover{border-color:var(--ink-3);color:var(--ink)}
   .jump option{background:var(--surface);color:var(--ink)}
 
+  /* ---------- custom dropdowns ----------
+     the popup is the page's own typography: label face, comfortable item
+     sizes, the active item tinted, the selected one ticked */
+  .dd{position:relative;flex:0 0 auto}
+  .dd-face{display:flex;align-items:center;gap:6px;background:var(--surface);
+    border:1px solid var(--rule-2);color:var(--ink-2);font-family:var(--label);
+    font-size:var(--t-cap);font-weight:600;line-height:1;padding:8px 10px;
+    border-radius:6px;cursor:pointer;white-space:nowrap}
+  .dd-face:hover{border-color:var(--ink-3);color:var(--ink)}
+  .dd-face:disabled{opacity:.55;cursor:default}
+  .dd-face:focus-visible{outline:2px solid var(--hrw);outline-offset:2px}
+  .dd-face .ph{color:var(--ink-3);font-weight:500}
+  .dd-caret{font-size:8px;color:var(--ink-3);line-height:1}
+  .dd-pop{position:absolute;top:calc(100% + 6px);inset-inline-start:0;min-width:100%;
+    width:max-content;max-width:min(320px,80vw);max-height:min(430px,62vh);overflow-y:auto;
+    margin:0;padding:4px;list-style:none;background:var(--surface);
+    border:1px solid var(--rule-2);border-radius:8px;box-shadow:0 14px 44px var(--sh-md);
+    z-index:60;outline:none}
+  .dd-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:5px;
+    font-family:var(--label);font-size:var(--t-small);font-weight:500;line-height:1.35;
+    color:var(--ink-2);cursor:pointer;white-space:nowrap}
+  .dd-item.active{background:var(--paper-2);color:var(--ink)}
+  .dd-item.sel{color:var(--ink);font-weight:700}
+  .dd-item-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .dd-tick{flex:0 0 auto;font-size:var(--t-cap);color:var(--hrw);font-weight:700}
+
   /* ---------- frozen category rail (the only category key + the filter) ---------- */
   .rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:20;pointer-events:none}
   .rail::before{content:"";position:absolute;left:0;right:0;top:var(--header-h);bottom:0;

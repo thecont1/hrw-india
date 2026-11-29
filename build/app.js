@@ -677,6 +677,106 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * Dropdown — the native <select> popup is os-rendered chrome that no
+   * css reaches: tiny system type, no theme, no indic fallback shaping.
+   * This is a small listbox in the page's own typography instead:
+   * button face, themed popup, full keyboard support, closes on escape
+   * or a click anywhere outside.
+   * ------------------------------------------------------------------ */
+  function Dropdown(props) {
+    var so = useState(false), open = so[0], setOpen = so[1];
+    var sa = useState(-1), active = sa[0], setActive = sa[1];
+    var wrapRef = useRef(null);
+    var listRef = useRef(null);
+    var btnRef = useRef(null);
+
+    var curIdx = -1, current = null;
+    props.options.forEach(function (o, i) {
+      if (String(o.v) === String(props.value)) { curIdx = i; current = o; }
+    });
+
+    /* close on outside press or escape; escape returns focus to the face */
+    useEffect(function () {
+      if (!open) return;
+      function onDoc(e) {
+        if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+      }
+      document.addEventListener("mousedown", onDoc);
+      return function () { document.removeEventListener("mousedown", onDoc); };
+    }, [open]);
+
+    /* on open, the active item is the selected one and the list takes focus */
+    useEffect(function () {
+      if (!open) return;
+      setActive(curIdx >= 0 ? curIdx : 0);
+      if (listRef.current) listRef.current.focus();
+    }, [open]);
+
+    /* keep the active item inside the scroll window */
+    useEffect(function () {
+      if (!open || active < 0 || !listRef.current) return;
+      var el = listRef.current.children[active];
+      if (el && el.scrollIntoView) {
+        var lr = listRef.current.getBoundingClientRect(), er = el.getBoundingClientRect();
+        if (er.bottom > lr.bottom) listRef.current.scrollTop += er.bottom - lr.bottom;
+        else if (er.top < lr.top) listRef.current.scrollTop -= lr.top - er.top;
+      }
+    }, [active, open]);
+
+    function close(refocus) {
+      setOpen(false);
+      if (refocus && btnRef.current) btnRef.current.focus();
+    }
+    function pick(v) {
+      close(true);
+      props.onPick(v);
+    }
+    function onListKey(e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setActive(function (a) { return Math.min(props.options.length - 1, a + 1); }); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setActive(function (a) { return Math.max(0, a - 1); }); }
+      else if (e.key === "Home") { e.preventDefault(); setActive(0); }
+      else if (e.key === "End") { e.preventDefault(); setActive(props.options.length - 1); }
+      else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (active >= 0 && props.options[active]) pick(props.options[active].v);
+      }
+      else if (e.key === "Escape") { e.preventDefault(); close(true); }
+      else if (e.key === "Tab") { close(false); }
+    }
+    function onFaceKey(e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setOpen(true);
+      }
+    }
+
+    return html`
+      <div class=${"dd" + (props.className ? " " + props.className : "")} ref=${wrapRef}>
+        <button type="button" class="dd-face" ref=${btnRef} disabled=${props.disabled}
+                aria-haspopup="listbox" aria-expanded=${open ? "true" : "false"}
+                aria-label=${props.ariaLabel} title=${props.title}
+                onClick=${function () { setOpen(function (o) { return !o; }); }}
+                onKeyDown=${onFaceKey}>
+          <span class="dd-label${current ? "" : " ph"}">${current ? current.label : props.placeholder}</span>
+          <span class="dd-caret" aria-hidden="true">▾</span>
+        </button>
+        ${open && html`
+          <ul class="dd-pop" role="listbox" ref=${listRef} tabIndex="-1"
+              aria-label=${props.ariaLabel} onKeyDown=${onListKey}>
+            ${props.options.map(function (o, i) {
+              return html`<li key=${String(o.v)} role="option" aria-selected=${i === curIdx ? "true" : "false"}
+                  class=${"dd-item" + (i === active ? " active" : "") + (i === curIdx ? " sel" : "")}
+                  onMouseEnter=${function () { setActive(i); }}
+                  onClick=${function () { pick(o.v); }}>
+                <span class="dd-item-label">${o.label}</span>
+                ${i === curIdx ? html`<span class="dd-tick" aria-hidden="true">✓</span>` : null}
+              </li>`;
+            })}
+          </ul>`}
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------------ *
    * Top bar
    * ------------------------------------------------------------------ */
   function TopBar(props) {
@@ -690,20 +790,18 @@
           <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
               title=${T["theme-tip"]}>
             ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
-          <select class="jump lang" value=${props.lang} onChange=${props.onLang}
-              disabled=${props.langLoading} aria-label=${T["lang-aria"]}>
-            ${LANGS.map(function (l) {
-              return html`<option key=${l.code} value=${l.code}>${l.name}</option>`;
-            })}
-          </select>
+          <${Dropdown} className="lang-dd" value=${props.lang} disabled=${props.langLoading}
+              ariaLabel=${T["lang-aria"]}
+              options=${LANGS.map(function (l) { return { v: l.code, label: l.name }; })}
+              onPick=${function (v) { props.onLang({ target: { value: v } }); }} />
           ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
               title=${T["sort-tip"]}>
             ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}
           ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
-          <select class="jump" value=${props.jump} onChange=${props.onJump} title=${T["jump-tip"]}>
-            <option value="">${T["jump-placeholder"]}</option>
-            ${props.years.map(function (y) { return html`<option key=${y} value=${y}>${y}</option>`; })}
-          </select>
+          <${Dropdown} className="year-dd" value=${props.jump} title=${T["jump-tip"]}
+              ariaLabel=${T["jump-placeholder"]} placeholder=${T["jump-placeholder"]}
+              options=${props.years.map(function (y) { return { v: y, label: String(y) }; })}
+              onPick=${function (v) { props.onJump({ target: { value: v } }); }} />
           <div class="search-wrap">
             <input class="search" type="search" value=${props.query} onChange=${props.onQuery}
                    onKeyDown=${props.onQueryKey} onFocus=${props.onSearchFocus}
