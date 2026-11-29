@@ -230,12 +230,18 @@
    * ------------------------------------------------------------------ */
   function buildLayout(all, padLeft) {
     var PAD = padLeft || PAD_LEFT;
-    var events = all.filter(function (e) { return e.date >= MIN_DATE; });
+    /* citations are exempt from the crop: the pane is the complete directory,
+       reaching back before 2014 and holding the undated statutes too */
+    var events = all.filter(function (e) { return e.date >= MIN_DATE || e.category === "Citations"; });
     if (!events.length) return null;
 
     var latestAbs = -Infinity, earliestAbs = Infinity, i, e;
     for (i = 0; i < events.length; i++) {
       e = events[i];
+      if (!e.date) {   /* undated endnotes: no month to stand in, no part in the axis */
+        e._y = 0; e._m = 0; e._abs = null; e._disp = "Undated";
+        continue;
+      }
       e._y = +e.date.slice(0, 4); e._m = +e.date.slice(5, 7);
       e._abs = e._y * 12 + (e._m - 1);
       /* A year-only event has no month.  It shows the year alone and stands in
@@ -243,10 +249,13 @@
       if (e.precision === "Year") { e._abs = e._y * 12 + 6; e._disp = String(e._y); }
       else if (e.precision === "Month") e._disp = MONTHS[e._m - 1] + " " + e._y;
       else e._disp = (+e.date.slice(8, 10)) + " " + MONTHS[e._m - 1] + " " + e._y;
-      /* the axis still spans the real months of the record, however the cards sit */
+      /* the axis spans the real months of the record — citations before 2014
+         reach further back but the timeline's axis does not follow them there */
       var realAbs = e._y * 12 + (e._m - 1);
-      if (realAbs > latestAbs) latestAbs = realAbs;
-      if (realAbs < earliestAbs) earliestAbs = realAbs;
+      if (e.category !== "Citations") {
+        if (realAbs > latestAbs) latestAbs = realAbs;
+        if (realAbs < earliestAbs) earliestAbs = realAbs;
+      }
     }
     var totalMonths = latestAbs - earliestAbs + 1;
     var totalWidth  = PAD + totalMonths * MONTH_W + RIGHT_PAD;
@@ -272,6 +281,13 @@
        fall back to a deeper sub-row when the group cannot fit the row */
     var lanes = CATS.map(function (cat) {
       var evs = byCat[cat.key] || [];
+      /* citations never live in the lanes — the strip or the curtain always
+         stands where they would be. Clustering them would stretch the canvas
+         back to 1923 and choke on the undated, so they simply ride the flow */
+      if (cat.key === "Citations") {
+        evs.forEach(function (ev) { ev._x = -9999; ev._row = 0; });
+        return { cat: cat.key, cards: evs, subRows: 1 };
+      }
       var clusters = {};
       evs.forEach(function (ev) {
         var k = ev._abs;
@@ -570,6 +586,9 @@
           <div class="masthead-sub">${props.total} events · ${props.span}</div>
         </div>
         <div class="tools">
+          ${props.citeOpen && html`<button class="reset-btn" onClick=${props.onToggleCiteSort}
+              title="Order the endnotes in the pane">
+            ${props.citeSort === "num" ? "Sort by date" : "Sort by number"}</button>`}
           ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>Expand all rows</button>`}
           <select class="jump" value=${props.jump} onChange=${props.onJump} title="Jump to a year">
             <option value="">Jump to year…</option>
@@ -592,7 +611,9 @@
                         <span class="sr-top">
                           <span class="sr-date">${r.ev._disp || r.ev.date}</span>
                           <span class="sr-cat" style=${{ color: cat.ink, background: cat.tint }}>${cat.short}</span>
-                          <span class="sr-score" title="Relevance">${r.score}</span>
+                          ${r.ev.category === "Citations"
+                            ? html`<span class="sr-score" title=${"Endnote " + r.ev.n}>[${r.ev.n}]</span>`
+                            : html`<span class="sr-score" title="Relevance">${r.score}</span>`}
                         </span>
                         <span class="sr-title">${r.ev.blurb || r.ev.title}</span>
                         ${r.ev.entities ? html`<span class="sr-ent">${r.ev.entities}</span>` : null}
@@ -614,12 +635,19 @@
       var evs = toEvents(parseCSV(raw)).events;
       /* dated endnotes ride the same lanes as events, on the Citations row */
       CITE_EVENTS.forEach(function (c) {
-        var blurb = c.text.length > 84 ? c.text.slice(0, 84).replace(/\s+\S*$/, "") + "…" : c.text;
-        var um = c.text.match(/https?:\/\/[^\s"'<>)\]]+/);
+        /* an ibid carries no text of its own — it IS the source it points at,
+           so the card shows the resolved citation, exactly as the drawer does */
+        var text = c.text;
+        if (isIbid(text)) {
+          var r = resolveIbid(c.n);
+          if (r) text = r.text;
+        }
+        var blurb = text.length > 84 ? text.slice(0, 84).replace(/\s+\S*$/, "") + "…" : text;
+        var um = text.match(/https?:\/\/[^\s"'<>)\]]+/);
         var url = um ? um[0].replace(/[.,;:!?]+$/, "") : null;
-        evs.push({ id: "c" + c.n, date: c.date, precision: c.precision,
+        evs.push({ id: "c" + c.n, n: c.n, date: c.date, precision: c.precision,
                    title: "Citation " + c.n, category: "Citations",
-                   entities: "", summary: c.text, cites: "", blurb: blurb, url: url });
+                   entities: "", summary: text, cites: "", blurb: blurb, url: url });
       });
       return evs;
     });
@@ -634,6 +662,7 @@
     var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
+    var s13 = useState("chrono");  var citeSort = s13[0], setCiteSort = s13[1];
     var s11 = useState(false);  var coverClosing = s11[0], setCoverClosing = s11[1];
     var dropRef = useRef(null);
     var railRef = useRef(null);
@@ -671,6 +700,12 @@
     /* expanding all rows is about the rows the reader folded —
      the Citations lane is not one of them: it keeps whatever
      state it is in, strip or open pane */
+    function toggleCiteSort() {
+      setCiteSort(function (cur) { return cur === "num" ? "chrono" : "num"; });
+      citeMapRef.current = null;
+      if (coverRef.current) coverRef.current.scrollLeft = 0;
+    }
+
     function expandAll() {
       setCollapsed(function (prev) {
         var next = {};
@@ -954,6 +989,7 @@
       var cards = cover.querySelectorAll(".card[data-abs]");
       for (var i = 0; i < cards.length; i++) {
         var abs = +cards[i].getAttribute("data-abs");
+        if (!isFinite(abs)) continue;   /* undated endnotes take no part in the axis */
         if (seen[abs]) continue;   /* first occurrence in flow order stands for its month */
         seen[abs] = 1;
         arr.push({ x: cards[i].getBoundingClientRect().left - fl, abs: abs });
@@ -965,6 +1001,7 @@
     var onCoverScroll = useCallback(function () {
       var cover = coverRef.current, el = scrollRef.current;
       if (!cover || !el || !layout) return;
+      if (citeSort === "num") return;   /* numeric order carries no time to sync to */
       if (!citeMapRef.current) citeMapRef.current = measureCiteMap();
       var map = citeMapRef.current;
       if (!map || !map.length) return;
@@ -1001,7 +1038,7 @@
           </span>
         </button>
         <span class="rail-count" title=${lm.lane.cat === "Citations" ? lm.lane.cards.length + " dated endnotes since 2014 are shown; the report has " + CITE_TOTAL + " endnotes in all — the rest are ibids, pre-2014 sources, or undated statutes, and appear in event details" : null}>
-          ${lm.lane.cat === "Citations" ? lm.lane.cards.length + " of " + CITE_TOTAL : lm.lane.cards.length}
+          ${lm.lane.cat === "Citations" && lm.lane.cards.length !== CITE_TOTAL ? lm.lane.cards.length + " of " + CITE_TOTAL : lm.lane.cards.length}
         </span>
       </div>`;
     }
@@ -1012,6 +1049,7 @@
         years=${yearList} jump=${jump} query=${query}
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
+        citeOpen=${!collapsed["Citations"]} citeSort=${citeSort} onToggleCiteSort=${toggleCiteSort}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${onPick}
         onJump=${onJump} />`}
@@ -1078,7 +1116,9 @@
           style=${{ "--lane": (CATMAP.Citations || { color: "#64748B" }).color }}>
           <div class="cite-flow">
             ${coverMeta.lane.cards.slice()
-              .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
+              .sort(citeSort === "num"
+                ? function (a, b) { return a.n - b.n; }
+                : function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; })
               .map(function (ev) {
                 return html`<${Card} key=${ev.id} ev=${ev} flow=${true} maxH=${coverMeta.h - 32} onSelect=${onSelect} />`;
               })}
@@ -1089,7 +1129,7 @@
             onClick=${function () { toggleCollapse("Citations"); }}>
           <span class="rail-caret">▾</span>
           <span class="cite-close-name">Citations</span>
-          <span class="rail-count">${coverMeta.lane.cards.length + " of " + CITE_TOTAL}</span>
+          <span class="rail-count">${coverMeta.lane.cards.length === CITE_TOTAL ? coverMeta.lane.cards.length : coverMeta.lane.cards.length + " of " + CITE_TOTAL}</span>
         </button>
       </div>`}
 
