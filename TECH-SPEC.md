@@ -113,10 +113,13 @@ normalized so embedded newlines and pipes can't corrupt the grid.
 - one swimlane per category; same-month events expand horizontally, then wrap
   to sub-rows; lane heights derive from measured text metrics (`TITLE_LH`
   adjusts per script — Indic scripts are taller than Latin)
-- a card's title never runs past **two lines**: the line budget caps at 2 in
-  both the live metrics and `computeLaneRows`, and the clamp ellipses whatever
-  would have wrapped to a third. The full title stays where it is meant to be
-  read — the drawer, the overview preview and the card's own `aria-label`
+- a card's title may run to **three lines**, and the card's height grows to fit
+  the lines it actually uses (`autoH`): the line budget caps at 3 in both the
+  live metrics and `computeLaneRows`, and the clamp ellipses whatever would
+  wrap to a fourth. The sub-row pitch floor (`MIN_PITCH`) already reserves
+  three lines of room, so a grown card never collides with the next sub-row.
+  The full title stays where it is meant to be read — the drawer, the overview
+  preview and the card's own `aria-label`
 - year-only events are placed at the centre of their year and the axis span
   follows the months cards actually occupy — a year-precision event can never
   fall outside the axis
