@@ -249,10 +249,21 @@
      Urdu mirrors the timeline: the newest month stands at the right and
      time flows leftward, the way the reader reads. Positions are mirrored
      arithmetically in buildLayout; scrolling is handled in virtual units —
-     v is the distance travelled from the newest end, positive into the
-     past, whichever direction the page reads. In RTL browsers scrollLeft
+     v is the distance travelled from the opening end, positive into the
+     record, whichever direction the page reads. In RTL browsers scrollLeft
      runs negative, so v is simply its negation. */
   var IS_RTL = false;
+  /* which way time runs is the reader's to choose, and independent of the
+     way the page reads. Backward — the default — opens on the newest month
+     and travels into the past; Forward opens on the oldest and travels
+     toward today. Both are mirrored again for a right-to-left script, so
+     the two flips cancel: what matters is which end holds the older years,
+     and that is `mirrored()`, never IS_RTL alone. */
+  var TIME_FWD = false;
+  try {
+    TIME_FWD = document.documentElement.getAttribute("data-time") === "fwd";
+  } catch (e) {}
+  function mirrored() { return IS_RTL !== TIME_FWD; }
   /* px per title line, for line-count fitting: Indic scripts stack vowel
      signs and conjuncts far above and below the line, so their line-height
      is taller (see the script-aware typography rules in the stylesheet);
@@ -474,11 +485,12 @@
                    boundary: PAD + (jOff + 1) * MONTH_W });
     }
 
-    /* Urdu reads right to left, so time does too: every physical x is mirrored
-       about the canvas and the newest month stands at the right edge, where
-       the reader begins. Scroll positions are unaffected here — the virtual
-       scroll abstraction handles those — this transform is purely geometric. */
-    if (IS_RTL) {
+    /* Urdu reads right to left, so time does too; a reader who chose Forward
+       has asked for the opposite order again. Either flip mirrors every
+       physical x about the canvas, and the two together cancel. Scroll
+       positions are unaffected here — the virtual scroll abstraction handles
+       those — this transform is purely geometric. */
+    if (mirrored()) {
       lanes.forEach(function (l) {
         l.cards.forEach(function (ev) {
           if (ev.category === "Citations") return;
@@ -589,7 +601,7 @@
         <g transform=${"translate(0," + props.lineY + ")"}>
           ${ticks.map(function (i) {
             var m = L.monthLabels[i];
-            var x = IS_RTL ? L.totalWidth - xAt(i) : xAt(i);
+            var x = mirrored() ? L.totalWidth - xAt(i) : xAt(i);
             return html`<g class="tick" key=${i} transform=${"translate(" + x + ",0)"}>
               <line class="month-tick" y2="4"></line>
               <text class=${m.jan ? "month-label year-label" : "month-label"} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
@@ -603,10 +615,10 @@
             </g>`;
           })}
         </g>
-        ${IS_RTL
+        ${mirrored()
           ? html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-older"]}</text>`
           : html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-newer"]}</text>`}
-        ${IS_RTL
+        ${mirrored()
           ? html`<text class="axis-dir" x=${xEnd - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-newer"]} →</text>`
           : html`<text class="axis-dir" x=${xEnd - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-older"]} →</text>`}
       </svg>`;
@@ -1003,8 +1015,8 @@
                 return html`<span key=${"t" + yr.year} class="ov-year-tick" aria-hidden="true"
                     style=${{ left: (tx + yr.boundary * scale) + "px" }}></span>`;
               })}
-              <span class="ov-dir start" dir="ltr">${IS_RTL ? "← " + T["axis-older"] : "← " + T["axis-newer"]}</span>
-              <span class="ov-dir end" dir="ltr">${IS_RTL ? T["axis-newer"] + " →" : T["axis-older"] + " →"}</span>
+              <span class="ov-dir start" dir="ltr">${mirrored() ? "← " + T["axis-older"] : "← " + T["axis-newer"]}</span>
+              <span class="ov-dir end" dir="ltr">${mirrored() ? T["axis-newer"] + " →" : T["axis-older"] + " →"}</span>
             </div>
           </div>
         </div>
@@ -1276,6 +1288,15 @@
             }))}
           </div>
           <div class="mmenu-sec">
+            <div class="mmenu-title">${T["menu-time"]}</div>
+            ${flow([["back", T["time-back"]], ["fwd", T["time-fwd"]]].map(function (d) {
+              return html`<button key=${d[0]} class=${"mmenu-link" + (props.timeDir === d[0] ? " active" : "")}
+                  aria-pressed=${props.timeDir === d[0] ? "true" : "false"}
+                  onClick=${function () { props.onSetTime(d[0]); props.onClose(); }}>
+                ${d[1]}${tick(props.timeDir === d[0])}</button>`;
+            }))}
+          </div>
+          <div class="mmenu-sec">
             <div class="mmenu-title">${T["jump-tip"]}</div>
             ${flow(props.years.map(function (y) {
               return html`<button key=${y.y} class=${"mmenu-link mmenu-year" + (y.future ? " future" : "")}
@@ -1427,6 +1448,9 @@ function TopBar(props) {
       return document.documentElement.getAttribute("data-theme") || "light";
     });  var theme = s15[0], setTheme = s15[1];
     var s14 = useState(null);  var pendingCite = s14[0], setPendingCite = s14[1];
+    var sTime = useState(function () { return TIME_FWD ? "fwd" : "back"; });
+    var timeDir = sTime[0], setTimeDir = sTime[1];
+    var timeFlip = useRef(null);
     var s11 = useState(false);  var coverClosing = s11[0], setCoverClosing = s11[1];
     var s16 = useState("en");   var lang = s16[0], setLang = s16[1];
     var s17 = useState(false);  var langLoading = s17[0], setLangLoading = s17[1];
@@ -1662,6 +1686,46 @@ function TopBar(props) {
     function cycleTheme() {
       setTheme(function (cur) { return cur === "light" ? "dark" : cur === "dark" ? "bw" : "light"; });
     }
+
+    /* ---- which way time runs ---------------------------------------- *
+       Turning the record around must not throw the reader away from the
+       month they were reading. The canvas is the same width in either
+       order, so the position that keeps the same month under the eye is
+       simply the far end of the scroll range minus where they stood.
+       The write is instant: a direction change is a new page, not a
+       thirty-thousand-pixel glide. */
+    function setTimeDirection(dir) {
+      var next = dir === "fwd" ? "fwd" : "back";
+      if (next === timeDir) return;
+      var el = scrollRef.current;
+      /* the overview can still be holding the screen — the header stays
+         reachable above it, so a keyboard reader can turn the record around
+         from inside the miniature. its saved return position is in the same
+         virtual units and must turn with everything else, or exiting the
+         overview would set the reader down on the mirrored month */
+      timeFlip.current = {
+        v: el ? vGet(el) : 0,
+        ov: ovSave.current ? ovSave.current.v : null
+      };
+      TIME_FWD = next === "fwd";
+      try { localStorage.setItem("hrw-time", next); } catch (e) {}
+      document.documentElement.setAttribute("data-time", next);
+      citeMapRef.current = null;
+      setTimeDir(next);
+      setAllEvents(function (a) { return a.slice(); });
+    }
+
+    useEffect(function () {
+      var f = timeFlip.current;
+      if (!f) return;
+      timeFlip.current = null;
+      var el = scrollRef.current;
+      if (!el) return;
+      var maxV = el.scrollWidth - el.clientWidth;
+      var flip = function (v) { return Math.max(0, Math.min(maxV, maxV - v)); };
+      vSet(el, flip(f.v));
+      if (f.ov != null && ovSave.current) ovSave.current.v = flip(f.ov);
+    });
 
     /* ---- language packs -------------------------------------------- *
        English is the baked default; a pack rewords everything in place
@@ -2209,10 +2273,11 @@ function TopBar(props) {
         var frac = b.x > a.x ? (edge - a.x) / (b.x - a.x) : 0;
         absF = a.abs + (b.abs - a.abs) * frac;
       }
-      /* positions on the main canvas are mirrored in RTL — the same virtual
-         formula then places the month at the leading edge either way */
+      /* positions on the main canvas are mirrored for RTL and for a Forward
+         reading order — the same virtual formula then places the month at the
+         leading edge either way */
       var mxLtr = layout.pad + (layout.latestAbs - absF) * MONTH_W;
-      var mxPhys = IS_RTL ? layout.totalWidth - mxLtr : mxLtr;
+      var mxPhys = mirrored() ? layout.totalWidth - mxLtr : mxLtr;
       var maxV = el.scrollWidth - el.clientWidth;
       var v = Math.max(0, Math.min(maxV, physToV(el, mxPhys) - inset));
       vSet(el, v);
@@ -2257,6 +2322,7 @@ function TopBar(props) {
 
       <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}
         theme=${theme} onSetTheme=${setTheme} lang=${lang} onLang=${onLang}
+        timeDir=${timeDir} onSetTime=${setTimeDirection}
         years=${yearList} onJump=${onJump}
         query=${query} results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} onQuery=${onQuery} onQueryKey=${onQueryKey}
