@@ -331,7 +331,8 @@ no margin row and no marks for them.
 ### Background curves (V-Dem)
 
 V-Dem v16 (March 2026) annual scores for India, 2013–2025, drawn as quiet
-background lines behind the record. The extract is generated, never authored:
+background ribbons behind the overview's marks — the live view carries none.
+The extract is generated, never authored:
 `build/vdem_extract.py` reads the IND rows of `src/data/V-Dem-CY-Core-v16.csv`
 and writes `src/data/vdemIndia.json` (indices rounded to 3 decimals; the two
 `_osp` ordinal variables — predictable law enforcement, social group equality —
@@ -359,18 +360,10 @@ March 2027.
   ("Courts: Judicial Constraints fell from 0.82 (2014) to 0.67 (2025)"),
   `role="status"`, clamped to the viewport. Scrub state changes only when the
   year or lane under the pointer changes, not per pointer sample.
-- **Live macro track.** A fixed 40 px track (`MACRO_H`) sits immediately above
-  the Judiciary lane, inserted by `computeLaneRows` through `stack.macroH`
-  (live view only — the overview's stack passes none). It carries the two
-  macro indices on an implicit 0–1 scale: liberal democracy solid 2 px,
-  electoral democracy dashed 1.25 px, endpoint dots at 2014 and 2025, the same
-  fade into 2026 with a muted "2026 data pending (V-Dem v17)" label in the
-  unrated zone. The rail cell mirrors the citations-bar treatment: sticky
-  name, a scroll-synced pill ("2025 · 0.26", dash when the leading year is
-  unrated) and an ⓘ that opens the menu scrolled to the methodology note.
-  The active-year highlight follows the scroller's leading edge
-  (`syncActiveYear` on scroll). Row consumers that walk `laneMeta.rows` must
-  skip `lm.macro` rows — they carry no `.lane`.
+- **Live view carries no curves.** The ribbons belong to the overview only;
+  the main screen stays the record itself. The macro series remain in the
+  extract and are validated by the build, but nothing on the live canvas
+  reads them.
 - **Methodology.** "About the background curves" is a section in the options
   menu: source and release, expert-coded 0–1 scale, higher = stronger
   institutions, why 2026 fades, and a link to v-dem.net. Nothing about the
@@ -444,6 +437,11 @@ code.
 
 Report text and endnotes © Human Rights Watch, used here for public service
 without affiliation. V-Dem scores from the V-Dem Dataset v16 (Coppedge et al.,
-V-Dem Institute, v-dem.net), used under their open-data terms with attribution
-in the options menu. React and htm carry their MIT licenses inside the
-embedded file. Interactive timeline © Mahesh Shantaram.
+V-Dem Institute, v-dem.net), DOI [10.23696/vdemds26](https://doi.org/10.23696/vdemds26),
+licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) with
+attribution in the options menu. Both committed V-Dem files —
+`src/data/V-Dem-CY-Core-v16.csv` and the derived extract
+`src/data/vdemIndia.json` — carry these terms: the extract is distributed
+under CC BY-SA 4.0, and any derivative product must use the same terms.
+React and htm carry their MIT licenses inside the embedded file.
+Interactive timeline © Mahesh Shantaram.
