@@ -242,6 +242,7 @@
    "jump-tip": "efd7ce800a6b",
    "lang-aria": "a4fe65264ef7",
    "masthead-title": "b0405f0851f4",
+   "menu-time": "d50dc1453328",
    "next-event": "880dbf6cdade",
    "overview-exit": "e16b4a1cbb8d",
    "overview-open": "d4b1ea5708dd",
@@ -260,6 +261,8 @@
    "theme-dark": "60acc53f13a5",
    "theme-light": "dbcd5e7bb7a0",
    "theme-tip": "588ffcc257f9",
+   "time-back": "21132d573f04",
+   "time-fwd": "f1c65e14817e",
    "undated": "f332fef6195a"
   }
  },
@@ -1349,6 +1352,7 @@
   "lang-aria": "ଭାଷା",
   "masthead-title": "ଭାରତରେ ମୋଦୀଙ୍କ ସ୍ୱେଚ୍ଛାଚାରୀ କାର୍ଯ୍ୟପନ୍ଥା",
   "menu-theme": "ଥିମ୍",
+  "menu-time": "ସମୟର ଦିଗ",
   "next-event": "ପରବର୍ତ୍ତୀ ଇଭେଣ୍ଟ",
   "overview-exit": "ସମଗ୍ର ଦୃଶ୍ୟ ବନ୍ଦ କରନ୍ତୁ",
   "overview-open": "ସମଗ୍ର ଦୃଶ୍ୟ",
@@ -1367,6 +1371,8 @@
   "theme-dark": "ଡାର୍କ",
   "theme-light": "ଲାଇଟ",
   "theme-tip": "ଦେଖିବା ମୋଡ୍ — ଆଲୋକ, ଅନ୍ଧାର, କଳା ଏବଂ ଧଳା ରଙ୍ଗ ବଦଳାଇବା ପାଇଁ କ୍ଲିକ୍ କରନ୍ତୁ |",
+  "time-back": "ପଛକୁ",
+  "time-fwd": "ଆଗକୁ",
   "undated": "ଅନିର୍ଦ୍ଧାରିତ"
  }
 }

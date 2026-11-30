@@ -242,6 +242,7 @@
    "jump-tip": "efd7ce800a6b",
    "lang-aria": "a4fe65264ef7",
    "masthead-title": "b0405f0851f4",
+   "menu-time": "d50dc1453328",
    "next-event": "880dbf6cdade",
    "overview-exit": "e16b4a1cbb8d",
    "overview-open": "d4b1ea5708dd",
@@ -260,6 +261,8 @@
    "theme-dark": "60acc53f13a5",
    "theme-light": "dbcd5e7bb7a0",
    "theme-tip": "588ffcc257f9",
+   "time-back": "21132d573f04",
+   "time-fwd": "f1c65e14817e",
    "undated": "f332fef6195a"
   }
  },
@@ -1349,6 +1352,7 @@
   "lang-aria": "மொழி",
   "masthead-title": "இந்தியாவில் மோடியின் சர்வாதிகார விளையாட்டுப் புத்தகம்",
   "menu-theme": "தீம்",
+  "menu-time": "காலத்தின் திசை",
   "next-event": "அடுத்த நிகழ்வு",
   "overview-exit": "முழுப் பார்வையை மூடு",
   "overview-open": "முழுப் பார்வை",
@@ -1367,6 +1371,8 @@
   "theme-dark": "டார்க்",
   "theme-light": "லைட்",
   "theme-tip": "காட்சி முறை - ஒளியை சுழற்ற, இருட்டு, கருப்பு-வெள்ளை என சுழற்ற கிளிக் செய்யவும்.",
+  "time-back": "பின்னோக்கி",
+  "time-fwd": "முன்னோக்கி",
   "undated": "தேதியிடப்படாதது"
  }
 }
