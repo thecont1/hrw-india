@@ -241,6 +241,7 @@
   var RAIL_W    = 220;           // frozen category rail width (desktop)
   var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
   var COLLAPSED_H = 22;          // height of a collapsed category row
+  var MACRO_H     = 40;          // the Democracy Index track above the Courts lane
   var HEADER_H  = 62;
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
@@ -311,6 +312,85 @@
      lane by its english name */
   var CAT_ENMAP = {};
   CATS.forEach(function (c) { CAT_ENMAP[c.key] = c.key + " " + c.plain + " " + c.short + " " + c.gloss; });
+
+  /* ------------------------------------------------------------------ *
+   * V-Dem geometry — the background curves.
+   *
+   * Each lane's annual score sits at mid-year (July 1) on the very same
+   * month scale as the events, so a curve and the cards above it agree
+   * about where a year stands, in either reading direction. The path is
+   * monotone cubic (Fritsch–Carlson): smooth through the annual points,
+   * never overshooting a score the way a plain spline would.
+   * ------------------------------------------------------------------ */
+  var VDEM_LANE = {
+    "Parliament & Legislation":     "laws-parliament",
+    "Investigative Agencies":       "investigations",
+    "Judiciary":                    "courts",
+    "Election Commission":          "elections",
+    "Human Rights & Civil Society": "rights-groups",
+    "Media & Speech":               "media-speech",
+    "Religious Minorities":         "religious-minorities"
+  };
+  function fx(v) { return Math.round(v * 100) / 100; }
+  function monotonePath(pts) {
+    var n = pts.length, i;
+    if (!n) return "";
+    if (n === 1) return "M" + fx(pts[0].x) + " " + fx(pts[0].y);
+    var dx = [], m = [], t = [];
+    for (i = 0; i < n - 1; i++) {
+      dx[i] = pts[i + 1].x - pts[i].x;
+      m[i] = dx[i] ? (pts[i + 1].y - pts[i].y) / dx[i] : 0;
+    }
+    t[0] = m[0];
+    for (i = 1; i < n - 1; i++) {
+      if (m[i - 1] * m[i] <= 0) t[i] = 0;
+      else {
+        var w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1];
+        t[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i]);
+      }
+    }
+    t[n - 1] = m[n - 2];
+    var d = "M" + fx(pts[0].x) + " " + fx(pts[0].y);
+    for (i = 0; i < n - 1; i++) {
+      var h = dx[i] / 3;
+      d += "C" + fx(pts[i].x + h) + " " + fx(pts[i].y + h * t[i]) +
+           " " + fx(pts[i + 1].x - h) + " " + fx(pts[i + 1].y - h * t[i + 1]) +
+           " " + fx(pts[i + 1].x) + " " + fx(pts[i + 1].y);
+    }
+    return d;
+  }
+  /* the plotted points: every scored year the canvas actually covers,
+     sorted by physical x so the path reads left to right either way */
+  function vdemPoints(values, layout, yFor) {
+    var firstYear = Math.floor(layout.earliestAbs / 12);
+    var pts = [];
+    Object.keys(values).forEach(function (ys) {
+      var y = +ys;
+      if (y < firstYear || !Object.prototype.hasOwnProperty.call(layout.vdemX, y)) return;
+      pts.push({ year: y, x: layout.vdemX[y], y: yFor(values[ys]) });
+    });
+    pts.sort(function (a, b) { return a.x - b.x; });
+    return pts;
+  }
+  /* line + closed area, with the flat tail that dissolves into the unrated
+     year: the last score carries on to March of the following year and the
+     fade mask lets it go, so the ribbon never ends on a hard cutoff */
+  function vdemPaths(values, layout, yFor, floorY) {
+    var pts = vdemPoints(values, layout, yFor);
+    if (pts.length < 2) return null;
+    var fade = layout.vdemFade;
+    if (fade) {
+      var lastYear = 0;
+      pts.forEach(function (p) { if (p.year > lastYear) lastYear = p.year; });
+      var tail = { x: fade.to, y: yFor(values[String(lastYear)]), year: lastYear };
+      if (fade.to < pts[0].x) pts = [tail].concat(pts);
+      else if (fade.to > pts[pts.length - 1].x) pts = pts.concat([tail]);
+    }
+    var line = monotonePath(pts);
+    var area = line + "L" + fx(pts[pts.length - 1].x) + " " + fx(floorY) +
+               "L" + fx(pts[0].x) + " " + fx(floorY) + "Z";
+    return { line: line, area: area, pts: pts };
+  }
 
   /* ------------------------------------------------------------------ *
    * CSV ingestion
@@ -514,9 +594,33 @@
       });
     }
 
+    /* V-Dem years land on the same scale as the events: mid-year, July 1,
+       mirrored with everything else. The fade runs from December of the last
+       scored year to March of the next one — the unrated months dissolve
+       rather than end on a cutoff. A canvas that never reaches the unrated
+       year carries no fade at all. */
+    var vdemX = {}, vdLast = 0;
+    Object.keys(VDEM.lanes).forEach(function (k) {
+      Object.keys(VDEM.lanes[k].values).forEach(function (ys) {
+        var y = +ys;
+        if (y > vdLast) vdLast = y;
+        if (Object.prototype.hasOwnProperty.call(vdemX, y)) return;
+        var x = PAD + (latestAbs - (y * 12 + 6)) * MONTH_W + MONTH_W / 2;
+        vdemX[y] = mirrored() ? totalWidth - x : x;
+      });
+    });
+    var vdemFade = null;
+    if (vdLast && latestAbs >= (vdLast + 1) * 12 + 2) {
+      var xf = PAD + (latestAbs - (vdLast * 12 + 11)) * MONTH_W + MONTH_W / 2;
+      var xt = PAD + (latestAbs - ((vdLast + 1) * 12 + 2)) * MONTH_W + MONTH_W / 2;
+      vdemFade = { from: mirrored() ? totalWidth - xf : xf,
+                   to: mirrored() ? totalWidth - xt : xt };
+    }
+
     return { events: events, totalMonths: totalMonths, totalWidth: totalWidth, pad: PAD,
              monthLabels: monthLabels, years: years, lanes: lanes,
-             totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs };
+             totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs,
+             vdemX: vdemX, vdemFade: vdemFade, vdemLast: vdLast };
   }
 
   /* ------------------------------------------------------------------ *
@@ -541,7 +645,11 @@
        covers what is already there, and nothing can jump */
     var flowExpanded = layout.lanes.filter(function (l) { return l.cat !== CITE_KEY && !collapsed[l.cat]; });
     var nCollapsed = layout.lanes.length - flowExpanded.length;
-    var avail = Math.max(120, stack.bandsHeight - nCollapsed * COLLAPSED_H);
+    /* the Democracy Index track is a fixed band of the rows window, not a
+       sub-row: it takes its height off the top of the shared budget before
+       the pitch is derived, and only the live view asks for it */
+    var macroH = stack.macroH || 0;
+    var avail = Math.max(120, stack.bandsHeight - nCollapsed * COLLAPSED_H - macroH);
     var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
     var pitch = Math.max(avail / totalSub, MIN_PITCH);
     /* the overview asks for equal lanes: every lane takes the same height and
@@ -549,6 +657,12 @@
     var equalH = stack.equalLaneH || 0;
     var out = [], y = stack.stackTop;
     layout.lanes.forEach(function (lane) {
+      /* the macro track rides immediately above the Courts lane, mirroring
+         the citations strip at the foot of the stack */
+      if (macroH && lane.cat === "Judiciary") {
+        out.push({ macro: true, y: y, h: macroH });
+        y += macroH;
+      }
       var isCover = lane.cat === CITE_KEY && !collapsed[lane.cat];
       if (isCover) {
         /* the panel is a fixed reading surface: cards flow down newspaper
@@ -859,6 +973,51 @@
   var OV_MIN_ROW_PX = 4; /* floor per sub-row when equal lanes pack a dense lane */
   var OV_YEARS_PX = 42;  /* the year scale band below the record (.ov-years) */
 
+  /* one horizon ribbon per lane: the lane's own hue as a soft area wash and
+     a hairline stroke, drawn beneath the event marks and never taking a
+     pointer event. the stroke is measured on screen (1.5px), so it stays a
+     hairline at any scale the plate is shrunk to. */
+  function VdemRibbon(props) {
+    var layout = props.layout, lm = props.lm, scale = props.scale || 1;
+    var laneKey = VDEM_LANE[lm.lane.cat];
+    var series = laneKey ? VDEM.lanes[laneKey] : null;
+    var paths = useMemo(function () {
+      if (!series) return null;
+      var ins = lm.h * 0.06;
+      return vdemPaths(series.values, layout,
+                       function (v) { return ins + (1 - v) * (lm.h - 2 * ins); }, lm.h);
+    }, [layout, lm.h, series]);
+    if (!paths) return null;
+    var uid = "vd-ov-" + laneKey;
+    var fade = layout.vdemFade;
+    return html`
+      <svg class="vdem-ribbon" width=${layout.totalWidth} height=${lm.h}
+           viewBox=${"0 0 " + layout.totalWidth + " " + lm.h} aria-hidden="true">
+        <defs>
+          <linearGradient id=${uid + "-f"} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--lane)" stop-opacity="0.16"></stop>
+            <stop offset="1" stop-color="var(--lane)" stop-opacity="0.01"></stop>
+          </linearGradient>
+          ${fade && html`<linearGradient id=${uid + "-m"} gradientUnits="userSpaceOnUse"
+              x1=${fade.from} y1="0" x2=${fade.to} y2="0">
+            <stop offset="0" stop-color="#ffffff"></stop>
+            <stop offset="1" stop-color="#000000"></stop>
+          </linearGradient>
+          <mask id=${uid + "-k"} maskUnits="userSpaceOnUse" x="0" y="0"
+                width=${layout.totalWidth} height=${lm.h}>
+            <rect x="0" y="0" width=${layout.totalWidth} height=${lm.h}
+                  fill=${"url(#" + uid + "-m)"}></rect>
+          </mask>`}
+        </defs>
+        <g mask=${fade ? "url(#" + uid + "-k)" : undefined}>
+          <path d=${paths.area} fill=${"url(#" + uid + "-f)"}></path>
+          <path d=${paths.line} fill="none" stroke="var(--lane)"
+                stroke-width=${1.5 / scale} stroke-opacity=${props.hover ? 0.85 : 0.45}
+                stroke-linecap="round"></path>
+        </g>
+      </svg>`;
+  }
+
   function TimelineOverview(props) {
     var layout = props.layout;
     var stageRef = useRef(null);
@@ -870,6 +1029,11 @@
     });
     var box = sb[0], setBox = sb[1];
     var sp = useState(null); var prev = sp[0], setPrev = sp[1];
+    /* the year scrub: a hairline across all seven lanes and one plain-English
+       callout for the lane under the pointer. state changes only when the
+       year or lane actually changes, so a sweep across the plate re-renders
+       a handful of times, not once per pointer sample */
+    var ss = useState(null); var scrub = ss[0], setScrub = ss[1];
 
     /* the miniature's own bounds: the seven event lanes, each the same height,
        and a zero origin — the viewport it is drawn over has no say in how tall
@@ -959,6 +1123,37 @@
       props.onPick(ev);
     }
 
+    function onScrub(e) {
+      var el = stageRef.current; if (!el) return;
+      var r = el.getBoundingClientRect();
+      var cx = (e.clientX - r.left - tx) / scale;
+      var cy = (e.clientY - r.top - ty) / scale;
+      var lane = null, year = null;
+      rows.forEach(function (lm) { if (cy >= lm.y && cy < lm.y + lm.h) lane = lm; });
+      layout.years.forEach(function (yr) { if (cx >= yr.left && cx < yr.right) year = yr; });
+      if (!lane || !year || !VDEM_LANE[lane.lane.cat]) { setScrub(null); return; }
+      setScrub(function (s) {
+        if (s && s.year === year.year && s.cat === lane.lane.cat) return s;
+        return { year: year.year, cat: lane.lane.cat, mid: year.mid,
+                 sx: r.left + tx + year.mid * scale,
+                 top: r.top + ty, bottom: r.top + ty + contentH * scale };
+      });
+    }
+
+    var scrubCat = scrub ? (CATMAP[scrub.cat] || null) : null;
+    var scrubSay = null;
+    if (scrub && scrubCat) {
+      var sv = VDEM.lanes[VDEM_LANE[scrub.cat]].values;
+      var y0 = Math.floor(layout.earliestAbs / 12);
+      var va = sv[String(y0)], vb = sv[String(scrub.year)];
+      if (va != null && vb != null) {
+        var dv = vb - va;
+        var vk = Math.abs(dv) < 0.005 ? "vdem-held" : (dv < 0 ? "vdem-fell" : "vdem-rose");
+        scrubSay = scrubCat.plain + ": " + fill(T[vk], {
+          a: va.toFixed(2), y0: fmtYearNum(y0), b: vb.toFixed(2), y1: fmtYearNum(scrub.year) });
+      }
+    }
+
     var prevCat = prev ? (CATMAP[prev.ev.category] || { plain: prev.ev.category, ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" }) : null;
 
     return html`
@@ -991,7 +1186,8 @@
               </div>`;
             })}
           </div>
-          <div class="ov-stage" ref=${stageRef}>
+          <div class="ov-stage" ref=${stageRef} onPointerMove=${onScrub}
+               onPointerLeave=${function () { setScrub(null); }}>
             <div class="ov-canvas" ref=${canvasRef}
                  style=${{ width: contentW + "px", height: contentH + "px",
                            "--ov-ring": (5 / scale) + "px",
@@ -1002,6 +1198,8 @@
                     class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                     style=${{ left: 0, top: lm.y + "px", width: contentW + "px", height: lm.h + "px",
                               "--lane": cat.color }}>
+                  <${VdemRibbon} layout=${layout} lm=${lm} scale=${scale}
+                      hover=${!!(scrub && scrub.cat === lm.lane.cat)} />
                   ${lm.collapsed ? null : lm.lane.cards.map(function (ev) {
                     /* at this scale a card's hairline border and 3px colour
                        bar would both round away to nothing, so the mark is
@@ -1024,6 +1222,9 @@
                 return html`<span key=${lm.lane.cat} class="ov-rule" style=${{ top: (ty + lm.y * scale) + "px" }}></span>`;
               })}
               <span class="ov-rule base" style=${{ top: (ty + lanesBottom * scale) + "px" }}></span>
+              ${scrub && html`<span class="ov-hairline"
+                  style=${{ left: (scrub.mid * scale) + "px", top: ty + "px",
+                            height: (contentH * scale) + "px" }}></span>`}
             </div>
             <div class="ov-years" style=${{ top: (ty + lanesBottom * scale) + "px" }}>
               ${layout.years.map(function (yr) {
@@ -1047,6 +1248,93 @@
           </span>
           <span class="ovp-title">${prev.ev.title}</span>
         </div>`}
+        ${scrub && scrubSay && !prev && html`<div class="ov-scrub" role="status"
+            style=${Object.assign({
+              left: Math.max(8, Math.min(scrub.sx - OV_PREVIEW_W / 2,
+                                         window.innerWidth - OV_PREVIEW_W - 8)) + "px",
+              width: OV_PREVIEW_W + "px" },
+              scrub.top > 120 ? { bottom: (window.innerHeight - scrub.top + 8) + "px" }
+                              : { top: (scrub.bottom + 8) + "px" })}>
+          <span class="ovs-year">${fmtYearNum(scrub.year)}</span>
+          <span class="ovs-say">${scrubSay}</span>
+        </div>`}
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * MacroTrack — the Democracy Index vital sign above the Courts lane.
+   * Liberal democracy runs solid, electoral democracy dashed beneath it,
+   * both on the same implicit 0–1 scale the track's height carries. The
+   * active year takes a faint highlight; the unrated year carries one
+   * muted word instead of a curve. Decorative throughout: no pointer
+   * events, so drag-scrolling and card clicks pass straight through.
+   * ------------------------------------------------------------------ */
+  function MacroTrack(props) {
+    var layout = props.layout, h = props.h;
+    var paths = useMemo(function () {
+      var ins = 4;
+      var yFor = function (v) { return ins + (1 - v) * (h - 2 * ins); };
+      var lib = vdemPaths(VDEM.macro.liberalDemocracy.values, layout, yFor, h);
+      var ele = vdemPaths(VDEM.macro.electoralDemocracy.values, layout, yFor, h);
+      if (!lib || !ele) return null;
+      var firstYear = Math.floor(layout.earliestAbs / 12);
+      var dots = [];
+      [lib, ele].forEach(function (p, si) {
+        p.pts.forEach(function (pt) {
+          /* endpoint dots mark real scores, not the fade tail's carried end */
+          if ((pt.year === firstYear || pt.year === layout.vdemLast) &&
+              pt.x === layout.vdemX[pt.year])
+            dots.push({ x: pt.x, y: pt.y, primary: si === 0 });
+        });
+      });
+      return { lib: lib, ele: ele, dots: dots };
+    }, [layout, h]);
+    if (!paths) return null;
+    var fade = layout.vdemFade;
+    var active = null, pending = null;
+    layout.years.forEach(function (yr) {
+      if (yr.year === props.activeYear) active = yr;
+      if (yr.year === layout.vdemLast + 1) pending = yr;
+    });
+    var pendingX = null;
+    if (pending && fade) {
+      var zl = fade.to < pending.mid ? pending.left : fade.to;
+      var zr = fade.to < pending.mid ? fade.to : pending.right;
+      if (zr - zl > 140) pendingX = (zl + zr) / 2;
+    }
+    return html`
+      <div class="macro-track" style=${{ top: props.y + "px", width: layout.totalWidth + "px", height: h + "px" }}>
+        <svg width=${layout.totalWidth} height=${h}
+             viewBox=${"0 0 " + layout.totalWidth + " " + h} aria-hidden="true">
+          <defs>
+            <linearGradient id="vd-mac-f" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="var(--vdem-macro)" stop-opacity="0.10"></stop>
+              <stop offset="1" stop-color="var(--vdem-macro)" stop-opacity="0.02"></stop>
+            </linearGradient>
+            ${fade && html`<linearGradient id="vd-mac-m" gradientUnits="userSpaceOnUse"
+                x1=${fade.from} y1="0" x2=${fade.to} y2="0">
+              <stop offset="0" stop-color="#ffffff"></stop>
+              <stop offset="1" stop-color="#000000"></stop>
+            </linearGradient>
+            <mask id="vd-mac-k" maskUnits="userSpaceOnUse" x="0" y="0"
+                  width=${layout.totalWidth} height=${h}>
+              <rect x="0" y="0" width=${layout.totalWidth} height=${h} fill="url(#vd-mac-m)"></rect>
+            </mask>`}
+          </defs>
+          ${active && html`<rect class="macro-active" x=${active.left} y="0"
+              width=${active.right - active.left} height=${h}></rect>`}
+          <g mask=${fade ? "url(#vd-mac-k)" : undefined}>
+            <path d=${paths.lib.area} fill="url(#vd-mac-f)"></path>
+            <path class="macro-ele" d=${paths.ele.line}></path>
+            <path class="macro-lib" d=${paths.lib.line}></path>
+            ${paths.dots.map(function (d, i) {
+              return html`<circle key=${i} class=${d.primary ? "macro-dot" : "macro-dot ref"}
+                  cx=${d.x} cy=${d.y} r=${d.primary ? 2.5 : 2}></circle>`;
+            })}
+          </g>
+          ${pendingX != null && html`<text class="macro-pending" x=${pendingX} y=${h / 2}
+              text-anchor="middle" dominant-baseline="middle">${T["vdem-pending"]}</text>`}
+        </svg>
       </div>`;
   }
 
@@ -1167,6 +1455,15 @@
     var mastRef = useRef(null);
     var searchPosRef = useRef(null);
     var headRef = useRef(null);
+    var vdemRef = useRef(null);
+    /* the macro track's ⓘ asks the sheet to open standing on the
+       methodology note, not at the top of the menu */
+    useEffect(function () {
+      if (props.open && props.vdemFocus && vdemRef.current) {
+        vdemRef.current.scrollIntoView({ block: "start" });
+        props.onVdemFocused();
+      }
+    }, [props.open, props.vdemFocus]);
     useEffect(function () {
       if (!props.open) return;
       /* every piece of the chrome is placed by measuring the live header,
@@ -1323,6 +1620,12 @@
                 ${y.y}</button>`;
             }))}
           </div>
+          <div class="mmenu-sec" ref=${vdemRef}>
+            <div class="mmenu-title">${T["vdem-about-title"]}</div>
+            <p class="mmenu-note">${T["vdem-about-body"]}</p>
+            <a class="mmenu-link mmenu-ext" href="https://v-dem.net" target="_blank" rel="noopener"
+                dir="ltr">v-dem.net ↗</a>
+          </div>
           <div class="mmenu-foot">
             <div class="mmenu-brand">
               <div class="rail-logo"><${HrwMark} size=${88} /></div>
@@ -1463,6 +1766,8 @@ function TopBar(props) {
        band floating above a dead margin at the foot of the screen */
     var s13b = useState(0);  var vhH = s13b[0], setVhH = s13b[1];
     var s16 = useState(false); var menuOpen = s16[0], setMenuOpen = s16[1];
+    /* the macro track's ⓘ opens the menu standing on the methodology note */
+    var sVd = useState(false); var menuVdem = sVd[0], setMenuVdem = sVd[1];
     var s17 = useState(false); var railRetracted = s17[0], setRailRetracted = s17[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
     var s13 = useState("chrono");  var citeSort = s13[0], setCiteSort = s13[1];
@@ -1606,6 +1911,31 @@ function TopBar(props) {
 
     var layout = useMemo(function () { return buildLayout(allEvents, railW + 14); }, [allEvents, railW]);
 
+    /* the year under the reader's leading edge: the macro track's pill and
+       its highlighted segment follow the scroll. sampled just inside the
+       frozen rail, the same inset the citations axis sync judges by, and
+       state only moves when the year actually changes */
+    var sAy = useState(null); var activeYear = sAy[0], setActiveYear = sAy[1];
+    var layoutRef = useRef(layout); layoutRef.current = layout;
+    var syncActiveYear = useCallback(function () {
+      var el = scrollRef.current, L = layoutRef.current;
+      if (!el || !L) return;
+      var rw = railRef.current ? railRef.current.offsetWidth : 0;
+      var v = vGet(el);
+      var x = IS_RTL ? el.scrollWidth - v - rw - 30 : v + rw + 30;
+      x = Math.max(0, Math.min(el.scrollWidth, x));
+      var best = null, bestD = Infinity;
+      L.years.forEach(function (yr) {
+        if (x >= yr.left && x < yr.right) { best = yr.year; bestD = -1; }
+        else if (bestD >= 0) {
+          var d = Math.abs(x - yr.mid);
+          if (d < bestD) { bestD = d; best = yr.year; }
+        }
+      });
+      setActiveYear(function (cur) { return cur === best ? cur : best; });
+    }, []);
+    useEffect(function () { syncActiveYear(); }, [layout, timeDir, syncActiveYear]);
+
     var metrics = useMemo(function () {
       var vh = vhH || window.innerHeight || 800;
       /* The axis rule sits exactly on the top border of the logo + source block in
@@ -1621,7 +1951,7 @@ function TopBar(props) {
       var cardH = Math.max(42, Math.ceil(CARD_CHROME + lines * TITLE_LH));
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
-               totalSubRows: totalSubRows };
+               totalSubRows: totalSubRows, macroH: MACRO_H };
     }, [layout, allEvents, footH, headH, vhH]);
 
     useEffect(function () {
@@ -2046,7 +2376,7 @@ function TopBar(props) {
       if (!el) return;
       for (var i = 0; i < laneMeta.rows.length; i++) {
         var lm = laneMeta.rows[i];
-        if (lm.lane.cat !== ev.category) continue;
+        if (lm.macro || lm.lane.cat !== ev.category) continue;
         var cardTop = lm.y + ev._row * (lm.rowPitch || 0);
         var target = Math.max(0, cardTop - headH - 24);
         if (el.scrollTop < target - 4 || el.scrollTop > cardTop + 40) el.scrollTop = target;
@@ -2295,6 +2625,7 @@ function TopBar(props) {
         if (st.fwd > 45) setRailRetracted(true);
         else if (st.back > 24) setRailRetracted(false);
       }
+      syncActiveYear();
     }, []);
 
     /* the citations columns are packed by volume, not time, so a proportional
@@ -2372,9 +2703,25 @@ function TopBar(props) {
       </div>`;
     }
 
+    /* the macro track's label cell: the index name, the live year pill, and
+       the ⓘ that opens the methodology note. not a category row — it folds
+       with the rail on phones but never collapses into a filter */
+    function railMacro(lm) {
+      var score = activeYear != null ? VDEM.macro.liberalDemocracy.values[String(activeYear)] : null;
+      return html`<div class="rail-macro" style=${{ top: lm.y + "px", height: lm.h + "px" }}>
+        <span class="rail-stripe" style=${{ background: "var(--vdem-macro)" }}></span>
+        <span class="rail-macro-text">
+          <span class="rail-macro-name">${T["vdem-index"]}</span>
+          <span class="macro-pill" dir="ltr">${activeYear != null ? fmtYearNum(activeYear) : "–"}${" · "}${score != null ? score.toFixed(2) : "–"}</span>
+        </span>
+        <button class="macro-info" title=${T["vdem-about-title"]} aria-label=${T["vdem-info-aria"]}
+            onClick=${function () { setMenuVdem(true); setMenuOpen(true); }}>ⓘ</button>
+      </div>`;
+    }
+
     var pinCite = window.innerWidth <= 640;
     var citeLm = null;
-    flowRows.forEach(function (lm) { if (lm.lane.cat === "Citations") citeLm = lm; });
+    flowRows.forEach(function (lm) { if (!lm.macro && lm.lane.cat === "Citations") citeLm = lm; });
 
     return html`
       ${html`<${TopBar}
@@ -2390,6 +2737,7 @@ function TopBar(props) {
         overview=${overview} overviewAvailable=${overviewAvailable} onToggleOverview=${toggleOverview} />`}
 
       <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}
+        vdemFocus=${menuVdem} onVdemFocused=${function () { setMenuVdem(false); }}
         theme=${theme} onSetTheme=${setTheme} lang=${lang} onLang=${onLang}
         timeDir=${timeDir} onSetTime=${setTimeDirection}
         years=${yearList} onJump=${onJump}
@@ -2426,11 +2774,15 @@ function TopBar(props) {
           ${layout && html`<div class="rail-rows-anchor" style=${{ height: (spacerH + metrics.vh - metrics.footTop + bottomSlack) + "px", marginTop: -(metrics.vh - metrics.footTop) + "px" }}>
             <div class=${"flow-space rail-rows-inner" + (railRetracted ? " retracted" : "")} style=${{ height: "calc(100% + 3px)" }}>
               ${flowRows.map(function (lm) {
-                return railRow(lm);
+                return lm.macro ? railMacro(lm) : railRow(lm);
               })}
             </div>
           </div>`}
           ${flowRows.map(function (lm) {
+            if (lm.macro) {
+              return html`<${MacroTrack} key="macro" layout=${layout} y=${lm.y} h=${lm.h}
+                  activeYear=${activeYear} />`;
+            }
             var lcat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)" };
             return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
