@@ -509,6 +509,81 @@ __FONTS__
   .pos{font-family:var(--mono);font-size:var(--t-cap);line-height:1;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
 
+  /* ---------- desktop overview (>1024px) ----------
+     one uniform scale of the real canvas, centred, with nothing that
+     scrolls. the region sits above the whole live surface — drawer
+     included — and the masthead is lifted above it so the reader can
+     always leave. */
+  [data-overview="on"] .topbar{z-index:103}
+  .ov-region{position:fixed;inset:0;z-index:102;background:var(--paper);
+    --ov-margin:176px;
+    padding:calc(var(--header-h) + var(--s-4)) var(--s-5) var(--s-5);
+    overflow:hidden;overscroll-behavior:none;touch-action:none}
+  .ov-frame{display:flex;height:100%;animation:ov-rise .28s var(--ease)}
+  @keyframes ov-rise{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+  .ov-stage{position:relative;flex:1 1 auto;min-width:0;height:100%;overflow:hidden;
+    overscroll-behavior:none;touch-action:none}
+  .ov-canvas{position:absolute;left:0;top:0;transform-origin:0 0;
+    background:var(--paper);overflow:hidden}
+  .ov-canvas .lane{background:transparent;border:0}
+  .ov-canvas .lane.collapsed{cursor:default;background:var(--paper-2)}
+  .ov-canvas .lane.collapsed.cite{background:var(--cite-ground)}
+  .ov-canvas .lane.collapsed:hover{background:var(--paper-2)}
+  .ov-canvas .lane.collapsed.cite:hover{background:var(--cite-ground)}
+  /* the category margin is set at reading size, outside the scale: the
+     miniature is a picture of the record, not a second set of controls */
+  .ov-margin{position:relative;flex:0 0 var(--ov-margin);height:100%}
+  .ov-margin-rule{position:absolute;inset-inline-end:0;width:1px;background:var(--rule)}
+  .ov-cat{position:absolute;left:0;right:0;display:flex;align-items:flex-start;gap:7px;
+    padding-inline-end:var(--s-3);overflow:hidden}
+  .ov-cat-stripe{flex:0 0 3px;align-self:stretch;border-radius:2px;opacity:.9}
+  .ov-cat-name{flex:1 1 auto;min-width:0;font-family:var(--label);font-size:var(--t-cap);
+    font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);
+    line-height:1.3;padding-top:1px}
+  .ov-cat-count{flex:0 0 auto;font-family:var(--mono);font-size:var(--t-micro);font-weight:500;
+    color:var(--ink-3);font-variant-numeric:tabular-nums;line-height:1.6}
+  .ov-cat.cite .ov-cat-name,.ov-cat.cite .ov-cat-count{color:var(--ink-3)}
+  /* lane rules, drawn unscaled so a hairline stays a hairline */
+  .ov-grid{position:absolute;top:0;bottom:0;pointer-events:none}
+  .ov-rule{position:absolute;left:0;right:0;height:1px;background:var(--rule)}
+  .ov-rule.base{background:var(--rule-2)}
+  /* the year scale, set at reading size directly under the record and
+     aligned to the same x geometry the marks use */
+  .ov-years{position:absolute;left:0;right:0;height:42px;pointer-events:none}
+  .ov-year{position:absolute;top:7px;text-align:center;font-family:var(--mono);
+    font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
+    font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;overflow:hidden}
+  .ov-year-tick{position:absolute;top:0;width:1px;height:5px;background:var(--rule-2)}
+  .ov-dir{position:absolute;top:20px;line-height:1.2;font-family:var(--label);font-size:var(--t-micro);
+    font-weight:700;letter-spacing:.14em;color:var(--ink-3);white-space:nowrap}
+  .ov-dir.start{left:0}
+  .ov-dir.end{right:0}
+  /* a miniature card is a few pixels wide. its ring is drawn in canvas
+     units so the same scale that shrinks the card keeps the ring visible.
+     the mark carries the category hue as a fill: at this scale the live
+     card's hairline border and 3px bar would both round away to nothing */
+  .ov-canvas .card{background:var(--edge);border-color:var(--edge);box-shadow:none;
+    border-radius:1px;min-height:0}
+  .ov-canvas .card .bar,.ov-canvas .card .card-meta,.ov-canvas .card .card-title{visibility:hidden}
+  .ov-canvas .card:hover{background:var(--edge);box-shadow:0 0 0 var(--ov-ring) var(--edge);z-index:8}
+  .ov-canvas .card:focus-visible{outline:none;background:var(--hrw);
+    box-shadow:0 0 0 var(--ov-ring) var(--hrw);z-index:9}
+  /* the preview reads the card the miniature cannot: date, category, the
+     whole title. it never takes a pointer event, so it can neither shield
+     a card nor swallow the blank-space dismissal */
+  .ov-preview{position:fixed;z-index:3;pointer-events:none;display:block;
+    background:var(--surface);border:1px solid var(--rule-2);border-left:3px solid var(--hrw);
+    border-radius:8px;box-shadow:0 18px 48px var(--sh-lg);padding:10px 12px}
+  .ovp-top{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .ovp-say{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+    clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+  .ovp-date{font-family:var(--mono);font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
+    font-variant-numeric:tabular-nums}
+  .ovp-cat{margin-inline-start:auto;font-family:var(--label);font-size:var(--t-micro);font-weight:700;
+    letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:999px;white-space:nowrap}
+  .ovp-title{display:block;font-family:var(--sans);font-weight:600;font-size:var(--t-small);
+    line-height:1.35;color:var(--ink)}
+
   /* ---------- empty / error states ---------- */
   .empty{position:absolute;left:var(--rail-w);right:0;top:var(--header-h);bottom:0;z-index:12;display:flex;
     flex-direction:column;align-items:center;justify-content:center;gap:var(--s-2);padding:var(--s-6);
@@ -528,6 +603,7 @@ __FONTS__
     .theme-btn,.lang-dd{display:none}
     .rail-foot{display:none}
     .copyright{display:none}
+    .overview-btn{flex:0 0 auto}
   }
 
   /* ---------- tablet band (641–1024px): narrower rail, calmer header ---------- */
@@ -686,8 +762,12 @@ __FONTS__
   :lang(hi) .card-title,:lang(bn) .card-title,:lang(mr) .card-title,
   :lang(te) .card-title,:lang(ta) .card-title,:lang(gu) .card-title,
   :lang(kn) .card-title,:lang(or) .card-title,:lang(ml) .card-title,
-  :lang(pa) .card-title,:lang(as) .card-title{line-height:1.52}
-  :lang(ur) .card-title{line-height:1.75}
+  :lang(pa) .card-title,:lang(as) .card-title,
+  :lang(hi) .ovp-title,:lang(bn) .ovp-title,:lang(mr) .ovp-title,
+  :lang(te) .ovp-title,:lang(ta) .ovp-title,:lang(gu) .ovp-title,
+  :lang(kn) .ovp-title,:lang(or) .ovp-title,:lang(ml) .ovp-title,
+  :lang(pa) .ovp-title,:lang(as) .ovp-title{line-height:1.52}
+  :lang(ur) .card-title,:lang(ur) .ovp-title{line-height:1.75}
 
   :lang(hi) .d-text,:lang(bn) .d-text,:lang(mr) .d-text,
   :lang(te) .d-text,:lang(ta) .d-text,:lang(gu) .d-text,
@@ -730,7 +810,19 @@ __FONTS__
   :lang(hi) .sr-cat,:lang(bn) .sr-cat,:lang(mr) .sr-cat,
   :lang(te) .sr-cat,:lang(ta) .sr-cat,:lang(gu) .sr-cat,
   :lang(ur) .sr-cat,:lang(kn) .sr-cat,:lang(or) .sr-cat,
-  :lang(ml) .sr-cat,:lang(pa) .sr-cat,:lang(as) .sr-cat{
+  :lang(ml) .sr-cat,:lang(pa) .sr-cat,:lang(as) .sr-cat,
+  :lang(hi) .ovp-cat,:lang(bn) .ovp-cat,:lang(mr) .ovp-cat,
+  :lang(te) .ovp-cat,:lang(ta) .ovp-cat,:lang(gu) .ovp-cat,
+  :lang(ur) .ovp-cat,:lang(kn) .ovp-cat,:lang(or) .ovp-cat,
+  :lang(ml) .ovp-cat,:lang(pa) .ovp-cat,:lang(as) .ovp-cat,
+  :lang(hi) .ov-cat-name,:lang(bn) .ov-cat-name,:lang(mr) .ov-cat-name,
+  :lang(te) .ov-cat-name,:lang(ta) .ov-cat-name,:lang(gu) .ov-cat-name,
+  :lang(ur) .ov-cat-name,:lang(kn) .ov-cat-name,:lang(or) .ov-cat-name,
+  :lang(ml) .ov-cat-name,:lang(pa) .ov-cat-name,:lang(as) .ov-cat-name,
+  :lang(hi) .ov-dir,:lang(bn) .ov-dir,:lang(mr) .ov-dir,
+  :lang(te) .ov-dir,:lang(ta) .ov-dir,:lang(gu) .ov-dir,
+  :lang(ur) .ov-dir,:lang(kn) .ov-dir,:lang(or) .ov-dir,
+  :lang(ml) .ov-dir,:lang(pa) .ov-dir,:lang(as) .ov-dir{
     letter-spacing:0;text-transform:none;font-weight:700}
 
   /* masthead + axis display type: the negative Latin tracking cramps

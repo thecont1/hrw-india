@@ -498,6 +498,58 @@
   }
 
   /* ------------------------------------------------------------------ *
+   * Lane geometry — one calculation, two readers.
+   *
+   * The live timeline fits its rows into the measured rows window; the
+   * desktop overview asks the same function for the natural, uncollapsed
+   * stack with a zero origin, so the miniature has bounds of its own and
+   * owes nothing to the viewport it is drawn over. `stack` carries
+   * { stackTop, bandsHeight, bandsBottom }; the live caller passes its
+   * metrics object unchanged.
+   * ------------------------------------------------------------------ */
+  function computeLaneRows(layout, collapsed, stack) {
+    if (!layout) return { rows: [], bottom: 0 };
+    /* row pitch floor: guarantees two full title lines whatever the script,
+       and lets the canvas scroll rather than compress below readability */
+    var MIN_PITCH = Math.ceil(CARD_CHROME + 3 * TITLE_LH + 8);
+    var CITE_KEY = "Citations";
+    /* the Citations strip never leaves the flow: opening the cover is a
+       purely additive overlay, so no lane position, rail row or strip
+       changes by a pixel at the moment of the click — the curtain simply
+       covers what is already there, and nothing can jump */
+    var flowExpanded = layout.lanes.filter(function (l) { return l.cat !== CITE_KEY && !collapsed[l.cat]; });
+    var nCollapsed = layout.lanes.length - flowExpanded.length;
+    var avail = Math.max(120, stack.bandsHeight - nCollapsed * COLLAPSED_H);
+    var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
+    var pitch = Math.max(avail / totalSub, MIN_PITCH);
+    var out = [], y = stack.stackTop;
+    layout.lanes.forEach(function (lane) {
+      var isCover = lane.cat === CITE_KEY && !collapsed[lane.cat];
+      if (isCover) {
+        /* the panel is a fixed reading surface: cards flow down newspaper
+           columns and the columns run sideways, so there is nothing to
+           estimate — the browser packs real card heights itself */
+        out.push({ lane: lane, y: stack.stackTop, h: stack.bandsBottom - stack.stackTop,
+                   collapsed: false, cover: true });
+      }
+      var isC = lane.cat === CITE_KEY ? true : !!collapsed[lane.cat];
+      /* the citations strip is a resting state, not a collapsed-afterthought:
+         it must be tall enough to carry its own title */
+      var stripH = stack.citeStripH || 46;
+      var h = isC ? (lane.cat === CITE_KEY ? stripH : COLLAPSED_H) : Math.max(46, lane.subRows * pitch);
+      var rowPitch = isC ? 0 : h / lane.subRows;
+      /* lines first, then the card is exactly as tall as the text it holds:
+         fixed-pixel heights clamped against fractional line budgets were
+         what cut glyphs mid-line and left dead space at the card foot */
+      var lines = isC ? 0 : Math.max(1, Math.min(4, Math.floor((rowPitch - 8 - CARD_CHROME) / TITLE_LH)));
+      var cardH = isC ? 0 : Math.max(34, Math.ceil(CARD_CHROME + lines * TITLE_LH));
+      out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
+      y += h;
+    });
+    return { rows: out, bottom: y };
+  }
+
+  /* ------------------------------------------------------------------ *
    * Human Rights Watch mark — drawn from the brand asset:
    * a blue square with "HUMAN / RIGHTS / WATCH" in letterspaced white.
    * ------------------------------------------------------------------ */
@@ -528,9 +580,12 @@
     var xAt = function (i) { return L.totalMonths > 1 ? x0 + (x1 - x0) * i / (L.totalMonths - 1) : x0; };
     var ticks = [];
     for (var i = 0; i < L.totalMonths; i++) ticks.push(i);
+    /* the rule stops where the category margin begins; the overview mirrors
+       that margin to the far end in RTL, so the end is a parameter too */
+    var xEnd = props.right != null ? props.right : L.totalWidth;
     return html`
       <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
-        <line class="axis-line" x1=${props.left} y1=${props.lineY} x2=${L.totalWidth} y2=${props.lineY} />
+        <line class="axis-line" x1=${props.left} y1=${props.lineY} x2=${xEnd} y2=${props.lineY} />
         <g transform=${"translate(0," + props.lineY + ")"}>
           ${ticks.map(function (i) {
             var m = L.monthLabels[i];
@@ -552,8 +607,8 @@
           ? html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-older"]}</text>`
           : html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-newer"]}</text>`}
         ${IS_RTL
-          ? html`<text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-newer"]} →</text>`
-          : html`<text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-older"]} →</text>`}
+          ? html`<text class="axis-dir" x=${xEnd - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-newer"]} →</text>`
+          : html`<text class="axis-dir" x=${xEnd - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-older"]} →</text>`}
       </svg>`;
   }
 
@@ -639,12 +694,23 @@
       style.left = props.x + "px"; style.top = props.y + "px"; style.width = CARD_W + "px";
       style.height = props.autoH ? "auto" : props.cardH + "px";
     }
+    /* the overview passes preview handlers: the miniature is only a few
+       pixels wide, so hover and keyboard focus both raise the same
+       non-interactive sneak preview. the button, its label and its
+       activation are exactly the live card's — nothing here is a fake hit
+       target */
+    var pv = props.onPreview;
     return html`
       <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "")}
            aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title)}
+           aria-describedby=${props.previewed ? "ov-preview" : undefined}
            data-abs=${props.flow ? ev._abs : undefined}
-           data-evid=${props.flow ? ev.id : undefined}
+           data-evid=${props.flow || pv ? ev.id : undefined}
            style=${style}
+           onMouseEnter=${pv ? function (e) { pv(ev, e.currentTarget); } : undefined}
+           onMouseLeave=${pv ? function () { props.onPreviewEnd(ev); } : undefined}
+           onFocus=${pv ? function (e) { pv(ev, e.currentTarget); } : undefined}
+           onBlur=${pv ? function () { props.onPreviewEnd(ev); } : undefined}
            onClick=${function () { props.onSelect(ev); }}>
         <span class="bar" style=${{ background: cat.color }}></span>
         <span class="card-meta">
@@ -667,14 +733,25 @@
     var cat = e && (CATMAP[e.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: e.category });
     var ref = useRef(null);
     var restoreTo = useRef(null);
+    /* the desktop overview suspends the whole live surface, drawer included.
+       a ref, not a dep: suspension must never re-run the focus choreography,
+       or the pane would pull focus out of the overview and hand it back to
+       the wrong place on the way out */
+    var suspRef = useRef(props.suspended);
+    suspRef.current = props.suspended;
+
+    /* the pane is unreachable while the overview holds the screen */
+    useEffect(function () {
+      var d = ref.current;
+      if (d) d.inert = !props.open || !!props.suspended;
+    }, [props.open, props.suspended]);
 
     /* move focus into the dialog on open, and back to the card on close */
     useEffect(function () {
       var d = ref.current;
       if (!d) return;
-      /* a closed drawer is not a stop on the keyboard's journey */
-      d.inert = !props.open;
       if (props.open) {
+        if (suspRef.current) return;
         restoreTo.current = document.activeElement;
         var first = d.querySelector(".icon-btn");
         (first || d).focus();
@@ -688,6 +765,10 @@
     useEffect(function () {
       if (!props.open) return;
       function onOutside(e) {
+        if (suspRef.current) return;   /* the overview owns the screen: its clicks are not dismissals */
+        /* entering the overview is not a dismissal either — the pane must
+           still be standing when the reader comes back */
+        if (e.target.closest && e.target.closest(".overview-btn")) return;
         var d = ref.current;
         if (d && d.contains(e.target)) return;   /* inside the pane: keep it open */
         props.onClose();
@@ -737,6 +818,206 @@
           <button class="nav-btn" onClick=${function () { props.onStep(1); }} disabled=${props.pos < 0}>${T["next-event"]} →</button>
         </div>
       </aside>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * TimelineOverview — the whole record on one wide screen.
+   *
+   * Not a second layout: the same canvas, the same lane rows, the same
+   * cards and the same axis, drawn once at natural size and shrunk by a
+   * single uniform scale until the entire span fits the window. Nothing
+   * here scrolls, in either axis, by any gesture. The cards are a few
+   * pixels wide by construction, so hover and keyboard focus both raise
+   * the same non-interactive preview, and activating one hands the reader
+   * back to the live timeline standing on that very event.
+   * ------------------------------------------------------------------ */
+  var OV_PREVIEW_W = 300;
+  var OV_ROW_PX = 52;    /* on-screen height of one sub-row */
+  var OV_MARK_PX = 18;   /* on-screen height of one event mark */
+  var OV_STRIP_PX = 22;  /* the folded citations lane */
+
+  function TimelineOverview(props) {
+    var layout = props.layout;
+    var stageRef = useRef(null);
+    var canvasRef = useRef(null);
+    var downRef = useRef(null);
+    var sb = useState(function () {
+      return { w: Math.max(320, window.innerWidth - 48 - 176),
+               h: Math.max(200, window.innerHeight - (props.headH || HEADER_H) - 40) };
+    });
+    var box = sb[0], setBox = sb[1];
+    var sp = useState(null); var prev = sp[0], setPrev = sp[1];
+
+    /* the miniature's own bounds: every ordinary lane open, the citations
+       lane resting as its strip, and a zero origin — the viewport it is
+       drawn over has no say in how tall the record is.
+       the row pitch is the one thing the overview sets for itself. at the
+       live reading pitch the whole record is a 60:1 ribbon, and shrinking
+       that to the window leaves a hairline in an empty frame. so the stack
+       opens to a fixed reading pitch measured on screen: same lanes, same
+       sub-rows, same x positions, one uniform scale, centred — only the
+       vertical pitch differs, and no gesture ever scrolls it. */
+    var subRows = layout.lanes.reduce(function (a, l) {
+      return a + (l.cat === "Citations" ? 0 : l.subRows);
+    }, 0) || 1;
+    var contentW = layout.totalWidth;
+    var scaleW = box.w / contentW;
+    /* a short window closes the pitch rather than cropping the record */
+    var pitchPx = Math.max(13, Math.min(OV_ROW_PX, (box.h - OV_STRIP_PX) / subRows));
+    var bandsH = subRows * pitchPx / scaleW + COLLAPSED_H;
+    var rows = computeLaneRows(layout, { "Citations": true },
+                               { stackTop: 0, bandsHeight: bandsH, bandsBottom: bandsH,
+                                 citeStripH: OV_STRIP_PX / scaleW }).rows;
+    var lanesBottom = rows.reduce(function (a, r) { return Math.max(a, r.y + r.h); }, 0);
+    var contentH = lanesBottom;
+
+    /* measure the stage rather than assume it: the header wraps, the
+       window resizes, and a stale box would either crop the record or
+       leave it floating off centre. clientWidth/Height, not the client
+       rect — the entrance animation scales the frame, and a rect measured
+       mid-flight would feed the shrink back into the scale for good. */
+    useEffect(function () {
+      function measure() {
+        var el = stageRef.current; if (!el) return;
+        var w = el.clientWidth, h = el.clientHeight;
+        if (w < 1 || h < 1) return;
+        setBox(function (b) {
+          return (Math.abs(b.w - w) < 0.5 && Math.abs(b.h - h) < 0.5)
+            ? b : { w: w, h: h };
+        });
+      }
+      measure();
+      window.addEventListener("resize", measure);
+      var ro = null;
+      if (window.ResizeObserver && stageRef.current) {
+        ro = new ResizeObserver(measure);
+        ro.observe(stageRef.current);
+      }
+      return function () {
+        window.removeEventListener("resize", measure);
+        if (ro) ro.disconnect();
+      };
+    }, []);
+
+    var scale = Math.max(0.0001, Math.min(box.w / contentW, box.h / contentH));
+    var tx = (box.w - contentW * scale) / 2;
+    var ty = (box.h - contentH * scale) / 2;
+
+    /* one preview, positioned from the card's transformed rect. anchoring
+       by `bottom` when it sits above the card means its own height never
+       has to be known — the box can be as tall as the title needs */
+    function show(ev, el) {
+      if (!el) return;
+      var r = el.getBoundingClientRect();
+      var pad = 10;
+      var left = Math.max(pad, Math.min(r.left + r.width / 2 - OV_PREVIEW_W / 2,
+                                        window.innerWidth - OV_PREVIEW_W - pad));
+      var above = r.top > 170;
+      setPrev({
+        ev: ev, left: left,
+        pos: above ? { bottom: (window.innerHeight - r.top + 10) + "px" }
+                   : { top: (r.bottom + 10) + "px" }
+      });
+    }
+    function hide(ev) {
+      setPrev(function (p) { return p && p.ev.id === ev.id ? null : p; });
+    }
+    function activate(ev) {
+      setPrev(null);
+      props.onPick(ev);
+    }
+
+    var prevCat = prev ? (CATMAP[prev.ev.category] || { plain: prev.ev.category, ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" }) : null;
+
+    return html`
+      <div class="ov-region" id="timeline-overview" role="region"
+           aria-label=${T["overview-region"]}
+           onPointerDown=${function (e) {
+             downRef.current = { x: e.clientX, y: e.clientY,
+                                 card: !!(e.target.closest && e.target.closest(".card")) };
+           }}
+           onClick=${function (e) {
+             if (e.target.closest && e.target.closest(".card")) return;
+             /* a press that travelled, or one that began on a mark and ended
+                off it, is a drag — not a click on blank space */
+             var d = downRef.current; downRef.current = null;
+             if (!d || d.card) return;
+             if (Math.abs(e.clientX - d.x) > 4 || Math.abs(e.clientY - d.y) > 4) return;
+             props.onDismiss();
+           }}>
+        <div class="ov-frame">
+          <div class="ov-margin">
+            <span class="ov-margin-rule" aria-hidden="true"
+                  style=${{ top: ty + "px", height: (contentH * scale) + "px" }}></span>
+            ${rows.map(function (lm) {
+              var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", plain: lm.lane.cat };
+              return html`<div key=${lm.lane.cat} class=${"ov-cat" + (lm.lane.cat === "Citations" ? " cite" : "")}
+                  style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}>
+                <span class="ov-cat-stripe" style=${{ background: cat.color }}></span>
+                <span class="ov-cat-name">${cat.plain}</span>
+                <span class="ov-cat-count">${lm.lane.cards.length}</span>
+              </div>`;
+            })}
+          </div>
+          <div class="ov-stage" ref=${stageRef}>
+            <div class="ov-canvas" ref=${canvasRef}
+                 style=${{ width: contentW + "px", height: contentH + "px",
+                           "--ov-ring": (5 / scale) + "px",
+                           transform: "translate(" + tx + "px," + ty + "px) scale(" + scale + ")" }}>
+              ${rows.map(function (lm) {
+                var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", plain: lm.lane.cat };
+                return html`<div key=${lm.lane.cat}
+                    class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
+                    style=${{ left: 0, top: lm.y + "px", width: contentW + "px", height: lm.h + "px",
+                              "--lane": cat.color }}>
+                  ${lm.collapsed ? null : lm.lane.cards.map(function (ev) {
+                    /* at this scale a card's hairline border and 3px colour
+                       bar would both round away to nothing, so the mark is
+                       painted in the category's own hue and given a height
+                       measured on screen, centred in its own sub-row */
+                    var cell = Math.min(lm.rowPitch - 14, OV_MARK_PX / scale);
+                    return html`<${Card} key=${ev.id} ev=${ev}
+                      x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - cell) / 2}
+                      cardH=${cell} lines=${lm.lines}
+                      previewed=${!!(prev && prev.ev.id === ev.id)}
+                      onPreview=${show} onPreviewEnd=${hide}
+                      onSelect=${activate} />`;
+                  })}
+                </div>`;
+              })}
+            </div>
+            <div class="ov-grid" aria-hidden="true"
+                 style=${{ left: tx + "px", width: (contentW * scale) + "px" }}>
+              ${rows.map(function (lm) {
+                return html`<span key=${lm.lane.cat} class="ov-rule" style=${{ top: (ty + lm.y * scale) + "px" }}></span>`;
+              })}
+              <span class="ov-rule base" style=${{ top: (ty + lanesBottom * scale) + "px" }}></span>
+            </div>
+            <div class="ov-years" style=${{ top: (ty + lanesBottom * scale) + "px" }}>
+              ${layout.years.map(function (yr) {
+                return html`<span key=${yr.year} class="ov-year" aria-hidden="true"
+                    style=${{ left: (tx + yr.left * scale) + "px", width: ((yr.right - yr.left) * scale) + "px" }}>
+                  ${fmtYearNum(yr.year)}</span>`;
+              })}
+              ${layout.years.map(function (yr) {
+                return html`<span key=${"t" + yr.year} class="ov-year-tick" aria-hidden="true"
+                    style=${{ left: (tx + yr.boundary * scale) + "px" }}></span>`;
+              })}
+              <span class="ov-dir start" dir="ltr">${IS_RTL ? "← " + T["axis-older"] : "← " + T["axis-newer"]}</span>
+              <span class="ov-dir end" dir="ltr">${IS_RTL ? T["axis-newer"] + " →" : T["axis-older"] + " →"}</span>
+            </div>
+          </div>
+        </div>
+        ${prev && html`<div class="ov-preview" id="ov-preview" role="tooltip"
+            style=${Object.assign({ left: prev.left + "px", width: OV_PREVIEW_W + "px" }, prev.pos)}>
+          <span class="ovp-say">${T["overview-preview"]}</span>
+          <span class="ovp-top">
+            <span class="ovp-date">${prev.ev._disp || prev.ev.date}</span>
+            <span class="ovp-cat" style=${{ color: prevCat.ink, background: prevCat.tint }}>${prevCat.plain}</span>
+          </span>
+          <span class="ovp-title">${prev.ev.title}</span>
+        </div>`}
+      </div>`;
   }
 
   /* ------------------------------------------------------------------ *
@@ -1066,6 +1347,10 @@ function TopBar(props) {
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
+          ${props.overviewAvailable && html`<button class="reset-btn overview-btn"
+              onClick=${props.onToggleOverview} title=${T["overview-tip"]}
+              aria-controls="timeline-overview" aria-expanded=${props.overview ? "true" : "false"}>
+            ${props.overview ? T["overview-exit"] : T["overview-open"]}</button>`}
           <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
               title=${T["theme-tip"]}>
             ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
@@ -1153,6 +1438,69 @@ function TopBar(props) {
     var coverRef = useRef(null);
     var closeTimer = useRef(null);
 
+    /* ---- desktop overview ------------------------------------------- *
+       the live timeline stays mounted underneath, untouched: its lanes,
+       citations state, selection and scroll are the very things the
+       overview promises to hand back. only the saved offsets and the
+       focus origin travel, and only explicit dismissal spends them. */
+    var sOv = useState(false); var overview = sOv[0], setOverview = sOv[1];
+    var overviewRef = useRef(overview);
+    overviewRef.current = overview;
+    var ovSave = useRef(null);
+    var ovRestore = useRef(null);
+    var onPickRef = useRef(null);
+    var overviewAvailable = window.innerWidth > 1024;
+
+    function enterOverview() {
+      if (overviewRef.current || !layout) return;
+      var el = scrollRef.current;
+      ovSave.current = {
+        v: el ? vGet(el) : 0,
+        top: el ? el.scrollTop : 0,
+        focus: document.activeElement
+      };
+      /* transient surfaces do not survive the trip: a half-open result
+         list or options sheet would hang over the miniature */
+      setDropOpen(false);
+      setActiveIdx(-1);
+      setMenuOpen(false);
+      setOverview(true);
+    }
+
+    /* refocus=false is the header-control path: overview steps aside and
+       the control that was pressed keeps the focus and does its work */
+    function dismissOverview(refocus) {
+      if (!overviewRef.current) return;
+      var save = ovSave.current;
+      ovSave.current = null;
+      ovRestore.current = {
+        v: save ? save.v : null,
+        top: save ? save.top : null,
+        refocus: !!refocus,
+        focus: save ? save.focus : null
+      };
+      setOverview(false);
+    }
+    var dismissOverviewRef = useRef(dismissOverview);
+    dismissOverviewRef.current = dismissOverview;
+
+    function toggleOverview() {
+      if (overviewRef.current) dismissOverview(true);
+      else enterOverview();
+    }
+
+    /* a miniature card is a jump, not a dismissal: the old scroll snapshot
+       is spent, and the search-pick flow takes the reader to that event.
+       the pick itself waits for the commit that releases the live surface's
+       inert flags — see the handover effect below */
+    var ovPick = useRef(null);
+    var overviewPick = useCallback(function (ev) {
+      ovSave.current = null;
+      ovRestore.current = null;
+      ovPick.current = ev;
+      setOverview(false);
+    }, []);
+
     /* closing the Citations cover is choreographed: the curtain slides back
        down first and only then do the lanes underneath reclaim their state,
        so nothing ever snaps — everything moves together */
@@ -1221,6 +1569,9 @@ function TopBar(props) {
 
     useEffect(function () {
       var onResize = function () {
+        /* the overview is a wide-screen instrument: crossing back down to
+           tablet width retires it and hands the live timeline back intact */
+        if (window.innerWidth <= 1024 && overviewRef.current) dismissOverviewRef.current(false);
         if (window.innerWidth > 640) setRailRetracted(false);
         if (railRef.current) setRailW(railRef.current.offsetWidth);
         if (footRef.current) {
@@ -1282,6 +1633,7 @@ function TopBar(props) {
     useEffect(function () {
       var el = scrollRef.current; if (!el) return;
       var onWheel = function (e) {
+        if (overviewRef.current) { e.preventDefault(); return; }
         if (e.ctrlKey) return;
         /* the open Citations panel scrolls only sideways: any wheel gesture
            over it pans the columns, whichever axis dominates. shift+wheel
@@ -1414,6 +1766,7 @@ function TopBar(props) {
       if (!citeOpen) return;
       var cover = coverRef.current; if (!cover) return;
       var onCoverWheel = function (e) {
+        if (overviewRef.current) { e.preventDefault(); return; }
         if (e.ctrlKey) return;
         /* a card taller than the panel scrolls inside itself — a vertical
            gesture over such a card belongs to it, not to the columns */
@@ -1453,6 +1806,7 @@ function TopBar(props) {
     var dragState = useRef(null);
     var panMoved = useRef(false);
     var onMouseDown = useCallback(function (e) {
+      if (overviewRef.current) return;
       if (e.button !== 0 || e.target.closest("select")) return;
       panMoved.current = false;
       /* dragging on the open Citations panel pans its columns; anywhere else
@@ -1492,6 +1846,9 @@ function TopBar(props) {
     useEffect(function () {
       var onKey = function (e) {
         if (e.defaultPrevented) return;
+        /* the overview holds both axes still: no arrow, page or shift-step
+           may move the miniature or the timeline waiting behind it */
+        if (overviewRef.current) return;
         var t = e.target;
         if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) return;
         /* focus inside a dialog — the mobile sheet, the drawer — means the
@@ -1578,6 +1935,7 @@ function TopBar(props) {
     collapsedRef.current = collapsed;
     var toggleCollapseRef = useRef(toggleCollapse);
     toggleCollapseRef.current = toggleCollapse;
+    onPickRef.current = onPick;
 
     /* after a pick renders — lane expansion included — bring the card into
        view on both axes. the vertical write comes first: a direct scrollTop
@@ -1600,6 +1958,77 @@ function TopBar(props) {
       var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
       scrollToX(el, physToV(el, ev._x + CARD_W / 2) - room / 2);
     });
+
+    /* ---- overview: suspension, dismissal, restoration ---------------- */
+
+    /* the header must stay reachable above the overview, and the whole
+       live surface — scroller, rail, curtain, colophon — must stop being
+       a pointer or keyboard destination while the miniature holds the
+       screen. the drawer carries its own inert flag, coordinated through
+       its `suspended` prop */
+    useEffect(function () {
+      document.documentElement.setAttribute("data-overview", overview ? "on" : "off");
+      [".scroller", ".rail", ".cover-clip", ".copyright"].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el) el.inert = overview;
+      });
+    }, [overview, citeOpen, layout]);
+
+    /* the handover: once the miniature is gone and the live surface is
+       interactive again, the search-pick flow runs on the chosen event */
+    useEffect(function () {
+      if (overview || !ovPick.current) return;
+      var ev = ovPick.current;
+      ovPick.current = null;
+      onPickRef.current(ev);
+    });
+
+    /* explicit dismissal puts the reader back exactly where they stood:
+       both axes, in virtual units so RTL returns to the same month, and
+       focus home to the toggle. runs after the live surface has rendered
+       and released its inert flags */
+    useEffect(function () {
+      var r = ovRestore.current;
+      if (!r) return;
+      ovRestore.current = null;
+      var el = scrollRef.current;
+      if (el) {
+        if (r.v != null) vSet(el, r.v);
+        if (r.top != null) el.scrollTop = r.top;
+      }
+      if (!r.refocus) return;
+      var f = r.focus;
+      if (f && document.contains(f) && f.getBoundingClientRect().width) { f.focus(); return; }
+      var btn = document.querySelector(".overview-btn");
+      if (btn) btn.focus();
+    });
+
+    /* Escape belongs to the overview before it belongs to the timeline:
+       capture phase, so the global handler never also clears the selection */
+    useEffect(function () {
+      if (!overview) return;
+      function onKey(e) {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        dismissOverviewRef.current(true);
+      }
+      window.addEventListener("keydown", onKey, true);
+      return function () { window.removeEventListener("keydown", onKey, true); };
+    }, [overview]);
+
+    /* pressing any other control — search, jump, the options menu — lets
+       the overview step aside without fighting that control for focus */
+    useEffect(function () {
+      if (!overview) return;
+      function onDown(e) {
+        var t = e.target;
+        if (t && t.closest && (t.closest(".ov-region") || t.closest(".overview-btn"))) return;
+        dismissOverviewRef.current(false);
+      }
+      document.addEventListener("mousedown", onDown, true);
+      return function () { document.removeEventListener("mousedown", onDown, true); };
+    }, [overview]);
 
     var onQueryKey = useCallback(function (e) {
       if (e.key === "Escape") { setDropOpen(false); setActiveIdx(-1); return; }
@@ -1698,44 +2127,7 @@ function TopBar(props) {
        grows and the rows window scrolls. Returns { rows, bottom } where
        bottom is the canvas y just past the last lane. */
     var laneMeta = useMemo(function () {
-      if (!layout) return { rows: [], bottom: 0 };
-      /* row pitch floor: guarantees two full title lines whatever the script,
-         and lets the canvas scroll rather than compress below readability */
-      var MIN_PITCH = Math.ceil(CARD_CHROME + 3 * TITLE_LH + 8);
-      var CITE_KEY = "Citations";
-      /* the Citations strip never leaves the flow: opening the cover is a
-         purely additive overlay, so no lane position, rail row or strip
-         changes by a pixel at the moment of the click — the curtain simply
-         covers what is already there, and nothing can jump */
-      var flowExpanded = layout.lanes.filter(function (l) { return l.cat !== CITE_KEY && !collapsed[l.cat]; });
-      var nCollapsed = layout.lanes.length - flowExpanded.length;
-      var avail = Math.max(120, metrics.bandsHeight - nCollapsed * COLLAPSED_H);
-      var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
-      var pitch = Math.max(avail / totalSub, MIN_PITCH);
-      var out = [], y = metrics.stackTop;
-      layout.lanes.forEach(function (lane) {
-        var isCover = lane.cat === CITE_KEY && !collapsed[lane.cat];
-        if (isCover) {
-          /* the panel is a fixed reading surface: cards flow down newspaper
-             columns and the columns run sideways, so there is nothing to
-             estimate — the browser packs real card heights itself */
-          out.push({ lane: lane, y: metrics.stackTop, h: metrics.bandsBottom - metrics.stackTop,
-                     collapsed: false, cover: true });
-        }
-        var isC = lane.cat === CITE_KEY ? true : !!collapsed[lane.cat];
-        /* the citations strip is a resting state, not a collapsed-afterthought:
-           it must be tall enough to carry its own title */
-        var h = isC ? (lane.cat === CITE_KEY ? 46 : COLLAPSED_H) : Math.max(46, lane.subRows * pitch);
-        var rowPitch = isC ? 0 : h / lane.subRows;
-        /* lines first, then the card is exactly as tall as the text it holds:
-           fixed-pixel heights clamped against fractional line budgets were
-           what cut glyphs mid-line and left dead space at the card foot */
-        var lines = isC ? 0 : Math.max(1, Math.min(4, Math.floor((rowPitch - 8 - CARD_CHROME) / TITLE_LH)));
-        var cardH = isC ? 0 : Math.max(34, Math.ceil(CARD_CHROME + lines * TITLE_LH));
-        out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
-        y += h;
-      });
-      return { rows: out, bottom: y };
+      return computeLaneRows(layout, collapsed, metrics);
     }, [layout, metrics, collapsed]);
 
 
@@ -1860,7 +2252,8 @@ function TopBar(props) {
         theme=${theme} onCycleTheme=${cycleTheme} onOpenMenu=${function () { setMenuOpen(true); }}
         lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
-        onActive=${onActive} onPick=${onPick} />`}
+        onActive=${onActive} onPick=${onPick}
+        overview=${overview} overviewAvailable=${overviewAvailable} onToggleOverview=${toggleOverview} />`}
 
       <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}
         theme=${theme} onSetTheme=${setTheme} lang=${lang} onLang=${onLang}
@@ -1959,7 +2352,12 @@ function TopBar(props) {
         </button>
       </div>`}
 
+      ${overview && layout && html`<${TimelineOverview}
+        layout=${layout} railW=${railW} headH=${headH} lang=${lang}
+        onPick=${overviewPick} onDismiss=${function () { dismissOverview(true); }} />`}
+
       <${Drawer} ev=${selected} open=${!!selected} pos=${pos} total=${visible.length}
+        suspended=${overview}
         onClose=${onClose} onStep=${onStep} />
 
     `;
