@@ -3727,6 +3727,18 @@ function TopBar(props) {
       };
     }, [overview]);
 
+    /* the miniature takes the keyboard with it: once the plate has mounted,
+       focus stands on its first mark, so Tab walks the record from inside
+       the overview instead of from the header behind it. preventScroll —
+       the plate never scrolls, and a focus scroll would fight the frame.
+       the saved return focus is untouched: dismissal still restores it */
+    useEffect(function () {
+      if (!overview) return;
+      var region = document.getElementById("timeline-overview");
+      var card = region && region.querySelector(".card");
+      if (card) card.focus({ preventScroll: true });
+    }, [overview]);
+
     var onQueryKey = useCallback(function (e) {
       if (e.key === "Escape") { setDropOpen(false); setActiveIdx(-1); return; }
       if (e.key === "ArrowDown" && results.length) {
