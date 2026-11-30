@@ -1376,6 +1376,13 @@
   "vdem-about-title": "నేపథ్య వక్రాల గురించి",
   "vdem-fell": "{a} ({y0}) నుండి {b} ({y1})కి తగ్గింది",
   "vdem-held": "{a} ({y0}–{y1}) వద్ద స్థిరంగా ఉంది",
+  "vdem-idx-courts": "న్యాయ నియంత్రణలు",
+  "vdem-idx-elections": "స్వచ్ఛమైన ఎన్నికలు",
+  "vdem-idx-investigations": "ఊహించదగిన చట్ట అమలు",
+  "vdem-idx-laws-parliament": "శాసన నియంత్రణలు",
+  "vdem-idx-media-speech": "వ్యక్తీకరణ స్వేచ్ఛ",
+  "vdem-idx-religious-minorities": "సామాజిక సమూహ సమానత్వం",
+  "vdem-idx-rights-groups": "మూల పౌర సమాజం",
   "vdem-rose": "{a} ({y0}) నుండి {b} ({y1})కి పెరిగింది"
  }
 }

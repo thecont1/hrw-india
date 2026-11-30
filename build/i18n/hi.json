@@ -1376,6 +1376,13 @@
   "vdem-about-title": "पृष्ठभूमि वक्रों के बारे में",
   "vdem-fell": "{a} ({y0}) से गिरकर {b} ({y1}) हुआ",
   "vdem-held": "{a} ({y0}–{y1}) पर स्थिर रहा",
+  "vdem-idx-courts": "न्यायिक अंकुश",
+  "vdem-idx-elections": "स्वच्छ चुनाव",
+  "vdem-idx-investigations": "पूर्वानुमेय कानून प्रवर्तन",
+  "vdem-idx-laws-parliament": "विधायी अंकुश",
+  "vdem-idx-media-speech": "अभिव्यक्ति की स्वतंत्रता",
+  "vdem-idx-religious-minorities": "सामाजिक समूह समानता",
+  "vdem-idx-rights-groups": "मूल नागरिक समाज",
   "vdem-rose": "{a} ({y0}) से बढ़कर {b} ({y1}) हुआ"
  }
 }

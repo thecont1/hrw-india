@@ -1376,6 +1376,13 @@
   "vdem-about-title": "പശ്ചാത്തല വക്രങ്ങളെക്കുറിച്ച്",
   "vdem-fell": "{a} ({y0}) നിന്ന് {b} ({y1}) ആയി കുറഞ്ഞു",
   "vdem-held": "{a} ({y0}–{y1}) ൽ സ്ഥിരമായിരുന്നു",
+  "vdem-idx-courts": "ന്യായാധിപ നിയന്ത്രണങ്ങൾ",
+  "vdem-idx-elections": "ന്യായമായ തിരഞ്ഞെടുപ്പുകൾ",
+  "vdem-idx-investigations": "പ്രവചനീയ നിയമ നടപ്പാക്കൽ",
+  "vdem-idx-laws-parliament": "നിയമനിർമ്മാണ നിയന്ത്രണങ്ങൾ",
+  "vdem-idx-media-speech": "ആവിഷ്കാര സ്വാതന്ത്ര്യം",
+  "vdem-idx-religious-minorities": "സാമൂഹിക വിഭാഗ സമത്വം",
+  "vdem-idx-rights-groups": "അടിസ്ഥാന പൗരസമൂഹം",
   "vdem-rose": "{a} ({y0}) നിന്ന് {b} ({y1}) ആയി ഉയർന്നു"
  }
 }

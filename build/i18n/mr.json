@@ -1376,6 +1376,13 @@
   "vdem-about-title": "पार्श्वभूमी वक्रांबद्दल",
   "vdem-fell": "{a} ({y0}) वरून {b} ({y1}) पर्यंत घटले",
   "vdem-held": "{a} ({y0}–{y1}) वर स्थिर राहिले",
+  "vdem-idx-courts": "न्यायिक निर्बंध",
+  "vdem-idx-elections": "स्वच्छ निवडणुका",
+  "vdem-idx-investigations": "पूर्वानुमेय कायदा अंमलबजावणी",
+  "vdem-idx-laws-parliament": "विधिमंडळीय निर्बंध",
+  "vdem-idx-media-speech": "अभिव्यक्ती स्वातंत्र्य",
+  "vdem-idx-religious-minorities": "सामाजिक गट समानता",
+  "vdem-idx-rights-groups": "मूळ नागरी समाज",
   "vdem-rose": "{a} ({y0}) वरून {b} ({y1}) पर्यंत वाढले"
  }
 }

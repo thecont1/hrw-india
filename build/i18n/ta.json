@@ -1376,6 +1376,13 @@
   "vdem-about-title": "பின்னணி வளைவுகள் பற்றி",
   "vdem-fell": "{a} ({y0}) இலிருந்து {b} ({y1}) ஆகக் குறைந்தது",
   "vdem-held": "{a} ({y0}–{y1}) இல் நிலையாக இருந்தது",
+  "vdem-idx-courts": "நீதித்துறைக் கட்டுப்பாடுகள்",
+  "vdem-idx-elections": "நேர்மையான தேர்தல்கள்",
+  "vdem-idx-investigations": "முன்கணிக்கக்கூடிய சட்ட அமலாக்கம்",
+  "vdem-idx-laws-parliament": "சட்டமன்றக் கட்டுப்பாடுகள்",
+  "vdem-idx-media-speech": "கருத்து வெளிப்பாட்டுச் சுதந்திரம்",
+  "vdem-idx-religious-minorities": "சமூகக் குழு சமத்துவம்",
+  "vdem-idx-rights-groups": "அடிப்படை குடிமக்கள் சமூகம்",
   "vdem-rose": "{a} ({y0}) இலிருந்து {b} ({y1}) ஆக உயர்ந்தது"
  }
 }

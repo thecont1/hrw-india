@@ -1376,6 +1376,13 @@
   "vdem-about-title": "ପୃଷ୍ଠଭୂମି ବକ୍ର ବିଷୟରେ",
   "vdem-fell": "{a} ({y0}) ରୁ କମି {b} ({y1}) ହେଲା",
   "vdem-held": "{a} ({y0}–{y1}) ରେ ସ୍ଥିର ରହିଲା",
+  "vdem-idx-courts": "ନ୍ୟାୟିକ ନିୟନ୍ତ୍ରଣ",
+  "vdem-idx-elections": "ସ୍ୱଚ୍ଛ ନିର୍ବାଚନ",
+  "vdem-idx-investigations": "ପୂର୍ବାନୁମେୟ ଆଇନ ପ୍ରବର୍ତ୍ତନ",
+  "vdem-idx-laws-parliament": "ବିଧାନଗତ ନିୟନ୍ତ୍ରଣ",
+  "vdem-idx-media-speech": "ଅଭିବ୍ୟକ୍ତି ସ୍ୱାଧୀନତା",
+  "vdem-idx-religious-minorities": "ସାମାଜିକ ଗୋଷ୍ଠୀ ସମାନତା",
+  "vdem-idx-rights-groups": "ମୌଳିକ ନାଗରିକ ସମାଜ",
   "vdem-rose": "{a} ({y0}) ରୁ ବଢ଼ି {b} ({y1}) ହେଲା"
  }
 }

@@ -1197,10 +1197,18 @@
                   style=${{ top: ty + "px", height: (contentH * scale) + "px" }}></span>
             ${rows.map(function (lm) {
               var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", plain: lm.lane.cat };
+              /* the lane's V-Dem index, named under the category: the curve
+                 behind the marks is that index, and the cell says so */
+              var idxKey = VDEM_LANE[lm.lane.cat];
+              var idxSeries = idxKey ? VDEM.lanes[idxKey] : null;
+              var idxLabel = idxSeries ? (T["vdem-idx-" + idxKey] || idxSeries.label) : null;
               return html`<div key=${lm.lane.cat} class=${"ov-cat" + (lm.lane.cat === "Citations" ? " cite" : "")}
                   style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}>
                 <span class="ov-cat-stripe" style=${{ background: cat.color }}></span>
-                <span class="ov-cat-name">${cat.plain}</span>
+                <span class="ov-cat-text">
+                  <span class="ov-cat-name">${cat.plain}</span>
+                  ${idxLabel && html`<span class="ov-cat-idx">${idxLabel}</span>`}
+                </span>
                 <span class="ov-cat-count">${lm.lane.cards.length}</span>
               </div>`;
             })}

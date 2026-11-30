@@ -52,5 +52,12 @@
  "vdem-about-body": "The faint curves behind each lane, and the Democracy Index track above Courts, plot V-Dem v16 (March 2026): expert-coded scores from 0 to 1, where a higher score means stronger democratic institutions. The curves fade out through 2026 because v16 ends at 2025 — those scores arrive with v17 in March 2027.",
  "vdem-fell": "fell from {a} ({y0}) to {b} ({y1})",
  "vdem-rose": "rose from {a} ({y0}) to {b} ({y1})",
- "vdem-held": "held at {a} ({y0}–{y1})"
+ "vdem-held": "held at {a} ({y0}–{y1})",
+ "vdem-idx-courts": "Judicial Constraints",
+ "vdem-idx-elections": "Clean Elections",
+ "vdem-idx-investigations": "Predictable Law Enforcement",
+ "vdem-idx-laws-parliament": "Legislative Constraints",
+ "vdem-idx-media-speech": "Freedom of Expression",
+ "vdem-idx-religious-minorities": "Social Group Equality",
+ "vdem-idx-rights-groups": "Core Civil Society"
 }

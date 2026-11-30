@@ -1376,6 +1376,13 @@
   "vdem-about-title": "ಹಿನ್ನೆಲೆ ವಕ್ರಗಳ ಬಗ್ಗೆ",
   "vdem-fell": "{a} ({y0}) ಇಂದ {b} ({y1})ಗೆ ಇಳಿದಿದೆ",
   "vdem-held": "{a} ({y0}–{y1}) ನಲ್ಲಿ ಸ್ಥಿರವಾಗಿತ್ತು",
+  "vdem-idx-courts": "ನ್ಯಾಯಾಂಗ ನಿರ್ಬಂಧಗಳು",
+  "vdem-idx-elections": "ಸ್ವಚ್ಛ ಚುನಾವಣೆಗಳು",
+  "vdem-idx-investigations": "ಊಹಿಸಬಹುದಾದ ಕಾನೂನು ಜಾರಿ",
+  "vdem-idx-laws-parliament": "ಶಾಸಕಾಂಗ ನಿರ್ಬಂಧಗಳು",
+  "vdem-idx-media-speech": "ಅಭಿವ್ಯಕ್ತಿ ಸ್ವಾತಂತ್ರ್ಯ",
+  "vdem-idx-religious-minorities": "ಸಾಮಾಜಿಕ ಗುಂಪು ಸಮಾನತೆ",
+  "vdem-idx-rights-groups": "ಮೂಲ ನಾಗರಿಕ ಸಮಾಜ",
   "vdem-rose": "{a} ({y0}) ಇಂದ {b} ({y1})ಗೆ ಏರಿದೆ"
  }
 }

@@ -1376,6 +1376,13 @@
   "vdem-about-title": "પૃષ્ઠભૂમિ વક્રો વિશે",
   "vdem-fell": "{a} ({y0}) થી ઘટીને {b} ({y1}) થયું",
   "vdem-held": "{a} ({y0}–{y1}) પર સ્થિર રહ્યું",
+  "vdem-idx-courts": "ન્યાયિક નિયંત્રણો",
+  "vdem-idx-elections": "સ્વચ્છ ચૂંટણીઓ",
+  "vdem-idx-investigations": "અનુમાનિત કાયદા અમલીકરણ",
+  "vdem-idx-laws-parliament": "વિધાનસભાકીય નિયંત્રણો",
+  "vdem-idx-media-speech": "અભિવ્યક્તિ સ્વતંત્રતા",
+  "vdem-idx-religious-minorities": "સામાજિક જૂથ સમાનતા",
+  "vdem-idx-rights-groups": "મૂળ નાગરિક સમાજ",
   "vdem-rose": "{a} ({y0}) થી વધીને {b} ({y1}) થયું"
  }
 }

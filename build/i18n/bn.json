@@ -1376,6 +1376,13 @@
   "vdem-about-title": "পটভূমির রেখাগুলো সম্পর্কে",
   "vdem-fell": "{a} ({y0}) থেকে কমে {b} ({y1}) হয়েছে",
   "vdem-held": "{a} ({y0}–{y1})-এ স্থির ছিল",
+  "vdem-idx-courts": "বিচারবিষয়ক নিয়ন্ত্রণ",
+  "vdem-idx-elections": "সুষ্ঠু নির্বাচন",
+  "vdem-idx-investigations": "পূর্বানুমেয় আইন প্রয়োগ",
+  "vdem-idx-laws-parliament": "আইনসভাগত নিয়ন্ত্রণ",
+  "vdem-idx-media-speech": "মতপ্রকাশের স্বাধীনতা",
+  "vdem-idx-religious-minorities": "সামাজিক গোষ্ঠীর সমতা",
+  "vdem-idx-rights-groups": "মূল নাগরিক সমাজ",
   "vdem-rose": "{a} ({y0}) থেকে বেড়ে {b} ({y1}) হয়েছে"
  }
 }

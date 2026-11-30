@@ -1376,6 +1376,13 @@
   "vdem-about-title": "پس منظر کے خطوط کے بارے میں",
   "vdem-fell": "{a} ({y0}) سے گر کر {b} ({y1}) ہوا",
   "vdem-held": "{a} ({y0}–{y1}) پر برقرار رہا",
+  "vdem-idx-courts": "عدالتی پابندیاں",
+  "vdem-idx-elections": "صاف شفاف انتخابات",
+  "vdem-idx-investigations": "متوقع قانون کا نفاذ",
+  "vdem-idx-laws-parliament": "قانون سازی کی پابندیاں",
+  "vdem-idx-media-speech": "اظہار رائے کی آزادی",
+  "vdem-idx-religious-minorities": "سماجی گروہی مساوات",
+  "vdem-idx-rights-groups": "بنیادی شہری معاشرہ",
   "vdem-rose": "{a} ({y0}) سے بڑھ کر {b} ({y1}) ہوا"
  }
 }

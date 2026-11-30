@@ -1376,6 +1376,13 @@
   "vdem-about-title": "ਪਿਛੋਕੜ ਵਕਰਾਂ ਬਾਰੇ",
   "vdem-fell": "{a} ({y0}) ਤੋਂ ਘਟ ਕੇ {b} ({y1}) ਹੋਇਆ",
   "vdem-held": "{a} ({y0}–{y1}) 'ਤੇ ਸਥਿਰ ਰਿਹਾ",
+  "vdem-idx-courts": "ਨਿਆਇਕ ਰੋਕਾਂ",
+  "vdem-idx-elections": "ਸਾਫ਼ ਚੋਣਾਂ",
+  "vdem-idx-investigations": "ਅਨੁਮਾਨਯੋਗ ਕਾਨੂੰਨ ਲਾਗੂਕਰਨ",
+  "vdem-idx-laws-parliament": "ਵਿਧਾਨਕ ਰੋਕਾਂ",
+  "vdem-idx-media-speech": "ਪ੍ਰਗਟਾਵੇ ਦੀ ਆਜ਼ਾਦੀ",
+  "vdem-idx-religious-minorities": "ਸਮਾਜਿਕ ਸਮੂਹ ਬਰਾਬਰੀ",
+  "vdem-idx-rights-groups": "ਮੂਲ ਨਾਗਰਿਕ ਸਮਾਜ",
   "vdem-rose": "{a} ({y0}) ਤੋਂ ਵਧ ਕੇ {b} ({y1}) ਹੋਇਆ"
  }
 }
