@@ -267,7 +267,16 @@ def parse_vdem(problems):
     except ValueError as exc:
         problems.add("vdem", "not valid JSON: %s" % exc)
         return "{}"
-    meta = doc.get("meta") or {}
+    # a malformed source is reported, never crashed on: every container is
+    # type-checked before its contents are touched, so a list where an object
+    # belongs becomes a problem in the report, not an uncaught exception
+    if not isinstance(doc, dict):
+        problems.add("vdem", "the document is not a JSON object")
+        return "{}"
+    meta = doc.get("meta")
+    if not isinstance(meta, dict):
+        problems.add("vdem", "meta is not an object")
+        meta = {}
     for field in ("source", "country", "coverage", "note"):
         if field not in meta:
             problems.add("vdem", "meta has no %r field" % field)
@@ -277,6 +286,9 @@ def parse_vdem(problems):
             problems.add(where, "needs id and values")
             return
         vals = entry["values"]
+        if not isinstance(vals, dict):
+            problems.add(where, "values is not an object of year -> score")
+            return
         years = sorted(vals)
         if not years:
             problems.add(where, "has no years")
@@ -291,16 +303,25 @@ def parse_vdem(problems):
         if nums and nums != list(range(nums[0], nums[-1] + 1)):
             problems.add(where, "years are not consecutive: %s" % years)
 
-    macro = doc.get("macro") or {}
+    macro = doc.get("macro")
+    if not isinstance(macro, dict):
+        problems.add("vdem", "macro is not an object")
+        macro = {}
     for key in VDEM_MACRO:
         if key not in macro:
             problems.add("vdem", "macro has no %r series" % key)
         else:
             series("vdem macro %s" % key, macro[key])
-    lanes = doc.get("lanes") or {}
+    lanes = doc.get("lanes")
+    if not isinstance(lanes, dict):
+        problems.add("vdem", "lanes is not an object")
+        lanes = {}
     for key in VDEM_LANES:
         if key not in lanes:
             problems.add("vdem", "lanes has no %r series" % key)
+            continue
+        if not isinstance(lanes[key], dict):
+            problems.add("vdem lanes %s" % key, "is not an object")
             continue
         if "label" not in lanes[key]:
             problems.add("vdem lanes %s" % key, "has no label")
