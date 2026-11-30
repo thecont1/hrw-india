@@ -40,6 +40,7 @@ VENDOR = os.path.join(BUILD, "vendor")
 
 EVENTS_CSV = os.path.join(ROOT, "hrw_india_timeline.csv")
 CITES_CSV = os.path.join(ROOT, "hrw_citations.csv")
+VDEM_JSON = os.path.join(ROOT, "src", "data", "vdemIndia.json")
 TEMPLATE = os.path.join(BUILD, "app.html")
 APP_JS = os.path.join(BUILD, "app.js")
 ASSETS = os.path.join(BUILD, "assets")   # favicon, OG image, etc. — served from public/
@@ -243,7 +244,92 @@ def check_references(events, notes, problems):
 
 
 # ------------------------------------------------------------------------ build
-def build_html(events_raw, notes, cite_meta, problems):
+VDEM_LANES = ("laws-parliament", "investigations", "courts", "elections",
+              "rights-groups", "media-speech", "religious-minorities")
+VDEM_MACRO = ("liberalDemocracy", "electoralDemocracy")
+
+
+def parse_vdem(problems):
+    """Read and validate the V-Dem lane scores; return the JSON text to embed.
+
+    Every score must sit on the shared [0, 1] scale — the extract script
+    normalizes the two _osp measurement-model variants — and every series
+    must run through consecutive years, so a curve can never skip a year.
+    """
+    if not os.path.exists(VDEM_JSON):
+        problems.add("vdem", "missing file %s" % VDEM_JSON)
+        return "{}"
+    raw = read(VDEM_JSON)
+    if "</scr" in raw.lower():
+        problems.add("vdem", "the JSON contains '</scr'")
+    try:
+        doc = json.loads(raw)
+    except ValueError as exc:
+        problems.add("vdem", "not valid JSON: %s" % exc)
+        return "{}"
+    # a malformed source is reported, never crashed on: every container is
+    # type-checked before its contents are touched, so a list where an object
+    # belongs becomes a problem in the report, not an uncaught exception
+    if not isinstance(doc, dict):
+        problems.add("vdem", "the document is not a JSON object")
+        return "{}"
+    meta = doc.get("meta")
+    if not isinstance(meta, dict):
+        problems.add("vdem", "meta is not an object")
+        meta = {}
+    for field in ("source", "country", "coverage", "note"):
+        if field not in meta:
+            problems.add("vdem", "meta has no %r field" % field)
+
+    def series(where, entry):
+        if not isinstance(entry, dict) or "id" not in entry or "values" not in entry:
+            problems.add(where, "needs id and values")
+            return
+        vals = entry["values"]
+        if not isinstance(vals, dict):
+            problems.add(where, "values is not an object of year -> score")
+            return
+        years = sorted(vals)
+        if not years:
+            problems.add(where, "has no years")
+            return
+        for y in years:
+            if not re.match(r"^\d{4}$", y):
+                problems.add(where, "year %r is not YYYY" % y)
+            v = vals[y]
+            if not isinstance(v, (int, float)) or not 0 <= v <= 1:
+                problems.add(where, "score %r for %s is outside [0, 1]" % (v, y))
+        nums = [int(y) for y in years if re.match(r"^\d{4}$", y)]
+        if nums and nums != list(range(nums[0], nums[-1] + 1)):
+            problems.add(where, "years are not consecutive: %s" % years)
+
+    macro = doc.get("macro")
+    if not isinstance(macro, dict):
+        problems.add("vdem", "macro is not an object")
+        macro = {}
+    for key in VDEM_MACRO:
+        if key not in macro:
+            problems.add("vdem", "macro has no %r series" % key)
+        else:
+            series("vdem macro %s" % key, macro[key])
+    lanes = doc.get("lanes")
+    if not isinstance(lanes, dict):
+        problems.add("vdem", "lanes is not an object")
+        lanes = {}
+    for key in VDEM_LANES:
+        if key not in lanes:
+            problems.add("vdem", "lanes has no %r series" % key)
+            continue
+        if not isinstance(lanes[key], dict):
+            problems.add("vdem lanes %s" % key, "is not an object")
+            continue
+        if "label" not in lanes[key]:
+            problems.add("vdem lanes %s" % key, "has no label")
+        series("vdem lanes %s" % key, lanes[key])
+    return json.dumps(doc, ensure_ascii=False, sort_keys=True)
+
+
+def build_html(events_raw, notes, cite_meta, vdem_json, problems):
     """Assemble the single-file page from the template, the vendored assets and the data."""
     if not os.path.exists(TEMPLATE):
         problems.add("build", "missing template %s" % TEMPLATE)
@@ -342,6 +428,7 @@ def build_html(events_raw, notes, cite_meta, problems):
     out = out.replace("__CITATIONS__", cites_json, 1)
     out = out.replace("__CITE_EVENTS__", cite_events_json, 1)
     out = out.replace("__CSV__", events_raw, 1)
+    out = out.replace("__VDEM__", vdem_json, 1)
     out = out.replace("__STR_EN__", strings_json, 1)
     out = out.replace("__I18N_V__", i18n_version, 1)
     out = out.replace("__LANGS__", langs_json, 1)
@@ -397,7 +484,7 @@ def check_output(html, problems):
     if html is None:
         return
     for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__CSV__",
-                               "__STR_EN__", "__I18N_V__", "__LANGS__", "__EMBEDDED_PACKS__"]:
+                               "__VDEM__", "__STR_EN__", "__I18N_V__", "__LANGS__", "__EMBEDDED_PACKS__"]:
         if slot in html:
             problems.add("output", "placeholder %s was not filled in" % slot)
     if not html.lstrip().startswith("<!DOCTYPE html>"):
@@ -434,11 +521,12 @@ def run(check_only=False):
     events, events_raw = parse_events(problems)
     notes, _, cite_meta = parse_citations(problems)
     used = check_references(events, notes, problems)
+    vdem_json = parse_vdem(problems)
 
     html = None
     standalone = None
     if not len(problems):
-        html = build_html(events_raw, notes, cite_meta, problems)
+        html = build_html(events_raw, notes, cite_meta, vdem_json, problems)
         if html is not None:
             # the standalone file is the whole paper in one document: fonts
             # travel inside it as data, and every advertised language pack is

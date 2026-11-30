@@ -14,6 +14,11 @@
   var CITE_EVENTS = __CITE_EVENTS__;
   var CITE_TOTAL = Object.keys(CITATIONS).length;
 
+  /* V-Dem v16, India: one expert-coded score per year per lane, all on the
+     same [0, 1] scale. The background curves and the Democracy Index track
+     read it; the extract lives in src/data and the build validates it. */
+  var VDEM = __VDEM__;
+
   /* ------------------------------------------------------------------ *
    * i18n — English is baked in; every other language arrives as a small
    * pack fetched once and cached. T holds the active UI strings, the
@@ -236,8 +241,7 @@
   var RAIL_W    = 220;           // frozen category rail width (desktop)
   var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
   var COLLAPSED_H = 22;          // height of a collapsed category row
-  var RIGHT_PAD = 40;
-  var HEADER_H  = 62;
+  var HEADER_H  = 74;
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
@@ -249,10 +253,21 @@
      Urdu mirrors the timeline: the newest month stands at the right and
      time flows leftward, the way the reader reads. Positions are mirrored
      arithmetically in buildLayout; scrolling is handled in virtual units —
-     v is the distance travelled from the newest end, positive into the
-     past, whichever direction the page reads. In RTL browsers scrollLeft
+     v is the distance travelled from the opening end, positive into the
+     record, whichever direction the page reads. In RTL browsers scrollLeft
      runs negative, so v is simply its negation. */
   var IS_RTL = false;
+  /* which way time runs is the reader's to choose, and independent of the
+     way the page reads. Backward — the default — opens on the newest month
+     and travels into the past; Forward opens on the oldest and travels
+     toward today. Both are mirrored again for a right-to-left script, so
+     the two flips cancel: what matters is which end holds the older years,
+     and that is `mirrored()`, never IS_RTL alone. */
+  var TIME_FWD = false;
+  try {
+    TIME_FWD = document.documentElement.getAttribute("data-time") === "fwd";
+  } catch (e) {}
+  function mirrored() { return IS_RTL !== TIME_FWD; }
   /* px per title line, for line-count fitting: Indic scripts stack vowel
      signs and conjuncts far above and below the line, so their line-height
      is taller (see the script-aware typography rules in the stylesheet);
@@ -296,6 +311,93 @@
      lane by its english name */
   var CAT_ENMAP = {};
   CATS.forEach(function (c) { CAT_ENMAP[c.key] = c.key + " " + c.plain + " " + c.short + " " + c.gloss; });
+
+  /* ------------------------------------------------------------------ *
+   * V-Dem geometry — the background curves.
+   *
+   * Each lane's annual score sits at mid-year (July 1) on the very same
+   * month scale as the events, so a curve and the cards above it agree
+   * about where a year stands, in either reading direction. The path is
+   * monotone cubic (Fritsch–Carlson): smooth through the annual points,
+   * never overshooting a score the way a plain spline would.
+   * ------------------------------------------------------------------ */
+  var VDEM_LANE = {
+    "Parliament & Legislation":     "laws-parliament",
+    "Investigative Agencies":       "investigations",
+    "Judiciary":                    "courts",
+    "Election Commission":          "elections",
+    "Human Rights & Civil Society": "rights-groups",
+    "Media & Speech":               "media-speech",
+    "Religious Minorities":         "religious-minorities"
+  };
+  function fx(v) { return Math.round(v * 100) / 100; }
+  function monotonePath(pts) {
+    var n = pts.length, i;
+    if (!n) return "";
+    if (n === 1) return "M" + fx(pts[0].x) + " " + fx(pts[0].y);
+    var dx = [], m = [], t = [];
+    for (i = 0; i < n - 1; i++) {
+      dx[i] = pts[i + 1].x - pts[i].x;
+      m[i] = dx[i] ? (pts[i + 1].y - pts[i].y) / dx[i] : 0;
+    }
+    t[0] = m[0];
+    for (i = 1; i < n - 1; i++) {
+      if (m[i - 1] * m[i] <= 0) t[i] = 0;
+      else {
+        var w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1];
+        t[i] = (w1 + w2) / (w1 / m[i - 1] + w2 / m[i]);
+      }
+    }
+    t[n - 1] = m[n - 2];
+    var d = "M" + fx(pts[0].x) + " " + fx(pts[0].y);
+    for (i = 0; i < n - 1; i++) {
+      var h = dx[i] / 3;
+      d += "C" + fx(pts[i].x + h) + " " + fx(pts[i].y + h * t[i]) +
+           " " + fx(pts[i + 1].x - h) + " " + fx(pts[i + 1].y - h * t[i + 1]) +
+           " " + fx(pts[i + 1].x) + " " + fx(pts[i + 1].y);
+    }
+    return d;
+  }
+  /* the plotted points: every scored year the canvas actually covers,
+     sorted by physical x so the path reads left to right either way */
+  function vdemPoints(values, layout, yFor) {
+    var firstYear = Math.floor(layout.earliestAbs / 12);
+    var pts = [];
+    Object.keys(values).forEach(function (ys) {
+      var y = +ys;
+      if (y < firstYear || !Object.prototype.hasOwnProperty.call(layout.vdemX, y)) return;
+      pts.push({ year: y, x: layout.vdemX[y], y: yFor(values[ys]) });
+    });
+    pts.sort(function (a, b) { return a.x - b.x; });
+    return pts;
+  }
+  /* line + closed area. the first score carries back flat to the record's
+     start, and the last score carries on to March of the following year
+     where the fade mask lets it go, so the ribbon spans the whole record
+     and never ends on a hard cutoff */
+  function vdemPaths(values, layout, yFor, floorY) {
+    var pts = vdemPoints(values, layout, yFor);
+    if (pts.length < 2) return null;
+    var firstYear = 0, lastYear = 0;
+    pts.forEach(function (p) {
+      if (!firstYear || p.year < firstYear) firstYear = p.year;
+      if (p.year > lastYear) lastYear = p.year;
+    });
+    var extras = [];
+    var fade = layout.vdemFade;
+    if (fade) extras.push({ x: fade.to, y: yFor(values[String(lastYear)]), year: lastYear });
+    if (layout.vdemHead != null && values[String(firstYear)] != null &&
+        (layout.vdemHead < pts[0].x || layout.vdemHead > pts[pts.length - 1].x))
+      extras.push({ x: layout.vdemHead, y: yFor(values[String(firstYear)]), year: firstYear });
+    if (extras.length) {
+      pts = pts.concat(extras);
+      pts.sort(function (a, b) { return a.x - b.x; });
+    }
+    var line = monotonePath(pts);
+    var area = line + "L" + fx(pts[pts.length - 1].x) + " " + fx(floorY) +
+               "L" + fx(pts[0].x) + " " + fx(floorY) + "Z";
+    return { line: line, area: area, pts: pts };
+  }
 
   /* ------------------------------------------------------------------ *
    * CSV ingestion
@@ -379,7 +481,12 @@
        throw in new Array(). the empty-timeline path takes over instead */
     if (!isFinite(latestAbs) || !isFinite(earliestAbs) || latestAbs < earliestAbs) return null;
     var totalMonths = latestAbs - earliestAbs + 1;
-    var totalWidth  = PAD + totalMonths * MONTH_W + RIGHT_PAD;
+    /* both chronological ends reserve the frozen rail's clearance, before any
+       mirroring: whichever end the reader opens on — newest or oldest, in
+       either reading direction — must begin clear of the category margin.
+       Mirroring swaps the ends but never the clearance, so a Forward canvas
+       can no longer slide its first cards under the rail. */
+    var totalWidth  = PAD + totalMonths * MONTH_W + PAD;
 
     function monthX(abs) { return PAD + (latestAbs - abs) * MONTH_W; }
 
@@ -454,8 +561,9 @@
         });
         if (cl.start + cl.w > maxEnd) maxEnd = cl.start + cl.w;
       });
-      /* the canvas must be wide enough for a group that spills past the final month */
-      totalWidth = Math.max(totalWidth, maxEnd + RIGHT_PAD);
+      /* the canvas must be wide enough for a group that spills past the final
+         month, and the spill end keeps the same rail clearance as the other */
+      totalWidth = Math.max(totalWidth, maxEnd + PAD);
       return { cat: cat.key, cards: cards, subRows: subrows.length };
     });
 
@@ -474,11 +582,12 @@
                    boundary: PAD + (jOff + 1) * MONTH_W });
     }
 
-    /* Urdu reads right to left, so time does too: every physical x is mirrored
-       about the canvas and the newest month stands at the right edge, where
-       the reader begins. Scroll positions are unaffected here — the virtual
-       scroll abstraction handles those — this transform is purely geometric. */
-    if (IS_RTL) {
+    /* Urdu reads right to left, so time does too; a reader who chose Forward
+       has asked for the opposite order again. Either flip mirrors every
+       physical x about the canvas, and the two together cancel. Scroll
+       positions are unaffected here — the virtual scroll abstraction handles
+       those — this transform is purely geometric. */
+    if (mirrored()) {
       lanes.forEach(function (l) {
         l.cards.forEach(function (ev) {
           if (ev.category === "Citations") return;
@@ -492,9 +601,103 @@
       });
     }
 
+    /* V-Dem years land on the same scale as the events: mid-year, July 1,
+       mirrored with everything else. The fade runs from December of the last
+       scored year to March of the next one — the unrated months dissolve
+       rather than end on a cutoff. A canvas that never reaches the unrated
+       year carries no fade at all. */
+    var vdemX = {}, vdLast = 0;
+    Object.keys(VDEM.lanes).forEach(function (k) {
+      Object.keys(VDEM.lanes[k].values).forEach(function (ys) {
+        var y = +ys;
+        if (y > vdLast) vdLast = y;
+        if (Object.prototype.hasOwnProperty.call(vdemX, y)) return;
+        var x = PAD + (latestAbs - (y * 12 + 6)) * MONTH_W + MONTH_W / 2;
+        vdemX[y] = mirrored() ? totalWidth - x : x;
+      });
+    });
+    var vdemFade = null;
+    if (vdLast && latestAbs >= (vdLast + 1) * 12 + 2) {
+      var xf = PAD + (latestAbs - (vdLast * 12 + 11)) * MONTH_W + MONTH_W / 2;
+      var xt = PAD + (latestAbs - ((vdLast + 1) * 12 + 2)) * MONTH_W + MONTH_W / 2;
+      vdemFade = { from: mirrored() ? totalWidth - xf : xf,
+                   to: mirrored() ? totalWidth - xt : xt };
+    }
+    /* the head: the first scored year carries back to the record's own start,
+       so the ribbon begins with the record rather than half a year into it.
+       The start of a year is its January boundary — the far edge of the
+       January cell — clamped to the earliest month the cards stand in. */
+    var vdemHead = null;
+    if (vdLast) {
+      var fy = Math.floor(earliestAbs / 12);
+      var xh = Math.min(PAD + (latestAbs - fy * 12 + 1) * MONTH_W,
+                        PAD + totalMonths * MONTH_W);
+      vdemHead = mirrored() ? totalWidth - xh : xh;
+    }
+
     return { events: events, totalMonths: totalMonths, totalWidth: totalWidth, pad: PAD,
              monthLabels: monthLabels, years: years, lanes: lanes,
-             totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs };
+             totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs,
+             vdemX: vdemX, vdemFade: vdemFade, vdemLast: vdLast, vdemHead: vdemHead };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Lane geometry — one calculation, two readers.
+   *
+   * The live timeline fits its rows into the measured rows window; the
+   * desktop overview asks the same function for the natural, uncollapsed
+   * stack with a zero origin, so the miniature has bounds of its own and
+   * owes nothing to the viewport it is drawn over. `stack` carries
+   * { stackTop, bandsHeight, bandsBottom }; the live caller passes its
+   * metrics object unchanged.
+   * ------------------------------------------------------------------ */
+  function computeLaneRows(layout, collapsed, stack) {
+    if (!layout) return { rows: [], bottom: 0 };
+    /* row pitch floor: guarantees three full title lines whatever the script,
+       and lets the canvas scroll rather than compress below readability */
+    var MIN_PITCH = Math.ceil(CARD_CHROME + 3 * TITLE_LH + 8);
+    var CITE_KEY = "Citations";
+    /* the Citations strip never leaves the flow: opening the cover is a
+       purely additive overlay, so no lane position, rail row or strip
+       changes by a pixel at the moment of the click — the curtain simply
+       covers what is already there, and nothing can jump */
+    var flowExpanded = layout.lanes.filter(function (l) { return l.cat !== CITE_KEY && !collapsed[l.cat]; });
+    var nCollapsed = layout.lanes.length - flowExpanded.length;
+    var avail = Math.max(120, stack.bandsHeight - nCollapsed * COLLAPSED_H);
+    var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
+    var pitch = Math.max(avail / totalSub, MIN_PITCH);
+    /* the overview asks for equal lanes: every lane takes the same height and
+       a lane with more sub-rows packs them closer instead of growing taller */
+    var equalH = stack.equalLaneH || 0;
+    var out = [], y = stack.stackTop;
+    layout.lanes.forEach(function (lane) {
+      var isCover = lane.cat === CITE_KEY && !collapsed[lane.cat];
+      if (isCover) {
+        /* the panel is a fixed reading surface: cards flow down newspaper
+           columns and the columns run sideways, so there is nothing to
+           estimate — the browser packs real card heights itself */
+        out.push({ lane: lane, y: stack.stackTop, h: stack.bandsBottom - stack.stackTop,
+                   collapsed: false, cover: true });
+      }
+      var isC = lane.cat === CITE_KEY ? true : !!collapsed[lane.cat];
+      /* the citations strip is a resting state, not a collapsed-afterthought:
+         it must be tall enough to carry its own title */
+      var stripH = stack.citeStripH || 46;
+      var h = isC ? (lane.cat === CITE_KEY ? stripH : COLLAPSED_H)
+                  : (equalH || Math.max(46, lane.subRows * pitch));
+      var rowPitch = isC ? 0 : h / lane.subRows;
+      /* lines first, then the card is exactly as tall as the text it holds:
+         fixed-pixel heights clamped against fractional line budgets were
+         what cut glyphs mid-line and left dead space at the card foot */
+      /* a card's title may run to three lines and the card grows to fit
+         them; past the third the clamp ellipses the rest, and the full title
+         stays in the drawer, the preview and the card's own aria-label */
+      var lines = isC ? 0 : Math.max(1, Math.min(3, Math.floor((rowPitch - 8 - CARD_CHROME) / TITLE_LH)));
+      var cardH = isC ? 0 : Math.max(34, Math.ceil(CARD_CHROME + lines * TITLE_LH));
+      out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
+      y += h;
+    });
+    return { rows: out, bottom: y };
   }
 
   /* ------------------------------------------------------------------ *
@@ -528,13 +731,16 @@
     var xAt = function (i) { return L.totalMonths > 1 ? x0 + (x1 - x0) * i / (L.totalMonths - 1) : x0; };
     var ticks = [];
     for (var i = 0; i < L.totalMonths; i++) ticks.push(i);
+    /* the rule stops where the category margin begins; the overview mirrors
+       that margin to the far end in RTL, so the end is a parameter too */
+    var xEnd = props.right != null ? props.right : L.totalWidth;
     return html`
       <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
-        <line class="axis-line" x1=${props.left} y1=${props.lineY} x2=${L.totalWidth} y2=${props.lineY} />
+        <line class="axis-line" x1=${props.left} y1=${props.lineY} x2=${xEnd} y2=${props.lineY} />
         <g transform=${"translate(0," + props.lineY + ")"}>
           ${ticks.map(function (i) {
             var m = L.monthLabels[i];
-            var x = IS_RTL ? L.totalWidth - xAt(i) : xAt(i);
+            var x = mirrored() ? L.totalWidth - xAt(i) : xAt(i);
             return html`<g class="tick" key=${i} transform=${"translate(" + x + ",0)"}>
               <line class="month-tick" y2="4"></line>
               <text class=${m.jan ? "month-label year-label" : "month-label"} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
@@ -548,12 +754,6 @@
             </g>`;
           })}
         </g>
-        ${IS_RTL
-          ? html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-older"]}</text>`
-          : html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-newer"]}</text>`}
-        ${IS_RTL
-          ? html`<text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-newer"]} →</text>`
-          : html`<text class="axis-dir" x=${L.totalWidth - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-older"]} →</text>`}
       </svg>`;
   }
 
@@ -639,12 +839,23 @@
       style.left = props.x + "px"; style.top = props.y + "px"; style.width = CARD_W + "px";
       style.height = props.autoH ? "auto" : props.cardH + "px";
     }
+    /* the overview passes preview handlers: the miniature is only a few
+       pixels wide, so hover and keyboard focus both raise the same
+       non-interactive sneak preview. the button, its label and its
+       activation are exactly the live card's — nothing here is a fake hit
+       target */
+    var pv = props.onPreview;
     return html`
       <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "")}
            aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title)}
+           aria-describedby=${props.previewed ? "ov-preview" : undefined}
            data-abs=${props.flow ? ev._abs : undefined}
-           data-evid=${props.flow ? ev.id : undefined}
+           data-evid=${props.flow || pv ? ev.id : undefined}
            style=${style}
+           onMouseEnter=${pv ? function (e) { pv(ev, e.currentTarget); } : undefined}
+           onMouseLeave=${pv ? function () { props.onPreviewEnd(ev); } : undefined}
+           onFocus=${pv ? function (e) { pv(ev, e.currentTarget); } : undefined}
+           onBlur=${pv ? function () { props.onPreviewEnd(ev); } : undefined}
            onClick=${function () { props.onSelect(ev); }}>
         <span class="bar" style=${{ background: cat.color }}></span>
         <span class="card-meta">
@@ -655,7 +866,7 @@
         </span>
         ${isCite
           ? html`<span class="cite-body">${citeSegs(ev.summary)}</span>`
-          : html`<span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${ev.blurb || ev.title}</span>`}
+          : html`<span class="card-title" style=${{ WebkitLineClamp: String(Math.min(3, props.lines || 3)) }}>${ev.title}</span>`}
       </button>`;
   }
 
@@ -667,14 +878,25 @@
     var cat = e && (CATMAP[e.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: e.category });
     var ref = useRef(null);
     var restoreTo = useRef(null);
+    /* the desktop overview suspends the whole live surface, drawer included.
+       a ref, not a dep: suspension must never re-run the focus choreography,
+       or the pane would pull focus out of the overview and hand it back to
+       the wrong place on the way out */
+    var suspRef = useRef(props.suspended);
+    suspRef.current = props.suspended;
+
+    /* the pane is unreachable while the overview holds the screen */
+    useEffect(function () {
+      var d = ref.current;
+      if (d) d.inert = !props.open || !!props.suspended;
+    }, [props.open, props.suspended]);
 
     /* move focus into the dialog on open, and back to the card on close */
     useEffect(function () {
       var d = ref.current;
       if (!d) return;
-      /* a closed drawer is not a stop on the keyboard's journey */
-      d.inert = !props.open;
       if (props.open) {
+        if (suspRef.current) return;
         restoreTo.current = document.activeElement;
         var first = d.querySelector(".icon-btn");
         (first || d).focus();
@@ -688,6 +910,10 @@
     useEffect(function () {
       if (!props.open) return;
       function onOutside(e) {
+        if (suspRef.current) return;   /* the overview owns the screen: its clicks are not dismissals */
+        /* entering the overview is not a dismissal either — the pane must
+           still be standing when the reader comes back */
+        if (e.target.closest && e.target.closest(".overview-btn")) return;
         var d = ref.current;
         if (d && d.contains(e.target)) return;   /* inside the pane: keep it open */
         props.onClose();
@@ -737,6 +963,329 @@
           <button class="nav-btn" onClick=${function () { props.onStep(1); }} disabled=${props.pos < 0}>${T["next-event"]} →</button>
         </div>
       </aside>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * TimelineOverview — the whole record on one wide screen.
+   *
+   * Not a second layout: the same canvas, the same lane rows, the same
+   * cards and the same axis, drawn once at natural size and shrunk by a
+   * single uniform scale until the entire span fits the window. Nothing
+   * here scrolls, in either axis, by any gesture. The cards are a few
+   * pixels wide by construction, so hover and keyboard focus both raise
+   * the same non-interactive preview, and activating one hands the reader
+   * back to the live timeline standing on that very event.
+   * ------------------------------------------------------------------ */
+  var OV_PREVIEW_W = 300;
+  var OV_MARK_PX = 18;   /* on-screen height of one event mark */
+  var OV_MIN_ROW_PX = 4; /* floor per sub-row when equal lanes pack a dense lane */
+  var OV_YEARS_PX = 42;  /* the year scale band below the record (.ov-years) */
+
+  /* one horizon ribbon per lane: the lane's own hue as a soft area wash and
+     a hairline stroke, drawn beneath the event marks and never taking a
+     pointer event. the stroke is measured on screen (1.5px), so it stays a
+     hairline at any scale the plate is shrunk to. */
+  function VdemRibbon(props) {
+    var layout = props.layout, lm = props.lm, scale = props.scale || 1;
+    var laneKey = VDEM_LANE[lm.lane.cat];
+    var series = laneKey ? VDEM.lanes[laneKey] : null;
+    var paths = useMemo(function () {
+      if (!series) return null;
+      var ins = lm.h * 0.06;
+      return vdemPaths(series.values, layout,
+                       function (v) { return ins + (1 - v) * (lm.h - 2 * ins); }, lm.h);
+    }, [layout, lm.h, series]);
+    if (!paths) return null;
+    var uid = "vd-ov-" + laneKey;
+    var fade = layout.vdemFade;
+    return html`
+      <svg class="vdem-ribbon" width=${layout.totalWidth} height=${lm.h}
+           viewBox=${"0 0 " + layout.totalWidth + " " + lm.h} aria-hidden="true">
+        <defs>
+          <linearGradient id=${uid + "-f"} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--lane)" stop-opacity="0.16"></stop>
+            <stop offset="1" stop-color="var(--lane)" stop-opacity="0.01"></stop>
+          </linearGradient>
+          ${fade && html`<linearGradient id=${uid + "-m"} gradientUnits="userSpaceOnUse"
+              x1=${fade.from} y1="0" x2=${fade.to} y2="0">
+            <stop offset="0" stop-color="#ffffff"></stop>
+            <stop offset="1" stop-color="#000000"></stop>
+          </linearGradient>
+          <mask id=${uid + "-k"} maskUnits="userSpaceOnUse" x="0" y="0"
+                width=${layout.totalWidth} height=${lm.h}>
+            <rect x="0" y="0" width=${layout.totalWidth} height=${lm.h}
+                  fill=${"url(#" + uid + "-m)"}></rect>
+          </mask>`}
+        </defs>
+        <g mask=${fade ? "url(#" + uid + "-k)" : undefined}>
+          <path d=${paths.area} fill=${"url(#" + uid + "-f)"}></path>
+          <path d=${paths.line} fill="none" stroke="var(--lane)"
+                stroke-width=${1.5 / scale} stroke-opacity=${props.hover ? 0.85 : 0.45}
+                stroke-linecap="round"></path>
+        </g>
+      </svg>`;
+  }
+
+  function TimelineOverview(props) {
+    var layout = props.layout;
+    var stageRef = useRef(null);
+    var canvasRef = useRef(null);
+    var downRef = useRef(null);
+    /* the plate takes the keyboard on entry: focus stands on the first mark
+       so Tab walks the record from inside the overview. that programmatic
+       focus stays quiet — the preview is the reader's own hover or focus,
+       not an automatic callout pinned over the scrub on arrival */
+    var entryFocus = useRef(true);
+    useEffect(function () {
+      var el = canvasRef.current;
+      var card = el && el.querySelector(".card");
+      if (card) card.focus({ preventScroll: true });
+    }, []);
+    var sb = useState(function () {
+      return { w: Math.max(320, window.innerWidth - 48 - 176),
+               h: Math.max(200, window.innerHeight - (props.headH || HEADER_H) - 40) };
+    });
+    var box = sb[0], setBox = sb[1];
+    var sp = useState(null); var prev = sp[0], setPrev = sp[1];
+    /* the year scrub: a hairline across all seven lanes and one plain-English
+       callout for the lane under the pointer. state changes only when the
+       year or lane actually changes, so a sweep across the plate re-renders
+       a handful of times, not once per pointer sample */
+    var ss = useState(null); var scrub = ss[0], setScrub = ss[1];
+
+    /* the miniature's own bounds: the seven event lanes, each the same height,
+       and a zero origin — the viewport it is drawn over has no say in how tall
+       the record is. Citations are not part of the shape of the decade: the
+       endnotes live in the details and in their own reading panel, so the
+       overview carries no strip for them.
+       equal lanes mean a lane with more sub-rows brings its cards closer
+       together rather than standing taller than its neighbours: the stage is
+       divided by the lane count, and each lane divides its own share by its
+       sub-rows. one uniform scale, centred, and no gesture ever scrolls it. */
+    var ovLanes = layout.lanes.filter(function (l) { return l.cat !== "Citations"; });
+    var laneCount = ovLanes.length || 1;
+    var maxSub = ovLanes.reduce(function (a, l) { return Math.max(a, l.subRows); }, 1);
+    var contentW = layout.totalWidth;
+    var scaleW = box.w / contentW;
+    /* the year scale is part of the plate, not an overflow: its 42px band is
+       reserved out of the stage before the lane height, the scale and the
+       vertical centring are derived, so the whole record AND its year scale
+       always sit inside the frame — records above the axis, axis within it */
+    var stageH = Math.max(120, box.h - OV_YEARS_PX);
+    /* a short window closes the rows rather than cropping the record: the
+       densest lane keeps a legible minimum per sub-row, and the scale gives
+       way before any lane is cut off */
+    var lanePx = Math.max(maxSub * OV_MIN_ROW_PX, stageH / laneCount);
+    var contentH = lanePx * laneCount / scaleW;
+    var rows = computeLaneRows({ lanes: ovLanes }, {},
+                               { stackTop: 0, bandsHeight: contentH, bandsBottom: contentH,
+                                 equalLaneH: contentH / laneCount }).rows;
+    var lanesBottom = rows.reduce(function (a, r) { return Math.max(a, r.y + r.h); }, 0);
+    contentH = lanesBottom;
+
+    /* measure the stage rather than assume it: the header wraps, the
+       window resizes, and a stale box would either crop the record or
+       leave it floating off centre. clientWidth/Height, not the client
+       rect — the entrance animation scales the frame, and a rect measured
+       mid-flight would feed the shrink back into the scale for good. */
+    useEffect(function () {
+      function measure() {
+        var el = stageRef.current; if (!el) return;
+        var w = el.clientWidth, h = el.clientHeight;
+        if (w < 1 || h < 1) return;
+        setBox(function (b) {
+          return (Math.abs(b.w - w) < 0.5 && Math.abs(b.h - h) < 0.5)
+            ? b : { w: w, h: h };
+        });
+      }
+      measure();
+      window.addEventListener("resize", measure);
+      var ro = null;
+      if (window.ResizeObserver && stageRef.current) {
+        ro = new ResizeObserver(measure);
+        ro.observe(stageRef.current);
+      }
+      return function () {
+        window.removeEventListener("resize", measure);
+        if (ro) ro.disconnect();
+      };
+    }, []);
+
+    var scale = Math.max(0.0001, Math.min(box.w / contentW, stageH / contentH));
+    var tx = (box.w - contentW * scale) / 2;
+    /* centre the record in the space above the reserved year band, so the
+       band's own 42px always lands inside the stage below it */
+    var ty = (stageH - contentH * scale) / 2;
+
+    /* one preview, positioned from the card's transformed rect. anchoring
+       by `bottom` when it sits above the card means its own height never
+       has to be known — the box can be as tall as the title needs */
+    function show(ev, el) {
+      if (!el) return;
+      if (entryFocus.current) { entryFocus.current = false; return; }
+      var r = el.getBoundingClientRect();
+      var pad = 10;
+      var left = Math.max(pad, Math.min(r.left + r.width / 2 - OV_PREVIEW_W / 2,
+                                        window.innerWidth - OV_PREVIEW_W - pad));
+      var above = r.top > 170;
+      setPrev({
+        ev: ev, left: left,
+        pos: above ? { bottom: (window.innerHeight - r.top + 10) + "px" }
+                   : { top: (r.bottom + 10) + "px" }
+      });
+    }
+    function hide(ev) {
+      setPrev(function (p) { return p && p.ev.id === ev.id ? null : p; });
+    }
+    function activate(ev) {
+      setPrev(null);
+      props.onPick(ev);
+    }
+
+    function onScrub(e) {
+      var el = stageRef.current; if (!el) return;
+      var r = el.getBoundingClientRect();
+      var cx = (e.clientX - r.left - tx) / scale;
+      var cy = (e.clientY - r.top - ty) / scale;
+      var lane = null, year = null;
+      rows.forEach(function (lm) { if (cy >= lm.y && cy < lm.y + lm.h) lane = lm; });
+      layout.years.forEach(function (yr) { if (cx >= yr.left && cx < yr.right) year = yr; });
+      if (!lane || !year || !VDEM_LANE[lane.lane.cat]) { setScrub(null); return; }
+      setScrub(function (s) {
+        if (s && s.year === year.year && s.cat === lane.lane.cat) return s;
+        return { year: year.year, cat: lane.lane.cat, mid: year.mid,
+                 sx: r.left + tx + year.mid * scale,
+                 top: r.top + ty, bottom: r.top + ty + contentH * scale };
+      });
+    }
+
+    var scrubCat = scrub ? (CATMAP[scrub.cat] || null) : null;
+    var scrubSay = null;
+    if (scrub && scrubCat) {
+      var sv = VDEM.lanes[VDEM_LANE[scrub.cat]].values;
+      var y0 = Math.floor(layout.earliestAbs / 12);
+      var va = sv[String(y0)], vb = sv[String(scrub.year)];
+      if (va != null && vb != null) {
+        var dv = vb - va;
+        var vk = Math.abs(dv) < 0.005 ? "vdem-held" : (dv < 0 ? "vdem-fell" : "vdem-rose");
+        scrubSay = scrubCat.plain + ": " + fill(T[vk], {
+          a: va.toFixed(2), y0: fmtYearNum(y0), b: vb.toFixed(2), y1: fmtYearNum(scrub.year) });
+      }
+    }
+
+    var prevCat = prev ? (CATMAP[prev.ev.category] || { plain: prev.ev.category, ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" }) : null;
+
+    return html`
+      <div class="ov-region" id="timeline-overview" role="region"
+           aria-label=${T["overview-region"]}
+           onPointerDown=${function (e) {
+             downRef.current = { x: e.clientX, y: e.clientY,
+                                 card: !!(e.target.closest && e.target.closest(".card")) };
+           }}
+           onClick=${function (e) {
+             if (e.target.closest && e.target.closest(".card")) return;
+             /* a press that travelled, or one that began on a mark and ended
+                off it, is a drag — not a click on blank space */
+             var d = downRef.current; downRef.current = null;
+             if (!d || d.card) return;
+             if (Math.abs(e.clientX - d.x) > 4 || Math.abs(e.clientY - d.y) > 4) return;
+             props.onDismiss();
+           }}>
+        <div class="ov-frame">
+          <div class="ov-margin">
+            <span class="ov-margin-rule" aria-hidden="true"
+                  style=${{ top: ty + "px", height: (contentH * scale) + "px" }}></span>
+            ${rows.map(function (lm) {
+              var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", plain: lm.lane.cat };
+              /* the lane's V-Dem index, named under the category: the curve
+                 behind the marks is that index, and the cell says so */
+              var idxKey = VDEM_LANE[lm.lane.cat];
+              var idxSeries = idxKey ? VDEM.lanes[idxKey] : null;
+              var idxLabel = idxSeries ? (T["vdem-idx-" + idxKey] || idxSeries.label) : null;
+              return html`<div key=${lm.lane.cat} class=${"ov-cat" + (lm.lane.cat === "Citations" ? " cite" : "")}
+                  style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}>
+                <span class="ov-cat-stripe" style=${{ background: cat.color }}></span>
+                <span class="ov-cat-text">
+                  <span class="ov-cat-name">${cat.plain}</span>
+                  ${idxLabel && html`<span class="ov-cat-idx">${idxLabel}</span>`}
+                </span>
+                <span class="ov-cat-count">${lm.lane.cards.length}</span>
+              </div>`;
+            })}
+          </div>
+          <div class="ov-stage" ref=${stageRef} onPointerMove=${onScrub}
+               onPointerLeave=${function () { setScrub(null); }}>
+            <div class="ov-canvas" ref=${canvasRef}
+                 style=${{ width: contentW + "px", height: contentH + "px",
+                           "--ov-ring": (5 / scale) + "px",
+                           transform: "translate(" + tx + "px," + ty + "px) scale(" + scale + ")" }}>
+              ${rows.map(function (lm) {
+                var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", plain: lm.lane.cat };
+                return html`<div key=${lm.lane.cat}
+                    class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
+                    style=${{ left: 0, top: lm.y + "px", width: contentW + "px", height: lm.h + "px",
+                              "--lane": cat.color }}>
+                  <${VdemRibbon} layout=${layout} lm=${lm} scale=${scale}
+                      hover=${!!(scrub && scrub.cat === lm.lane.cat)} />
+                  ${lm.collapsed ? null : lm.lane.cards.map(function (ev) {
+                    /* at this scale a card's hairline border and 3px colour
+                       bar would both round away to nothing, so the mark is
+                       painted in the category's own hue and given a height
+                       measured on screen, centred in its own sub-row */
+                    var cell = Math.max(2 / scale, Math.min(lm.rowPitch - 14, OV_MARK_PX / scale));
+                    return html`<${Card} key=${ev.id} ev=${ev}
+                      x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - cell) / 2}
+                      cardH=${cell} lines=${lm.lines}
+                      previewed=${!!(prev && prev.ev.id === ev.id)}
+                      onPreview=${show} onPreviewEnd=${hide}
+                      onSelect=${activate} />`;
+                  })}
+                </div>`;
+              })}
+            </div>
+            <div class="ov-grid" aria-hidden="true"
+                 style=${{ left: tx + "px", width: (contentW * scale) + "px" }}>
+              ${rows.map(function (lm) {
+                return html`<span key=${lm.lane.cat} class="ov-rule" style=${{ top: (ty + lm.y * scale) + "px" }}></span>`;
+              })}
+              <span class="ov-rule base" style=${{ top: (ty + lanesBottom * scale) + "px" }}></span>
+              ${scrub && html`<span class="ov-hairline"
+                  style=${{ left: (scrub.mid * scale) + "px", top: ty + "px",
+                            height: (contentH * scale) + "px" }}></span>`}
+            </div>
+            <div class="ov-years" style=${{ top: (ty + lanesBottom * scale) + "px" }}>
+              ${layout.years.map(function (yr) {
+                return html`<span key=${yr.year} class="ov-year" aria-hidden="true"
+                    style=${{ left: (tx + yr.left * scale) + "px", width: ((yr.right - yr.left) * scale) + "px" }}>
+                  ${fmtYearNum(yr.year)}</span>`;
+              })}
+              ${layout.years.map(function (yr) {
+                return html`<span key=${"t" + yr.year} class="ov-year-tick" aria-hidden="true"
+                    style=${{ left: (tx + yr.boundary * scale) + "px" }}></span>`;
+              })}
+            </div>
+          </div>
+        </div>
+        ${prev && html`<div class="ov-preview" id="ov-preview" role="tooltip"
+            style=${Object.assign({ left: prev.left + "px", width: OV_PREVIEW_W + "px" }, prev.pos)}>
+          <span class="ovp-say">${T["overview-preview"]}</span>
+          <span class="ovp-top">
+            <span class="ovp-date">${prev.ev._disp || prev.ev.date}</span>
+            <span class="ovp-cat" style=${{ color: prevCat.ink, background: prevCat.tint }}>${prevCat.plain}</span>
+          </span>
+          <span class="ovp-title">${prev.ev.title}</span>
+        </div>`}
+        ${scrub && scrubSay && !prev && html`<div class="ov-scrub" role="status"
+            style=${Object.assign({
+              left: Math.max(8, Math.min(scrub.sx - OV_PREVIEW_W / 2,
+                                         window.innerWidth - OV_PREVIEW_W - 8)) + "px",
+              width: OV_PREVIEW_W + "px" },
+              scrub.top > 120 ? { bottom: (window.innerHeight - scrub.top + 8) + "px" }
+                              : { top: (scrub.bottom + 8) + "px" })}>
+          <span class="ovs-year">${fmtYearNum(scrub.year)}</span>
+          <span class="ovs-say">${scrubSay}</span>
+        </div>`}
+      </div>`;
   }
 
   /* ------------------------------------------------------------------ *
@@ -897,12 +1446,8 @@
           swc.style.width = r3.width + "px";
           swc.style.height = r3.height + "px";
           swc.style.zIndex = "111";
-          /* the field and the close control stand at one height */
-          if (hb && x) {
-            var hh2 = Math.max(xr.height, r3.height);
-            x.style.height = hh2 + "px";
-            swc.style.height = hh2 + "px";
-          }
+          /* each clone keeps its own measured height: the field must stand
+             exactly as tall open as closed, never stretched to the button */
         }
         var mh = document.querySelector(".topbar .masthead"), mc = mastRef.current;
         if (mh && mc) {
@@ -995,6 +1540,15 @@
             }))}
           </div>
           <div class="mmenu-sec">
+            <div class="mmenu-title">${T["menu-time"]}</div>
+            ${flow([["back", T["time-back"]], ["fwd", T["time-fwd"]]].map(function (d) {
+              return html`<button key=${d[0]} class=${"mmenu-link" + (props.timeDir === d[0] ? " active" : "")}
+                  aria-pressed=${props.timeDir === d[0] ? "true" : "false"}
+                  onClick=${function () { props.onSetTime(d[0]); props.onClose(); }}>
+                ${d[1]}${tick(props.timeDir === d[0])}</button>`;
+            }))}
+          </div>
+          <div class="mmenu-sec">
             <div class="mmenu-title">${T["jump-tip"]}</div>
             ${flow(props.years.map(function (y) {
               return html`<button key=${y.y} class=${"mmenu-link mmenu-year" + (y.future ? " future" : "")}
@@ -1002,6 +1556,12 @@
                   onClick=${function () { props.onJump({ target: { value: String(y.y) } }); props.onClose(); }}>
                 ${y.y}</button>`;
             }))}
+          </div>
+          <div class="mmenu-sec">
+            <div class="mmenu-title">${T["vdem-about-title"]}</div>
+            <p class="mmenu-note">${T["vdem-about-body"]}</p>
+            <a class="mmenu-link mmenu-ext" href="https://v-dem.net" target="_blank" rel="noopener"
+                dir="ltr">v-dem.net ↗</a>
           </div>
           <div class="mmenu-foot">
             <div class="mmenu-brand">
@@ -1059,6 +1619,10 @@
     }
 
 function TopBar(props) {
+    /* the open Citations panel is a reading surface of its own: the header
+       offers its sort order, not a miniature of a record the reader has
+       stepped out of. the exit toggle stays while the overview holds the
+       screen, so the way back is never hidden */
     return html`
       <header class="topbar">
         <div class="masthead">
@@ -1066,6 +1630,10 @@ function TopBar(props) {
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
+          ${props.overviewAvailable && (props.overview || !props.citeOpen) && html`<button class="reset-btn overview-btn"
+              onClick=${props.onToggleOverview} title=${T["overview-tip"]}
+              aria-controls="timeline-overview" aria-expanded=${props.overview ? "true" : "false"}>
+            ${props.overview ? T["overview-exit"] : T["overview-open"]}</button>`}
           <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
               title=${T["theme-tip"]}>
             ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
@@ -1077,10 +1645,6 @@ function TopBar(props) {
               title=${T["sort-tip"]}>
             ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}
           ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
-          <${Dropdown} className="year-dd" value=${props.jump} title=${T["jump-tip"]}
-              ariaLabel=${T["jump-placeholder"]} placeholder=${T["jump-placeholder"]}
-              options=${props.years.map(function (y) { return { v: y.y, label: String(y.y), disabled: y.future }; })}
-              onPick=${function (v) { props.onJump({ target: { value: v } }); }} />
           ${searchBox(props, "hdr")}
           <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label="Menu">
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
@@ -1126,7 +1690,6 @@ function TopBar(props) {
     var allEvents = s0[0], setAllEvents = s0[1];
 
     var s2 = useState(null); var selected = s2[0], setSelected = s2[1];
-    var s4 = useState("");   var jump = s4[0], setJump = s4[1];
     var s5 = useState(null); var drag = s5[0], setDrag = s5[1];
     var s6 = useState("");   var query = s6[0], setQuery = s6[1];
     var s7 = useState(false); var dropOpen = s7[0], setDropOpen = s7[1];
@@ -1147,6 +1710,9 @@ function TopBar(props) {
       return document.documentElement.getAttribute("data-theme") || "light";
     });  var theme = s15[0], setTheme = s15[1];
     var s14 = useState(null);  var pendingCite = s14[0], setPendingCite = s14[1];
+    var sTime = useState(function () { return TIME_FWD ? "fwd" : "back"; });
+    var timeDir = sTime[0], setTimeDir = sTime[1];
+    var timeFlip = useRef(null);
     var s11 = useState(false);  var coverClosing = s11[0], setCoverClosing = s11[1];
     var s16 = useState("en");   var lang = s16[0], setLang = s16[1];
     var s17 = useState(false);  var langLoading = s17[0], setLangLoading = s17[1];
@@ -1157,6 +1723,80 @@ function TopBar(props) {
     var footRef = useRef(null);
     var coverRef = useRef(null);
     var closeTimer = useRef(null);
+
+    /* ---- desktop overview ------------------------------------------- *
+       the live timeline stays mounted underneath, untouched: its lanes,
+       citations state, selection and scroll are the very things the
+       overview promises to hand back. only the saved offsets and the
+       focus origin travel, and only explicit dismissal spends them. */
+    var sOv = useState(false); var overview = sOv[0], setOverview = sOv[1];
+    var overviewRef = useRef(overview);
+    overviewRef.current = overview;
+    var ovSave = useRef(null);
+    var ovRestore = useRef(null);
+    var onPickRef = useRef(null);
+    var overviewAvailable = window.innerWidth > 1024;
+
+    function enterOverview() {
+      if (overviewRef.current || !layout) return;
+      var el = scrollRef.current;
+      ovSave.current = {
+        v: el ? vGet(el) : 0,
+        top: el ? el.scrollTop : 0,
+        focus: document.activeElement
+      };
+      /* transient surfaces do not survive the trip: a half-open result
+         list or options sheet would hang over the miniature */
+      setDropOpen(false);
+      setActiveIdx(-1);
+      setMenuOpen(false);
+      setOverview(true);
+    }
+
+    /* refocus=false is the header-control path: overview steps aside and
+       the control that was pressed keeps the focus and does its work */
+    function dismissOverview(refocus) {
+      if (!overviewRef.current) return;
+      /* a pick spends the snapshot; a second dismissal arriving in the same
+         breath (focus chasing the pick, a stray press) must not overwrite the
+         restoration with an empty one */
+      if (!ovSave.current) return;
+      var save = ovSave.current;
+      ovSave.current = null;
+      ovRestore.current = {
+        v: save ? save.v : null,
+        top: save ? save.top : null,
+        refocus: !!refocus,
+        focus: save ? save.focus : null
+      };
+      setOverview(false);
+    }
+    var dismissOverviewRef = useRef(dismissOverview);
+    dismissOverviewRef.current = dismissOverview;
+
+    function toggleOverview() {
+      if (overviewRef.current) dismissOverview(true);
+      else enterOverview();
+    }
+
+    /* a miniature card is a jump, not a dismissal: the old scroll snapshot
+       is spent, and the search-pick flow takes the reader to that event.
+       the pick itself waits for the commit that releases the live surface's
+       inert flags — see the handover effect below */
+    var ovPick = useRef(null);
+    /* a pick of the event already selected changes no state, so React would
+       bail out of the commit and leave the pending scroll waiting for some
+       later, unrelated render. this nonce guarantees the commit every pick
+       needs, without touching what is selected */
+    var sPickNonce = useState(0);
+    var pickNonce = sPickNonce[0], bumpPick = sPickNonce[1];
+    var ovFocus = useRef(null);
+    var overviewPick = useCallback(function (ev) {
+      ovSave.current = null;
+      ovRestore.current = null;
+      ovPick.current = ev;
+      setOverview(false);
+    }, []);
 
     /* closing the Citations cover is choreographed: the curtain slides back
        down first and only then do the lanes underneath reclaim their state,
@@ -1217,7 +1857,7 @@ function TopBar(props) {
       var bandsHeight = Math.max(120, bandsBottom - stackTop);
       var totalSubRows = layout ? layout.totalSubRows : 1;
       var pitch = bandsHeight / totalSubRows;
-      var lines = Math.max(1, Math.min(4, Math.floor((pitch - 8 - CARD_CHROME) / TITLE_LH)));
+      var lines = Math.max(1, Math.min(3, Math.floor((pitch - 8 - CARD_CHROME) / TITLE_LH)));
       var cardH = Math.max(42, Math.ceil(CARD_CHROME + lines * TITLE_LH));
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
@@ -1226,6 +1866,9 @@ function TopBar(props) {
 
     useEffect(function () {
       var onResize = function () {
+        /* the overview is a wide-screen instrument: crossing back down to
+           tablet width retires it and hands the live timeline back intact */
+        if (window.innerWidth <= 1024 && overviewRef.current) dismissOverviewRef.current(false);
         if (window.innerWidth > 640) setRailRetracted(false);
         if (railRef.current) setRailW(railRef.current.offsetWidth);
         if (footRef.current) {
@@ -1287,6 +1930,7 @@ function TopBar(props) {
     useEffect(function () {
       var el = scrollRef.current; if (!el) return;
       var onWheel = function (e) {
+        if (overviewRef.current) { e.preventDefault(); return; }
         if (e.ctrlKey) return;
         /* the open Citations panel scrolls only sideways: any wheel gesture
            over it pans the columns, whichever axis dominates. shift+wheel
@@ -1315,6 +1959,46 @@ function TopBar(props) {
     function cycleTheme() {
       setTheme(function (cur) { return cur === "light" ? "dark" : cur === "dark" ? "bw" : "light"; });
     }
+
+    /* ---- which way time runs ---------------------------------------- *
+       Turning the record around must not throw the reader away from the
+       month they were reading. The canvas is the same width in either
+       order, so the position that keeps the same month under the eye is
+       simply the far end of the scroll range minus where they stood.
+       The write is instant: a direction change is a new page, not a
+       thirty-thousand-pixel glide. */
+    function setTimeDirection(dir) {
+      var next = dir === "fwd" ? "fwd" : "back";
+      if (next === timeDir) return;
+      var el = scrollRef.current;
+      /* the overview can still be holding the screen — the header stays
+         reachable above it, so a keyboard reader can turn the record around
+         from inside the miniature. its saved return position is in the same
+         virtual units and must turn with everything else, or exiting the
+         overview would set the reader down on the mirrored month */
+      timeFlip.current = {
+        v: el ? vGet(el) : 0,
+        ov: ovSave.current ? ovSave.current.v : null
+      };
+      TIME_FWD = next === "fwd";
+      try { localStorage.setItem("hrw-time", next); } catch (e) {}
+      document.documentElement.setAttribute("data-time", next);
+      citeMapRef.current = null;
+      setTimeDir(next);
+      setAllEvents(function (a) { return a.slice(); });
+    }
+
+    useEffect(function () {
+      var f = timeFlip.current;
+      if (!f) return;
+      timeFlip.current = null;
+      var el = scrollRef.current;
+      if (!el) return;
+      var maxV = el.scrollWidth - el.clientWidth;
+      var flip = function (v) { return Math.max(0, Math.min(maxV, maxV - v)); };
+      vSet(el, flip(f.v));
+      if (f.ov != null && ovSave.current) ovSave.current.v = flip(f.ov);
+    });
 
     /* ---- language packs -------------------------------------------- *
        English is the baked default; a pack rewords everything in place
@@ -1419,6 +2103,7 @@ function TopBar(props) {
       if (!citeOpen) return;
       var cover = coverRef.current; if (!cover) return;
       var onCoverWheel = function (e) {
+        if (overviewRef.current) { e.preventDefault(); return; }
         if (e.ctrlKey) return;
         /* a card taller than the panel scrolls inside itself — a vertical
            gesture over such a card belongs to it, not to the columns */
@@ -1458,6 +2143,7 @@ function TopBar(props) {
     var dragState = useRef(null);
     var panMoved = useRef(false);
     var onMouseDown = useCallback(function (e) {
+      if (overviewRef.current) return;
       if (e.button !== 0 || e.target.closest("select")) return;
       panMoved.current = false;
       /* dragging on the open Citations panel pans its columns; anywhere else
@@ -1497,6 +2183,9 @@ function TopBar(props) {
     useEffect(function () {
       var onKey = function (e) {
         if (e.defaultPrevented) return;
+        /* the overview holds both axes still: no arrow, page or shift-step
+           may move the miniature or the timeline waiting behind it */
+        if (overviewRef.current) return;
         var t = e.target;
         if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) return;
         /* focus inside a dialog — the mobile sheet, the drawer — means the
@@ -1518,7 +2207,7 @@ function TopBar(props) {
     }, []);
 
     var onJump = useCallback(function (e) {
-      var y = String(e.target.value); setJump(y);
+      var y = String(e.target.value);
       if (!y || !layout) return;
       var yr = null;
       for (var i = 0; i < layout.years.length; i++) if (String(layout.years[i].year) === y) yr = layout.years[i];
@@ -1560,13 +2249,8 @@ function TopBar(props) {
         setPendingCite(ev.id);
         return;
       }
-      var el = scrollRef.current;
-      if (el) {
-        var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
-        scrollToX(el, physToV(el, ev._x + CARD_W / 2) - room / 2);
-      }
       /* a result in a collapsed lane is not even mounted: open its lane
-         first, then the post-render effect walks the vertical axis to it */
+         first, then the post-render effect walks both axes to it */
       setCollapsed(function (o) {
         if (!o[ev.category]) return o;
         var n = {};
@@ -1588,24 +2272,134 @@ function TopBar(props) {
     collapsedRef.current = collapsed;
     var toggleCollapseRef = useRef(toggleCollapse);
     toggleCollapseRef.current = toggleCollapse;
+    onPickRef.current = onPick;
 
-    /* after a search pick renders — lane expansion included — bring the
-       card into the visible rows on the vertical axis too */
+    /* after a pick renders — lane expansion included — bring the card into
+       view on both axes. the vertical write comes first: a direct scrollTop
+       assignment cancels an in-flight smooth scroll on the other axis, so
+       the horizontal glide has to be the last thing that touches the box. */
     var pendingPickScroll = useEffect(function () {
       var ev = pendingPick.current;
       if (!ev) return;
       pendingPick.current = null;
       var el = scrollRef.current;
-      if (!el || !laneMeta.rows.length) return;
+      if (!el) return;
       for (var i = 0; i < laneMeta.rows.length; i++) {
         var lm = laneMeta.rows[i];
         if (lm.lane.cat !== ev.category) continue;
         var cardTop = lm.y + ev._row * (lm.rowPitch || 0);
         var target = Math.max(0, cardTop - headH - 24);
         if (el.scrollTop < target - 4 || el.scrollTop > cardTop + 40) el.scrollTop = target;
-        return;
+        break;
       }
+      var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
+      scrollToX(el, physToV(el, ev._x + CARD_W / 2) - room / 2);
     });
+
+    /* ---- overview: suspension, dismissal, restoration ---------------- */
+
+    /* the header must stay reachable above the overview, and the whole
+       live surface — scroller, rail, curtain, colophon — must stop being
+       a pointer or keyboard destination while the miniature holds the
+       screen. the drawer carries its own inert flag, coordinated through
+       its `suspended` prop */
+    useEffect(function () {
+      document.documentElement.setAttribute("data-overview", overview ? "on" : "off");
+      [".scroller", ".rail", ".cover-clip", ".copyright"].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el) el.inert = overview;
+      });
+    }, [overview, citeOpen, layout]);
+
+    /* the handover: once the miniature is gone and the live surface is
+       interactive again, the search-pick flow runs on the chosen event.
+       the nonce guarantees a commit even when the event is already selected,
+       so the pending scroll is carried by this pick and never left waiting
+       for a later, unrelated render */
+    useEffect(function () {
+      if (overview || !ovPick.current) return;
+      var ev = ovPick.current;
+      ovPick.current = null;
+      onPickRef.current(ev);
+      bumpPick(function (n) { return n + 1; });
+      if (ev.category !== "Citations") ovFocus.current = ev.id;
+    });
+
+    /* focus follows the pick onto the selected event's pane. the pane may
+       already have been open on another event — its open-edge choreography
+       only runs when `open` flips, so without this the focus would stay on
+       the miniature card that just unmounted. ordinary dismissal keeps its
+       own restoration untouched */
+    useEffect(function () {
+      var id = ovFocus.current;
+      if (!id) return;
+      if (!selected || selected.id !== id) return;
+      ovFocus.current = null;
+      var d = document.querySelector(".drawer");
+      if (!d || !d.classList.contains("open") || d.inert) return;
+      var first = d.querySelector(".icon-btn");
+      (first || d).focus();
+    }, [selected, pickNonce]);
+
+    /* explicit dismissal puts the reader back exactly where they stood:
+       both axes, in virtual units so RTL returns to the same month, and
+       focus home to the toggle. runs after the live surface has rendered
+       and released its inert flags */
+    useEffect(function () {
+      var r = ovRestore.current;
+      if (!r) return;
+      ovRestore.current = null;
+      var el = scrollRef.current;
+      if (el) {
+        if (r.v != null) vSet(el, r.v);
+        if (r.top != null) el.scrollTop = r.top;
+      }
+      if (!r.refocus) return;
+      var f = r.focus;
+      /* body and html answer contains() and have a width but take no focus:
+         treating them as a restoration target would silently drop the reader
+         at the top of the document instead of on a header control */
+      if (f && f !== document.body && f !== document.documentElement &&
+          document.contains(f) && f.getBoundingClientRect().width) { f.focus(); return; }
+      /* the toggle may have stepped aside for the citations sort order —
+         hand focus to the control that took its place, not to the body */
+      var btn = document.querySelector(".overview-btn") || document.querySelector(".cite-sort-btn");
+      if (btn) btn.focus();
+    });
+
+    /* Escape belongs to the overview before it belongs to the timeline:
+       capture phase, so the global handler never also clears the selection */
+    useEffect(function () {
+      if (!overview) return;
+      function onKey(e) {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        dismissOverviewRef.current(true);
+      }
+      window.addEventListener("keydown", onKey, true);
+      return function () { window.removeEventListener("keydown", onKey, true); };
+    }, [overview]);
+
+    /* pressing any other control — search, jump, the options menu — lets
+       the overview step aside without fighting that control for focus.
+       keyboard focus leaving the miniature counts the same as a press:
+       Tab onto a header control must reach a live control, not one buried
+       under the plate */
+    useEffect(function () {
+      if (!overview) return;
+      function outside(e) {
+        var t = e.target;
+        if (t && t.closest && (t.closest(".ov-region") || t.closest(".overview-btn"))) return;
+        dismissOverviewRef.current(false);
+      }
+      document.addEventListener("mousedown", outside, true);
+      document.addEventListener("focusin", outside, true);
+      return function () {
+        document.removeEventListener("mousedown", outside, true);
+        document.removeEventListener("focusin", outside, true);
+      };
+    }, [overview]);
 
     var onQueryKey = useCallback(function (e) {
       if (e.key === "Escape") { setDropOpen(false); setActiveIdx(-1); return; }
@@ -1695,7 +2489,9 @@ function TopBar(props) {
       return all.sort(function (a, b) { return b.y - a.y; });
     }, [layout]);
 
-    var span = layout ? (Math.floor(layout.earliestAbs / 12) + "–" + Math.floor(layout.latestAbs / 12)) : "";
+    /* the masthead names where the record starts and leaves the end open:
+       the report keeps growing, and the axis already carries the last year */
+    var span = layout ? (Math.floor(layout.earliestAbs / 12) + "–") : "";
 
     /* lane vertical positions. The Citations lane never takes flow space:
        collapsed it is a slim strip at the bottom; expanded it becomes a
@@ -1704,44 +2500,7 @@ function TopBar(props) {
        grows and the rows window scrolls. Returns { rows, bottom } where
        bottom is the canvas y just past the last lane. */
     var laneMeta = useMemo(function () {
-      if (!layout) return { rows: [], bottom: 0 };
-      /* row pitch floor: guarantees two full title lines whatever the script,
-         and lets the canvas scroll rather than compress below readability */
-      var MIN_PITCH = Math.ceil(CARD_CHROME + 3 * TITLE_LH + 8);
-      var CITE_KEY = "Citations";
-      /* the Citations strip never leaves the flow: opening the cover is a
-         purely additive overlay, so no lane position, rail row or strip
-         changes by a pixel at the moment of the click — the curtain simply
-         covers what is already there, and nothing can jump */
-      var flowExpanded = layout.lanes.filter(function (l) { return l.cat !== CITE_KEY && !collapsed[l.cat]; });
-      var nCollapsed = layout.lanes.length - flowExpanded.length;
-      var avail = Math.max(120, metrics.bandsHeight - nCollapsed * COLLAPSED_H);
-      var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
-      var pitch = Math.max(avail / totalSub, MIN_PITCH);
-      var out = [], y = metrics.stackTop;
-      layout.lanes.forEach(function (lane) {
-        var isCover = lane.cat === CITE_KEY && !collapsed[lane.cat];
-        if (isCover) {
-          /* the panel is a fixed reading surface: cards flow down newspaper
-             columns and the columns run sideways, so there is nothing to
-             estimate — the browser packs real card heights itself */
-          out.push({ lane: lane, y: metrics.stackTop, h: metrics.bandsBottom - metrics.stackTop,
-                     collapsed: false, cover: true });
-        }
-        var isC = lane.cat === CITE_KEY ? true : !!collapsed[lane.cat];
-        /* the citations strip is a resting state, not a collapsed-afterthought:
-           it must be tall enough to carry its own title */
-        var h = isC ? (lane.cat === CITE_KEY ? 46 : COLLAPSED_H) : Math.max(46, lane.subRows * pitch);
-        var rowPitch = isC ? 0 : h / lane.subRows;
-        /* lines first, then the card is exactly as tall as the text it holds:
-           fixed-pixel heights clamped against fractional line budgets were
-           what cut glyphs mid-line and left dead space at the card foot */
-        var lines = isC ? 0 : Math.max(1, Math.min(4, Math.floor((rowPitch - 8 - CARD_CHROME) / TITLE_LH)));
-        var cardH = isC ? 0 : Math.max(34, Math.ceil(CARD_CHROME + lines * TITLE_LH));
-        out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
-        y += h;
-      });
-      return { rows: out, bottom: y };
+      return computeLaneRows(layout, collapsed, metrics);
     }, [layout, metrics, collapsed]);
 
 
@@ -1809,9 +2568,14 @@ function TopBar(props) {
       var map = citeMapRef.current;
       if (!map || !map.length) return;
       var inset = 30;              /* judge the month a little inside the panel's leading edge */
-      /* the window's leading edge in the flow's physical coordinates:
-         in RTL the eye enters from the right and scrollLeft runs negative */
-      var edge = IS_RTL ? cover.scrollWidth + cover.scrollLeft - inset
+      /* the window's leading edge in the map's own coordinates. the map is
+         measured from the flow's left edge and does not move with scroll;
+         in RTL the flow anchors at the reading-start (right) edge and the
+         record runs negative, so the window's right edge sits at
+         clientWidth + scrollLeft (scrollLeft runs negative) — never at
+         scrollWidth + scrollLeft, which is a left-origin coordinate the
+         map does not speak */
+      var edge = IS_RTL ? cover.clientWidth + cover.scrollLeft - inset
                         : cover.scrollLeft + inset;
       var absF;
       if (edge <= map[0].x) absF = map[0].abs;
@@ -1823,10 +2587,18 @@ function TopBar(props) {
         var frac = b.x > a.x ? (edge - a.x) / (b.x - a.x) : 0;
         absF = a.abs + (b.abs - a.abs) * frac;
       }
-      /* positions on the main canvas are mirrored in RTL — the same virtual
-         formula then places the month at the leading edge either way */
+      /* positions on the main canvas are mirrored for RTL and for a Forward
+         reading order — the same virtual formula then places the month at the
+         leading edge either way */
       var mxLtr = layout.pad + (layout.latestAbs - absF) * MONTH_W;
-      var mxPhys = IS_RTL ? layout.totalWidth - mxLtr : mxLtr;
+      /* the month cell's physical leading edge. Mirroring swaps the cell's
+         edges — totalWidth - mxLtr is its RIGHT edge in a mirrored canvas —
+         and an RTL eye enters from the right whatever the time order. Take
+         the left edge in LTR and the right edge in RTL, so the month under
+         the panel's leading edge is the month the axis shows, in all four
+         IS_RTL × TIME_FWD combinations. */
+      var cellLeft = mirrored() ? layout.totalWidth - mxLtr - MONTH_W : mxLtr;
+      var mxPhys = IS_RTL ? cellLeft + MONTH_W : cellLeft;
       var maxV = el.scrollWidth - el.clientWidth;
       var v = Math.max(0, Math.min(maxV, physToV(el, mxPhys) - inset));
       vSet(el, v);
@@ -1859,7 +2631,7 @@ function TopBar(props) {
     return html`
       ${html`<${TopBar}
         total=${layout ? layout.events.length : 0} span=${span}
-        years=${yearList} jump=${jump} query=${query}
+        query=${query}
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
         citeOpen=${!collapsed["Citations"]} citeSort=${citeSort} onToggleCiteSort=${toggleCiteSort}
@@ -1867,10 +2639,11 @@ function TopBar(props) {
         lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${onPick}
-        onJump=${onJump} />`}
+        overview=${overview} overviewAvailable=${overviewAvailable} onToggleOverview=${toggleOverview} />`}
 
       <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}
         theme=${theme} onSetTheme=${setTheme} lang=${lang} onLang=${onLang}
+        timeDir=${timeDir} onSetTime=${setTimeDirection}
         years=${yearList} onJump=${onJump}
         query=${query} results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} onQuery=${onQuery} onQueryKey=${onQueryKey}
@@ -1920,7 +2693,7 @@ function TopBar(props) {
                 : lm.lane.cards.map(function (ev) {
                     return html`<${Card} key=${ev.id} ev=${ev}
                       x=${ev._x} y=${ev._row * lm.rowPitch}
-                      cardH=${lm.cardH} lines=${lm.lines}
+                      cardH=${lm.cardH} lines=${lm.lines} autoH=${true}
                       onSelect=${onSelect} />`;
                   })}
             </div>`;
@@ -1966,7 +2739,12 @@ function TopBar(props) {
         </button>
       </div>`}
 
+      ${overview && layout && html`<${TimelineOverview}
+        layout=${layout} railW=${railW} headH=${headH} lang=${lang}
+        onPick=${overviewPick} onDismiss=${function () { dismissOverview(true); }} />`}
+
       <${Drawer} ev=${selected} open=${!!selected} pos=${pos} total=${visible.length}
+        suspended=${overview}
         onClose=${onClose} onStep=${onStep} />
 
     `;
