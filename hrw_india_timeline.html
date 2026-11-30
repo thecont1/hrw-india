@@ -2467,9 +2467,15 @@ function TopBar(props) {
       var pitch = bandsHeight / totalSubRows;
       var lines = Math.max(1, Math.min(4, Math.floor((pitch - 8 - CARD_CHROME) / TITLE_LH)));
       var cardH = Math.max(42, Math.ceil(CARD_CHROME + lines * TITLE_LH));
+      /* without slack the scroll depth ends with the citations strip exactly
+         flush against the pinned axis band — technically visible, practically
+         unreachable, and on any phone whose chrome measurement drifts a pixel
+         it never emerges at all. one band-height plus margin lets the tail of
+         the stack scroll clear of the pinned chrome */
+      var bottomSlack = (vh - footTop) + 32;
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
-               totalSubRows: totalSubRows };
+               totalSubRows: totalSubRows, bottomSlack: bottomSlack };
     }, [layout, allEvents, footH, headH]);
 
     useEffect(function () {
@@ -3130,8 +3136,8 @@ function TopBar(props) {
           ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px", height: (metrics.vh - metrics.footTop) + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
           </div>`}
-          ${layout && html`<div class="rail-rows-anchor" style=${{ height: (spacerH + metrics.vh - metrics.footTop) + "px", marginTop: -(metrics.vh - metrics.footTop) + "px" }}>
-            <div class=${"flow-space rail-rows-inner" + (railRetracted ? " retracted" : "")} style=${{ height: "100%" }}>
+          ${layout && html`<div class="rail-rows-anchor" style=${{ height: (spacerH + metrics.vh - metrics.footTop + metrics.bottomSlack) + "px", marginTop: -(metrics.vh - metrics.footTop) + "px" }}>
+            <div class=${"flow-space rail-rows-inner" + (railRetracted ? " retracted" : "")} style=${{ height: "calc(100% + 3px)" }}>
               ${flowRows.map(function (lm) {
                 return railRow(lm);
               })}
