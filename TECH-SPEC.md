@@ -118,6 +118,12 @@ normalized so embedded newlines and pipes can't corrupt the grid.
   fall outside the axis
 - the axis band and the citations cover are sticky elements inside the canvas;
   everything else scrolls
+- **both chronological ends reserve the frozen rail's clearance** (`PAD`, the
+  measured rail width plus 14 px) *before* any mirroring. Clearance is a property
+  of the end the reader opens on, not of the physical left edge, so a Forward
+  canvas cannot slide its first cards under the category margin. Cards, ticks,
+  year bands and the citations cover all derive from the same `PAD`/`totalWidth`,
+  so the two ends stay symmetric in either order
 
 ### The rail is content, not a mirror
 
@@ -177,7 +183,9 @@ Time direction is the reader's choice, independent of the way the page reads.
 **Forward** opens on the oldest and travels toward today. The option sits in the
 menu between Language and Jump to a year, as two plain labelled buttons with the
 same tick and `aria-pressed` treatment as Theme — no new CSS, no explanatory
-copy. The axis NEWER/OLDER labels are the live feedback.
+copy, and no end labels on the axis: the years themselves say which way time
+runs, and an "OLDER" caption at the 2014 end collided with the year label at
+phone widths. The menu's tick is the only stated feedback.
 
 Two independent mirrors compose, and only their XOR matters:
 
@@ -188,9 +196,9 @@ mirrored() = IS_RTL !== TIME_FWD
 `IS_RTL` is the script's reading direction; `TIME_FWD` is the chosen order.
 Either flip mirrors every physical x about the canvas, and the two together
 cancel. What decides which end holds the older years is `mirrored()`, never
-`IS_RTL` alone. Exactly five geometric reads use it: the card/year mirror block
-in `buildLayout`, the axis tick x, both axis direction labels, the overview's
-`.ov-dir` spans, and the citations-cover month position. Everything else —
+`IS_RTL` alone. Exactly three geometric reads use it: the card/year mirror block
+in `buildLayout`, the axis tick x, and the citations-cover month position.
+Everything else —
 `onJump` (`yr.mid`), the search pick and drawer stepping (`ev._x`), the
 chronological `visible` sort, the descending `yearList`, the masthead span —
 already works in mirrored coordinates and needed no change.
@@ -234,7 +242,10 @@ view; the citations lane rests as its strip and its cover is not reproduced.
   thing it sets for itself: at the live reading pitch the record is a ~60:1
   ribbon that would shrink to a hairline, so the stack opens to a fixed
   on-screen pitch and the figure is centred in the frame. A short window closes
-  the pitch rather than cropping the record.
+  the pitch rather than cropping the record. The year scale's 42 px band
+  (`OV_YEARS_PX`, matching `.ov-years`) is reserved from the stage height
+  *before* pitch, scale and vertical centring are computed, so the whole record
+  sits above the years and the years stay inside the stage at any window height.
 - **Frame.** The category margin and the year scale are drawn *outside* the
   scale at reading size, positioned from the same geometry the marks use, so
   lanes are named and years are legible at any width. Lane rules are unscaled
@@ -252,7 +263,12 @@ view; the citations lane rests as its strip and its cover is not reproduced.
   event to the existing search-pick flow: the destination lane expands, the
   citations curtain drops, both axes move to the card and the drawer opens.
   The handover runs in an effect after the commit that releases the live
-  surface's inert flags.
+  surface's inert flags, and bumps a pick nonce so **every** pick produces a
+  commit — including a pick of the event already selected, whose pending scroll
+  would otherwise wait for an unrelated later render. A second effect keyed on
+  `[selected, pickNonce]` moves focus into the pane once the selection has
+  landed, which also covers a drawer that was already open; ordinary dismissal
+  still restores focus to the toggle, and drawer prev/next stepping is untouched.
 - **Suspension.** The region is `overflow: hidden`, `overscroll-behavior: none`,
   `touch-action: none`, with no scrollable descendant. Wheel, shift+wheel,
   drag-pan, touch, arrow and paging keys are all guarded — neither axis moves.
@@ -261,7 +277,13 @@ view; the citations lane rests as its strip and its cover is not reproduced.
   in step and its outside-click dismissal ignores the overview.
 - **Restoration.** Toggle, blank-space click and Escape restore the exact
   pre-overview scroll on both axes in virtual units (so RTL returns to the same
-  month), lane and citation state, drawer state, and focus to the toggle. A
+  month), lane and citation state, drawer state, and focus to the toggle.
+  Keyboard focus leaving the region (`focusin`, captured alongside `mousedown`
+  and removed with it in cleanup) dismisses too, so tabbing into the header
+  never leaves the miniature holding an inert page. `dismissOverview` returns
+  early once the snapshot is spent, so a second dismissal arriving in the same
+  breath — focus chasing a pick, a stray press — cannot overwrite the
+  restoration with an empty one. A
   press that travelled, or began on a mark and ended off it, is a drag and does
   not dismiss. Other header actions dismiss and proceed without pulling focus
   back. Resizing to ≤1024 px auto-exits and restores. The header is deliberately
@@ -330,13 +352,16 @@ code.
    page at 390 / 800 / 1000 / 1280 px widths, in English and Urdu, with the
    rail fold, the citations cover, and keyboard-only search
 3. for direction work, exercise all four `IS_RTL × TIME_FWD` combinations: the
-   axis and overview labels agree, the opening end holds the right year, a
-   switch keeps the same month under the eye, the choice survives a reload, and
+   opening end holds the right year and its first cards clear the frozen rail,
+   a switch keeps the same month under the eye, the choice survives a reload, and
    search pick / year jump / overview activation still land in view. Measure the
    **sticky** axis inside the window — the full-canvas axis January ticks sit
    far off-screen, and a year jump centres mid-year, so the January label is not
    the thing to assert on. In Urdu the rail is on the right and the drawer on
-   the left, so any "is it visible" region must be computed from both.
+   the left, so any "is it visible" region must be computed from both. For the
+   overview, assert against the stage rect that the year band's bottom is inside
+   the stage and the record's bottom is above the band — at a short window
+   (e.g. 1280×560) as well as a tall one.
 
 ## License and attribution
 
