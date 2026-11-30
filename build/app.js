@@ -2244,7 +2244,9 @@ function TopBar(props) {
       return all.sort(function (a, b) { return b.y - a.y; });
     }, [layout]);
 
-    var span = layout ? (Math.floor(layout.earliestAbs / 12) + "–" + Math.floor(layout.latestAbs / 12)) : "";
+    /* the masthead names where the record starts and leaves the end open:
+       the report keeps growing, and the axis already carries the last year */
+    var span = layout ? (Math.floor(layout.earliestAbs / 12) + "–") : "";
 
     /* lane vertical positions. The Citations lane never takes flow space:
        collapsed it is a slim strip at the bottom; expanded it becomes a
