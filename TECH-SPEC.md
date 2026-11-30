@@ -148,6 +148,77 @@ is structurally impossible. Details that make this work:
 - the citations curtain drops if a pick lands beneath it; the drawer walks
   events in date order; drag-panning works from any surface with capture-phase
   click suppression
+- picking an event writes the vertical axis **before** the horizontal one: a
+  direct `scrollTop` assignment cancels an in-flight smooth scroll on the other
+  axis, so the horizontal glide is always the last write to the box
+
+### One options menu, at every width
+
+`MobileMenu` is the only options implementation. The hamburger is visible at
+every width and is the single home for theme, language and jump-to-year; the
+direct Theme button, Language dropdown and header year dropdown are gone. Above
+1024 px the rail's source plate and the fixed copyright line are hidden too and
+their content lives in the menu instead. The header keeps the masthead,
+Overview, Search and the menu; citation sorting and Expand all rows still appear
+there when they apply.
+
+The menu keeps its measured placement — masthead, search field and close
+button sit exactly where the header's own do — along with its focus trap,
+restoration, backdrop and Escape. Hiding the rail foot changes the measured
+footer height, so the axis band contracts through the existing hidden-footer
+measurement path rather than a second set of breakpoint constants.
+
+### Desktop overview (>1024 px only)
+
+A uniformly scaled miniature of the whole record, offered only when
+`window.innerWidth > 1024`. It is the same layout the live timeline draws —
+same lanes, same sub-rows, same x positions, one scale factor — not a second
+event map. Every ordinary lane is open, including lanes collapsed in the live
+view; the citations lane rests as its strip and its cover is not reproduced.
+
+- **Bounds.** `computeLaneRows` is shared with the live view; the overview
+  passes its own stack metrics with a zero origin. The row pitch is the one
+  thing it sets for itself: at the live reading pitch the record is a ~60:1
+  ribbon that would shrink to a hairline, so the stack opens to a fixed
+  on-screen pitch and the figure is centred in the frame. A short window closes
+  the pitch rather than cropping the record.
+- **Frame.** The category margin and the year scale are drawn *outside* the
+  scale at reading size, positioned from the same geometry the marks use, so
+  lanes are named and years are legible at any width. Lane rules are unscaled
+  hairlines for the same reason. In RTL the margin flips to the right through
+  logical properties.
+- **Marks.** A miniature card is a few pixels wide, so its hairline border and
+  3 px colour bar would round away to nothing: the mark is painted in the
+  category hue as a solid fill with its inner text hidden. Hover and focus
+  rings are expressed in canvas units (`--ov-ring`) so they survive the scale.
+- **Preview.** Hover *or* keyboard focus raises one non-interactive preview
+  carrying date, category and the full title, associated by `aria-describedby`
+  and set to `pointer-events: none`. It clears on pointer leave, blur,
+  activation and exit.
+- **Activation.** Clicking a mark spends the scroll snapshot and hands the
+  event to the existing search-pick flow: the destination lane expands, the
+  citations curtain drops, both axes move to the card and the drawer opens.
+  The handover runs in an effect after the commit that releases the live
+  surface's inert flags.
+- **Suspension.** The region is `overflow: hidden`, `overscroll-behavior: none`,
+  `touch-action: none`, with no scrollable descendant. Wheel, shift+wheel,
+  drag-pan, touch, arrow and paging keys are all guarded — neither axis moves.
+  The scroller, rail, citations cover, copyright and drawer are marked `inert`;
+  the drawer takes a `suspended` prop so its own inert/focus choreography stays
+  in step and its outside-click dismissal ignores the overview.
+- **Restoration.** Toggle, blank-space click and Escape restore the exact
+  pre-overview scroll on both axes in virtual units (so RTL returns to the same
+  month), lane and citation state, drawer state, and focus to the toggle. A
+  press that travelled, or began on a mark and ended off it, is a drag and does
+  not dismiss. Other header actions dismiss and proceed without pulling focus
+  back. Resizing to ≤1024 px auto-exits and restores.
+- **Layering.** The region sits at z-index 102, above the drawer; the masthead
+  is lifted to 103 while it is open so the toggle is always reachable, and the
+  menu (105/110) still paints above both.
+- **Motion.** One short transform/opacity entrance, disabled under
+  `prefers-reduced-motion`. The stage is measured with `clientWidth`/`Height`,
+  never a client rect — a rect read mid-entrance would feed the animation's
+  scale back into the layout for good.
 
 ### i18n
 
@@ -171,8 +242,8 @@ across every animation, theme tokens guaranteeing contrast.
 
 ### Themes
 
-light / dark / black-and-white, cycled from the header or set in the menu,
-persisted, with the pre-paint bootstrap script preventing flashes.
+light / dark / black-and-white, set in the options menu, persisted, with the
+pre-paint bootstrap script preventing flashes.
 
 ## Deployment
 
