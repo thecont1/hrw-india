@@ -3011,7 +3011,7 @@ function TopBar(props) {
        enough for the citations strip to scroll clear of the pinned axis band
        and no more — a margin, not a void. when the stack fits there is nothing
        to reach, so there is nothing to scroll */
-    var bottomSlack = laneMeta.bottom > metrics.footTop + 1 ? 24 : 0;
+    var bottomSlack = laneMeta.bottom > metrics.footTop + 1 && window.innerWidth > 640 ? 24 : 0;
 
     var railPanRef = useRef({ v: null, fwd: 0, back: 0 });
     var onScroll = useCallback(function () {
