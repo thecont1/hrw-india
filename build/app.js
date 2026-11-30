@@ -371,19 +371,27 @@
     pts.sort(function (a, b) { return a.x - b.x; });
     return pts;
   }
-  /* line + closed area, with the flat tail that dissolves into the unrated
-     year: the last score carries on to March of the following year and the
-     fade mask lets it go, so the ribbon never ends on a hard cutoff */
+  /* line + closed area. the first score carries back flat to the record's
+     start, and the last score carries on to March of the following year
+     where the fade mask lets it go, so the ribbon spans the whole record
+     and never ends on a hard cutoff */
   function vdemPaths(values, layout, yFor, floorY) {
     var pts = vdemPoints(values, layout, yFor);
     if (pts.length < 2) return null;
+    var firstYear = 0, lastYear = 0;
+    pts.forEach(function (p) {
+      if (!firstYear || p.year < firstYear) firstYear = p.year;
+      if (p.year > lastYear) lastYear = p.year;
+    });
+    var extras = [];
     var fade = layout.vdemFade;
-    if (fade) {
-      var lastYear = 0;
-      pts.forEach(function (p) { if (p.year > lastYear) lastYear = p.year; });
-      var tail = { x: fade.to, y: yFor(values[String(lastYear)]), year: lastYear };
-      if (fade.to < pts[0].x) pts = [tail].concat(pts);
-      else if (fade.to > pts[pts.length - 1].x) pts = pts.concat([tail]);
+    if (fade) extras.push({ x: fade.to, y: yFor(values[String(lastYear)]), year: lastYear });
+    if (layout.vdemHead != null && values[String(firstYear)] != null &&
+        (layout.vdemHead < pts[0].x || layout.vdemHead > pts[pts.length - 1].x))
+      extras.push({ x: layout.vdemHead, y: yFor(values[String(firstYear)]), year: firstYear });
+    if (extras.length) {
+      pts = pts.concat(extras);
+      pts.sort(function (a, b) { return a.x - b.x; });
     }
     var line = monotonePath(pts);
     var area = line + "L" + fx(pts[pts.length - 1].x) + " " + fx(floorY) +
@@ -615,11 +623,22 @@
       vdemFade = { from: mirrored() ? totalWidth - xf : xf,
                    to: mirrored() ? totalWidth - xt : xt };
     }
+    /* the head: the first scored year carries back to the record's own start,
+       so the ribbon begins with the record rather than half a year into it.
+       The start of a year is its January boundary — the far edge of the
+       January cell — clamped to the earliest month the cards stand in. */
+    var vdemHead = null;
+    if (vdLast) {
+      var fy = Math.floor(earliestAbs / 12);
+      var xh = Math.min(PAD + (latestAbs - fy * 12 + 1) * MONTH_W,
+                        PAD + totalMonths * MONTH_W);
+      vdemHead = mirrored() ? totalWidth - xh : xh;
+    }
 
     return { events: events, totalMonths: totalMonths, totalWidth: totalWidth, pad: PAD,
              monthLabels: monthLabels, years: years, lanes: lanes,
              totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs,
-             vdemX: vdemX, vdemFade: vdemFade, vdemLast: vdLast };
+             vdemX: vdemX, vdemFade: vdemFade, vdemLast: vdLast, vdemHead: vdemHead };
   }
 
   /* ------------------------------------------------------------------ *
