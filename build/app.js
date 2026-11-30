@@ -539,6 +539,9 @@
     var avail = Math.max(120, stack.bandsHeight - nCollapsed * COLLAPSED_H);
     var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
     var pitch = Math.max(avail / totalSub, MIN_PITCH);
+    /* the overview asks for equal lanes: every lane takes the same height and
+       a lane with more sub-rows packs them closer instead of growing taller */
+    var equalH = stack.equalLaneH || 0;
     var out = [], y = stack.stackTop;
     layout.lanes.forEach(function (lane) {
       var isCover = lane.cat === CITE_KEY && !collapsed[lane.cat];
@@ -553,7 +556,8 @@
       /* the citations strip is a resting state, not a collapsed-afterthought:
          it must be tall enough to carry its own title */
       var stripH = stack.citeStripH || 46;
-      var h = isC ? (lane.cat === CITE_KEY ? stripH : COLLAPSED_H) : Math.max(46, lane.subRows * pitch);
+      var h = isC ? (lane.cat === CITE_KEY ? stripH : COLLAPSED_H)
+                  : (equalH || Math.max(46, lane.subRows * pitch));
       var rowPitch = isC ? 0 : h / lane.subRows;
       /* lines first, then the card is exactly as tall as the text it holds:
          fixed-pixel heights clamped against fractional line budgets were
@@ -843,9 +847,8 @@
    * back to the live timeline standing on that very event.
    * ------------------------------------------------------------------ */
   var OV_PREVIEW_W = 300;
-  var OV_ROW_PX = 52;    /* on-screen height of one sub-row */
   var OV_MARK_PX = 18;   /* on-screen height of one event mark */
-  var OV_STRIP_PX = 22;  /* the folded citations lane */
+  var OV_MIN_ROW_PX = 4; /* floor per sub-row when equal lanes pack a dense lane */
   var OV_YEARS_PX = 42;  /* the year scale band below the record (.ov-years) */
 
   function TimelineOverview(props) {
@@ -860,33 +863,35 @@
     var box = sb[0], setBox = sb[1];
     var sp = useState(null); var prev = sp[0], setPrev = sp[1];
 
-    /* the miniature's own bounds: every ordinary lane open, the citations
-       lane resting as its strip, and a zero origin — the viewport it is
-       drawn over has no say in how tall the record is.
-       the row pitch is the one thing the overview sets for itself. at the
-       live reading pitch the whole record is a 60:1 ribbon, and shrinking
-       that to the window leaves a hairline in an empty frame. so the stack
-       opens to a fixed reading pitch measured on screen: same lanes, same
-       sub-rows, same x positions, one uniform scale, centred — only the
-       vertical pitch differs, and no gesture ever scrolls it. */
-    var subRows = layout.lanes.reduce(function (a, l) {
-      return a + (l.cat === "Citations" ? 0 : l.subRows);
-    }, 0) || 1;
+    /* the miniature's own bounds: the seven event lanes, each the same height,
+       and a zero origin — the viewport it is drawn over has no say in how tall
+       the record is. Citations are not part of the shape of the decade: the
+       endnotes live in the details and in their own reading panel, so the
+       overview carries no strip for them.
+       equal lanes mean a lane with more sub-rows brings its cards closer
+       together rather than standing taller than its neighbours: the stage is
+       divided by the lane count, and each lane divides its own share by its
+       sub-rows. one uniform scale, centred, and no gesture ever scrolls it. */
+    var ovLanes = layout.lanes.filter(function (l) { return l.cat !== "Citations"; });
+    var laneCount = ovLanes.length || 1;
+    var maxSub = ovLanes.reduce(function (a, l) { return Math.max(a, l.subRows); }, 1);
     var contentW = layout.totalWidth;
     var scaleW = box.w / contentW;
     /* the year scale is part of the plate, not an overflow: its 42px band is
-       reserved out of the stage before the pitch, the scale and the vertical
-       centring are derived, so the whole record AND its year scale always sit
-       inside the frame — records above the axis, axis within the stage */
+       reserved out of the stage before the lane height, the scale and the
+       vertical centring are derived, so the whole record AND its year scale
+       always sit inside the frame — records above the axis, axis within it */
     var stageH = Math.max(120, box.h - OV_YEARS_PX);
-    /* a short window closes the pitch rather than cropping the record */
-    var pitchPx = Math.max(13, Math.min(OV_ROW_PX, (stageH - OV_STRIP_PX) / subRows));
-    var bandsH = subRows * pitchPx / scaleW + COLLAPSED_H;
-    var rows = computeLaneRows(layout, { "Citations": true },
-                               { stackTop: 0, bandsHeight: bandsH, bandsBottom: bandsH,
-                                 citeStripH: OV_STRIP_PX / scaleW }).rows;
+    /* a short window closes the rows rather than cropping the record: the
+       densest lane keeps a legible minimum per sub-row, and the scale gives
+       way before any lane is cut off */
+    var lanePx = Math.max(maxSub * OV_MIN_ROW_PX, stageH / laneCount);
+    var contentH = lanePx * laneCount / scaleW;
+    var rows = computeLaneRows({ lanes: ovLanes }, {},
+                               { stackTop: 0, bandsHeight: contentH, bandsBottom: contentH,
+                                 equalLaneH: contentH / laneCount }).rows;
     var lanesBottom = rows.reduce(function (a, r) { return Math.max(a, r.y + r.h); }, 0);
-    var contentH = lanesBottom;
+    contentH = lanesBottom;
 
     /* measure the stage rather than assume it: the header wraps, the
        window resizes, and a stale box would either crop the record or
@@ -994,7 +999,7 @@
                        bar would both round away to nothing, so the mark is
                        painted in the category's own hue and given a height
                        measured on screen, centred in its own sub-row */
-                    var cell = Math.min(lm.rowPitch - 14, OV_MARK_PX / scale);
+                    var cell = Math.max(2 / scale, Math.min(lm.rowPitch - 14, OV_MARK_PX / scale));
                     return html`<${Card} key=${ev.id} ev=${ev}
                       x=${ev._x} y=${ev._row * lm.rowPitch + (lm.rowPitch - cell) / 2}
                       cardH=${cell} lines=${lm.lines}
