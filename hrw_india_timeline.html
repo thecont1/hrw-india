@@ -2376,6 +2376,16 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     var stageRef = useRef(null);
     var canvasRef = useRef(null);
     var downRef = useRef(null);
+    /* the plate takes the keyboard on entry: focus stands on the first mark
+       so Tab walks the record from inside the overview. that programmatic
+       focus stays quiet — the preview is the reader's own hover or focus,
+       not an automatic callout pinned over the scrub on arrival */
+    var entryFocus = useRef(true);
+    useEffect(function () {
+      var el = canvasRef.current;
+      var card = el && el.querySelector(".card");
+      if (card) card.focus({ preventScroll: true });
+    }, []);
     var sb = useState(function () {
       return { w: Math.max(320, window.innerWidth - 48 - 176),
                h: Math.max(200, window.innerHeight - (props.headH || HEADER_H) - 40) };
@@ -2457,6 +2467,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
        has to be known — the box can be as tall as the title needs */
     function show(ev, el) {
       if (!el) return;
+      if (entryFocus.current) { entryFocus.current = false; return; }
       var r = el.getBoundingClientRect();
       var pad = 10;
       var left = Math.max(pad, Math.min(r.left + r.width / 2 - OV_PREVIEW_W / 2,
@@ -3725,18 +3736,6 @@ function TopBar(props) {
         document.removeEventListener("mousedown", outside, true);
         document.removeEventListener("focusin", outside, true);
       };
-    }, [overview]);
-
-    /* the miniature takes the keyboard with it: once the plate has mounted,
-       focus stands on its first mark, so Tab walks the record from inside
-       the overview instead of from the header behind it. preventScroll —
-       the plate never scrolls, and a focus scroll would fight the frame.
-       the saved return focus is untouched: dismissal still restores it */
-    useEffect(function () {
-      if (!overview) return;
-      var region = document.getElementById("timeline-overview");
-      var card = region && region.querySelector(".card");
-      if (card) card.focus({ preventScroll: true });
     }, [overview]);
 
     var onQueryKey = useCallback(function (e) {
