@@ -2716,6 +2716,10 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     }
 
 function TopBar(props) {
+    /* the open Citations panel is a reading surface of its own: the header
+       offers its sort order, not a miniature of a record the reader has
+       stepped out of. the exit toggle stays while the overview holds the
+       screen, so the way back is never hidden */
     return html`
       <header class="topbar">
         <div class="masthead">
@@ -2723,7 +2727,7 @@ function TopBar(props) {
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
-          ${props.overviewAvailable && html`<button class="reset-btn overview-btn"
+          ${props.overviewAvailable && (props.overview || !props.citeOpen) && html`<button class="reset-btn overview-btn"
               onClick=${props.onToggleOverview} title=${T["overview-tip"]}
               aria-controls="timeline-overview" aria-expanded=${props.overview ? "true" : "false"}>
             ${props.overview ? T["overview-exit"] : T["overview-open"]}</button>`}
@@ -3449,8 +3453,14 @@ function TopBar(props) {
       }
       if (!r.refocus) return;
       var f = r.focus;
-      if (f && document.contains(f) && f.getBoundingClientRect().width) { f.focus(); return; }
-      var btn = document.querySelector(".overview-btn");
+      /* body and html answer contains() and have a width but take no focus:
+         treating them as a restoration target would silently drop the reader
+         at the top of the document instead of on a header control */
+      if (f && f !== document.body && f !== document.documentElement &&
+          document.contains(f) && f.getBoundingClientRect().width) { f.focus(); return; }
+      /* the toggle may have stepped aside for the citations sort order —
+         hand focus to the control that took its place, not to the body */
+      var btn = document.querySelector(".overview-btn") || document.querySelector(".cite-sort-btn");
       if (btn) btn.focus();
     });
 
