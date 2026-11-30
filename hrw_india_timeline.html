@@ -2814,13 +2814,8 @@ function TopBar(props) {
         setPendingCite(ev.id);
         return;
       }
-      var el = scrollRef.current;
-      if (el) {
-        var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
-        scrollToX(el, physToV(el, ev._x + CARD_W / 2) - room / 2);
-      }
       /* a result in a collapsed lane is not even mounted: open its lane
-         first, then the post-render effect walks the vertical axis to it */
+         first, then the post-render effect walks both axes to it */
       setCollapsed(function (o) {
         if (!o[ev.category]) return o;
         var n = {};
@@ -2843,22 +2838,26 @@ function TopBar(props) {
     var toggleCollapseRef = useRef(toggleCollapse);
     toggleCollapseRef.current = toggleCollapse;
 
-    /* after a search pick renders — lane expansion included — bring the
-       card into the visible rows on the vertical axis too */
+    /* after a pick renders — lane expansion included — bring the card into
+       view on both axes. the vertical write comes first: a direct scrollTop
+       assignment cancels an in-flight smooth scroll on the other axis, so
+       the horizontal glide has to be the last thing that touches the box. */
     var pendingPickScroll = useEffect(function () {
       var ev = pendingPick.current;
       if (!ev) return;
       pendingPick.current = null;
       var el = scrollRef.current;
-      if (!el || !laneMeta.rows.length) return;
+      if (!el) return;
       for (var i = 0; i < laneMeta.rows.length; i++) {
         var lm = laneMeta.rows[i];
         if (lm.lane.cat !== ev.category) continue;
         var cardTop = lm.y + ev._row * (lm.rowPitch || 0);
         var target = Math.max(0, cardTop - headH - 24);
         if (el.scrollTop < target - 4 || el.scrollTop > cardTop + 40) el.scrollTop = target;
-        return;
+        break;
       }
+      var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
+      scrollToX(el, physToV(el, ev._x + CARD_W / 2) - room / 2);
     });
 
     var onQueryKey = useCallback(function (e) {
