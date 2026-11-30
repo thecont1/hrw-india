@@ -1077,10 +1077,6 @@ function TopBar(props) {
               title=${T["sort-tip"]}>
             ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}
           ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
-          <${Dropdown} className="year-dd" value=${props.jump} title=${T["jump-tip"]}
-              ariaLabel=${T["jump-placeholder"]} placeholder=${T["jump-placeholder"]}
-              options=${props.years.map(function (y) { return { v: y.y, label: String(y.y), disabled: y.future }; })}
-              onPick=${function (v) { props.onJump({ target: { value: v } }); }} />
           ${searchBox(props, "hdr")}
           <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label="Menu">
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
@@ -1126,7 +1122,6 @@ function TopBar(props) {
     var allEvents = s0[0], setAllEvents = s0[1];
 
     var s2 = useState(null); var selected = s2[0], setSelected = s2[1];
-    var s4 = useState("");   var jump = s4[0], setJump = s4[1];
     var s5 = useState(null); var drag = s5[0], setDrag = s5[1];
     var s6 = useState("");   var query = s6[0], setQuery = s6[1];
     var s7 = useState(false); var dropOpen = s7[0], setDropOpen = s7[1];
@@ -1518,7 +1513,7 @@ function TopBar(props) {
     }, []);
 
     var onJump = useCallback(function (e) {
-      var y = String(e.target.value); setJump(y);
+      var y = String(e.target.value);
       if (!y || !layout) return;
       var yr = null;
       for (var i = 0; i < layout.years.length; i++) if (String(layout.years[i].year) === y) yr = layout.years[i];
@@ -1858,15 +1853,14 @@ function TopBar(props) {
     return html`
       ${html`<${TopBar}
         total=${layout ? layout.events.length : 0} span=${span}
-        years=${yearList} jump=${jump} query=${query}
+        query=${query}
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
         citeOpen=${!collapsed["Citations"]} citeSort=${citeSort} onToggleCiteSort=${toggleCiteSort}
         theme=${theme} onCycleTheme=${cycleTheme} onOpenMenu=${function () { setMenuOpen(true); }}
         lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
-        onActive=${onActive} onPick=${onPick}
-        onJump=${onJump} />`}
+        onActive=${onActive} onPick=${onPick} />`}
 
       <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}
         theme=${theme} onSetTheme=${setTheme} lang=${lang} onLang=${onLang}

@@ -151,7 +151,7 @@ __FONTS__
   a{color:var(--hrw);text-underline-offset:2px}
   a:hover{text-decoration-thickness:2px}
   :focus-visible{outline:2px solid var(--hrw);outline-offset:2px}
-  .card:focus-visible,.rail-row:focus-visible,.jump:focus-visible,.search:focus-visible,
+  .card:focus-visible,.rail-row:focus-visible,.search:focus-visible,
   .icon-btn:focus-visible,.nav-btn:focus-visible,.reset-btn:focus-visible{outline-offset:2px}
 
   /* ---------- masthead ---------- */
@@ -164,11 +164,6 @@ __FONTS__
     padding:.16em 0}
   .masthead-span{font-weight:400;color:var(--ink-3);letter-spacing:-.01em}
   .tools{flex:0 0 auto;display:flex;align-items:center;gap:var(--s-2)}
-  .jump{background:var(--surface);border:1px solid var(--rule-2);color:var(--ink-2);
-    font-family:var(--label);font-size:var(--t-cap);font-weight:600;line-height:1;padding:7px 9px;
-    border-radius:6px;cursor:pointer}
-  .jump:hover{border-color:var(--ink-3);color:var(--ink)}
-  .jump option{background:var(--surface);color:var(--ink)}
 
   /* ---------- custom dropdowns ----------
      the popup is the page's own typography: label face, comfortable item
@@ -198,11 +193,8 @@ __FONTS__
   .dd-item.sel{color:var(--ink);font-weight:700}
   .dd-item-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   .dd-tick{flex:0 0 auto;font-size:var(--t-cap);color:var(--hrw);font-weight:700}
-  .year-dd .dd-pop,.lang-dd .dd-pop{display:flex;flex-wrap:wrap;align-content:flex-start}
-  .year-dd .dd-pop{max-width:316px}
-  .lang-dd .dd-pop{max-width:400px}
-  .year-dd .dd-item,.lang-dd .dd-item{flex:0 0 auto}
-  .year-dd .dd-item{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .lang-dd .dd-pop{display:flex;flex-wrap:wrap;align-content:flex-start;max-width:400px}
+  .lang-dd .dd-item{flex:0 0 auto}
 
   /* ---------- mobile menu (the phone's options sheet) ---------- */
   .mmenu-backdrop{position:fixed;inset:0;z-index:105;background:rgba(10,16,26,.22)}
@@ -260,7 +252,11 @@ __FONTS__
   .rail-nameline{display:flex;align-items:baseline;gap:4px;min-width:0}
   .rail-count{font-family:var(--mono);font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
     font-variant-numeric:tabular-nums;line-height:1;flex:0 0 auto}
-  .menu-btn{display:none}
+  /* one options menu at every width: the hamburger is the single home for
+     theme, language, the year jump, source and copyright, so the header
+     keeps only what the reader reaches for while reading */
+  .menu-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+    width:44px;padding:0;flex:0 0 auto}
   .rail-foot{position:absolute;left:0;right:0;bottom:0;z-index:1;pointer-events:auto;
     background:var(--paper);border-top:1px solid var(--rule);padding:var(--s-3) var(--s-3) var(--s-3);
     display:flex;align-items:flex-start;gap:var(--s-3)}
@@ -522,6 +518,18 @@ __FONTS__
   .empty-body{font-family:var(--sans);font-size:var(--t-body);line-height:1.65;margin:0;max-width:52ch;color:var(--ink-2)}
   .empty-body code{font-family:var(--mono);font-size:var(--t-small);background:var(--paper-2);padding:1px 4px;border-radius:3px}
 
+  /* ---------- wide band (>1024px) ----------
+     the hamburger carries the options at every width, so the desktop
+     header sheds the direct theme button and language list, and the
+     margin sheds the source plate and the fixed copyright — all four
+     live in the sheet. the hidden rail foot is measured, not assumed:
+     the axis band contracts to the ticks alone and the seam holds. */
+  @media (min-width:1025px){
+    .theme-btn,.lang-dd{display:none}
+    .rail-foot{display:none}
+    .copyright{display:none}
+  }
+
   /* ---------- tablet band (641–1024px): narrower rail, calmer header ---------- */
   @media (max-width:1024px){
     :root{--rail-w:170px}
@@ -531,9 +539,9 @@ __FONTS__
     .rail-foot .colophon{display:none}
     .search{width:180px;max-width:22vw}
     /* the tablet header runs on the menu, as the phone does: the hamburger
-       carries theme, language and the year jump, so those controls leave
-       the header rather than duplicate what the sheet already holds */
-    .theme-btn,.lang-dd,.year-dd{display:none}
+       carries theme and language, so those controls leave the header rather
+       than duplicate what the sheet already holds */
+    .theme-btn,.lang-dd{display:none}
     .menu-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
       width:44px;padding:0;flex:0 0 auto}
   }
@@ -567,13 +575,11 @@ __FONTS__
       overflow:hidden;text-overflow:ellipsis}
     .dd-face{min-width:0}
     .dd-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .year-dd .dd-face{max-width:23vw}
     .lang-dd{flex:0 0 auto}
     .search-wrap{flex:1 1 70px;min-width:0;display:flex}
     .search{width:100%;max-width:none}
     .search-drop{width:min(400px,calc(100vw - 24px));max-width:calc(100vw - 24px)}
     .dd-pop{max-width:calc(100vw - 16px)}
-    .year-dd .dd-pop{inset-inline-start:auto;inset-inline-end:0}
     .rail-gloss{display:none}
     .rail-foot{padding:var(--s-2);gap:var(--s-2)}
     .rail-foot .rail-logo svg{width:52px;height:52px}
@@ -606,9 +612,9 @@ __FONTS__
     .copyright{display:none}
     /* the header redistributes: tools children become direct topbar items —
        masthead and the menu button share row one, search takes row two
-       almost full-width. the dropdowns and theme button move into the menu */
+       almost full-width. the dropdown and theme button move into the menu */
     .tools{display:contents}
-    .theme-btn,.lang-dd,.year-dd{display:none}
+    .theme-btn,.lang-dd{display:none}
     /* citations sort leaves the phone header — search already finds any
        citation by number, and the row cannot afford the width */
     .cite-sort-btn{display:none}
@@ -646,12 +652,13 @@ __FONTS__
   @media (pointer:coarse){
     .icon-btn{width:44px;height:44px}
     .nav-btn{padding:12px 14px}
-    .jump,.search{padding:12px 10px}
+    .search{padding:12px 10px}
     .rail-row{min-height:44px}
   }
   @media (prefers-reduced-motion:reduce){
-    .card,.drawer,.rail-row,.reset-btn,.jump,.search{transition:none}
+    .card,.drawer,.rail-row,.reset-btn,.search{transition:none}
     .lane.cover,.cite-close{animation:none}
+    .ov-frame{animation:none}
     .rail,.rail::before,.rail .rail-text,.rail .rail-caret,.rail .rail-foot{transition:none}
   }
 
