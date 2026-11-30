@@ -846,6 +846,7 @@
   var OV_ROW_PX = 52;    /* on-screen height of one sub-row */
   var OV_MARK_PX = 18;   /* on-screen height of one event mark */
   var OV_STRIP_PX = 22;  /* the folded citations lane */
+  var OV_YEARS_PX = 42;  /* the year scale band below the record (.ov-years) */
 
   function TimelineOverview(props) {
     var layout = props.layout;
@@ -873,8 +874,13 @@
     }, 0) || 1;
     var contentW = layout.totalWidth;
     var scaleW = box.w / contentW;
+    /* the year scale is part of the plate, not an overflow: its 42px band is
+       reserved out of the stage before the pitch, the scale and the vertical
+       centring are derived, so the whole record AND its year scale always sit
+       inside the frame — records above the axis, axis within the stage */
+    var stageH = Math.max(120, box.h - OV_YEARS_PX);
     /* a short window closes the pitch rather than cropping the record */
-    var pitchPx = Math.max(13, Math.min(OV_ROW_PX, (box.h - OV_STRIP_PX) / subRows));
+    var pitchPx = Math.max(13, Math.min(OV_ROW_PX, (stageH - OV_STRIP_PX) / subRows));
     var bandsH = subRows * pitchPx / scaleW + COLLAPSED_H;
     var rows = computeLaneRows(layout, { "Citations": true },
                                { stackTop: 0, bandsHeight: bandsH, bandsBottom: bandsH,
@@ -910,9 +916,11 @@
       };
     }, []);
 
-    var scale = Math.max(0.0001, Math.min(box.w / contentW, box.h / contentH));
+    var scale = Math.max(0.0001, Math.min(box.w / contentW, stageH / contentH));
     var tx = (box.w - contentW * scale) / 2;
-    var ty = (box.h - contentH * scale) / 2;
+    /* centre the record in the space above the reserved year band, so the
+       band's own 42px always lands inside the stage below it */
+    var ty = (stageH - contentH * scale) / 2;
 
     /* one preview, positioned from the card's transformed rect. anchoring
        by `bottom` when it sits above the card means its own height never
@@ -1492,6 +1500,10 @@ function TopBar(props) {
        the control that was pressed keeps the focus and does its work */
     function dismissOverview(refocus) {
       if (!overviewRef.current) return;
+      /* a pick spends the snapshot; a second dismissal arriving in the same
+         breath (focus chasing the pick, a stray press) must not overwrite the
+         restoration with an empty one */
+      if (!ovSave.current) return;
       var save = ovSave.current;
       ovSave.current = null;
       ovRestore.current = {
@@ -1515,6 +1527,13 @@ function TopBar(props) {
        the pick itself waits for the commit that releases the live surface's
        inert flags — see the handover effect below */
     var ovPick = useRef(null);
+    /* a pick of the event already selected changes no state, so React would
+       bail out of the commit and leave the pending scroll waiting for some
+       later, unrelated render. this nonce guarantees the commit every pick
+       needs, without touching what is selected */
+    var sPickNonce = useState(0);
+    var pickNonce = sPickNonce[0], bumpPick = sPickNonce[1];
+    var ovFocus = useRef(null);
     var overviewPick = useCallback(function (ev) {
       ovSave.current = null;
       ovRestore.current = null;
@@ -2036,13 +2055,34 @@ function TopBar(props) {
     }, [overview, citeOpen, layout]);
 
     /* the handover: once the miniature is gone and the live surface is
-       interactive again, the search-pick flow runs on the chosen event */
+       interactive again, the search-pick flow runs on the chosen event.
+       the nonce guarantees a commit even when the event is already selected,
+       so the pending scroll is carried by this pick and never left waiting
+       for a later, unrelated render */
     useEffect(function () {
       if (overview || !ovPick.current) return;
       var ev = ovPick.current;
       ovPick.current = null;
       onPickRef.current(ev);
+      bumpPick(function (n) { return n + 1; });
+      if (ev.category !== "Citations") ovFocus.current = ev.id;
     });
+
+    /* focus follows the pick onto the selected event's pane. the pane may
+       already have been open on another event — its open-edge choreography
+       only runs when `open` flips, so without this the focus would stay on
+       the miniature card that just unmounted. ordinary dismissal keeps its
+       own restoration untouched */
+    useEffect(function () {
+      var id = ovFocus.current;
+      if (!id) return;
+      if (!selected || selected.id !== id) return;
+      ovFocus.current = null;
+      var d = document.querySelector(".drawer");
+      if (!d || !d.classList.contains("open") || d.inert) return;
+      var first = d.querySelector(".icon-btn");
+      (first || d).focus();
+    }, [selected, pickNonce]);
 
     /* explicit dismissal puts the reader back exactly where they stood:
        both axes, in virtual units so RTL returns to the same month, and
@@ -2079,16 +2119,23 @@ function TopBar(props) {
     }, [overview]);
 
     /* pressing any other control — search, jump, the options menu — lets
-       the overview step aside without fighting that control for focus */
+       the overview step aside without fighting that control for focus.
+       keyboard focus leaving the miniature counts the same as a press:
+       Tab onto a header control must reach a live control, not one buried
+       under the plate */
     useEffect(function () {
       if (!overview) return;
-      function onDown(e) {
+      function outside(e) {
         var t = e.target;
         if (t && t.closest && (t.closest(".ov-region") || t.closest(".overview-btn"))) return;
         dismissOverviewRef.current(false);
       }
-      document.addEventListener("mousedown", onDown, true);
-      return function () { document.removeEventListener("mousedown", onDown, true); };
+      document.addEventListener("mousedown", outside, true);
+      document.addEventListener("focusin", outside, true);
+      return function () {
+        document.removeEventListener("mousedown", outside, true);
+        document.removeEventListener("focusin", outside, true);
+      };
     }, [overview]);
 
     var onQueryKey = useCallback(function (e) {
