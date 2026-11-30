@@ -2899,12 +2899,8 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
           swc.style.width = r3.width + "px";
           swc.style.height = r3.height + "px";
           swc.style.zIndex = "111";
-          /* the field and the close control stand at one height */
-          if (hb && x) {
-            var hh2 = Math.max(xr.height, r3.height);
-            x.style.height = hh2 + "px";
-            swc.style.height = hh2 + "px";
-          }
+          /* each clone keeps its own measured height: the field must stand
+             exactly as tall open as closed, never stretched to the button */
         }
         var mh = document.querySelector(".topbar .masthead"), mc = mastRef.current;
         if (mh && mc) {
