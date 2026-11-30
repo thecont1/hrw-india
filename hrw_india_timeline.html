@@ -1911,7 +1911,10 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
       /* lines first, then the card is exactly as tall as the text it holds:
          fixed-pixel heights clamped against fractional line budgets were
          what cut glyphs mid-line and left dead space at the card foot */
-      var lines = isC ? 0 : Math.max(1, Math.min(4, Math.floor((rowPitch - 8 - CARD_CHROME) / TITLE_LH)));
+      /* a card's title never runs past two lines: the clamp ellipses the
+         rest, and the full title stays in the drawer, the preview and the
+         card's own aria-label */
+      var lines = isC ? 0 : Math.max(1, Math.min(2, Math.floor((rowPitch - 8 - CARD_CHROME) / TITLE_LH)));
       var cardH = isC ? 0 : Math.max(34, Math.ceil(CARD_CHROME + lines * TITLE_LH));
       out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
       y += h;
@@ -2085,7 +2088,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         </span>
         ${isCite
           ? html`<span class="cite-body">${citeSegs(ev.summary)}</span>`
-          : html`<span class="card-title" style=${{ WebkitLineClamp: String(props.lines) }}>${ev.blurb || ev.title}</span>`}
+          : html`<span class="card-title" style=${{ WebkitLineClamp: String(Math.min(2, props.lines || 2)) }}>${ev.blurb || ev.title}</span>`}
       </button>`;
   }
 
@@ -2958,7 +2961,7 @@ function TopBar(props) {
       var bandsHeight = Math.max(120, bandsBottom - stackTop);
       var totalSubRows = layout ? layout.totalSubRows : 1;
       var pitch = bandsHeight / totalSubRows;
-      var lines = Math.max(1, Math.min(4, Math.floor((pitch - 8 - CARD_CHROME) / TITLE_LH)));
+      var lines = Math.max(1, Math.min(2, Math.floor((pitch - 8 - CARD_CHROME) / TITLE_LH)));
       var cardH = Math.max(42, Math.ceil(CARD_CHROME + lines * TITLE_LH));
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
