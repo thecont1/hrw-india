@@ -14,6 +14,11 @@
   var CITE_EVENTS = __CITE_EVENTS__;
   var CITE_TOTAL = Object.keys(CITATIONS).length;
 
+  /* V-Dem v16, India: one expert-coded score per year per lane, all on the
+     same [0, 1] scale. The background curves and the Democracy Index track
+     read it; the extract lives in src/data and the build validates it. */
+  var VDEM = __VDEM__;
+
   /* ------------------------------------------------------------------ *
    * i18n — English is baked in; every other language arrives as a small
    * pack fetched once and cached. T holds the active UI strings, the
