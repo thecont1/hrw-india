@@ -1237,7 +1237,11 @@ function TopBar(props) {
              that should run unbroken across the foot of the app steps at the
              rail boundary. measure the truth, fraction and all */
           var fh = footRef.current.getBoundingClientRect().height;
-          setFootH(fh > 0 ? fh : AXIS_BAND + 14);
+          /* with the colophon in the menu the band is the axis alone: its
+             content — tick, month label, year numeral — bottoms out at 32px,
+             so the foot zone shrinks to little more than a third of what the
+             colophon plate once needed */
+          setFootH(fh > 0 ? fh : 34);
         }
         /* the header wraps to two rows on narrow screens — measure the truth
            and share it with the css that positions everything below it */
