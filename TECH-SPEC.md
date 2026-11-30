@@ -182,19 +182,24 @@ every width and is the single home for theme, language, time direction and
 jump-to-year; the direct Theme button, Language dropdown and header year
 dropdown are gone. Above 1024 px the rail's source plate and the fixed copyright
 line are hidden too and
-their content lives in the menu instead. The header keeps the masthead,
-Overview, Search and the menu; citation sorting and Expand all rows still appear
+their content lives in the menu instead. The header keeps the masthead, the view toggle, Search and
+the menu; citation sorting and Expand all rows still appear
 there when they apply. Overview steps aside while the Citations panel is open:
 that surface is a reading place of its own, and the header offers its sort order
-rather than a miniature of the record the reader has stepped out of. The exit
+rather than a miniature of the record the reader has stepped out of. The view
 toggle is the exception — while the overview holds the screen it stays visible,
-so the way back is never hidden.
+so the way back is never hidden. The toggle names the view it opens, not the
+one it leaves: **Overview** on the timeline, **Timeline** on the plate.
 
 The menu keeps its measured placement — masthead, search field and close
 button sit exactly where the header's own do — along with its focus trap,
-restoration, backdrop and Escape. Hiding the rail foot changes the measured
-footer height, so the axis band contracts through the existing hidden-footer
-measurement path rather than a second set of breakpoint constants.
+restoration, backdrop and Escape. It overlays the overview rather than
+dismissing it: opening the menu, closing it again (X, Escape, backdrop) or
+applying a theme/language/time choice leaves the reader in the view they were
+in, and Escape closes the menu before the overview. Hiding the rail foot
+changes the measured footer height, so the axis band contracts through the
+existing hidden-footer measurement path rather than a second set of breakpoint
+constants.
 
 ### Which way time runs
 
@@ -276,7 +281,12 @@ no margin row and no marks for them.
   scale at reading size, positioned from the same geometry the marks use, so
   lanes are named and years are legible at any width. Lane rules are unscaled
   hairlines for the same reason. In RTL the margin flips to the right through
-  logical properties.
+  logical properties. The window is cropped to the record's own extent: the
+  stage shows `[PAD, totalWidth − PAD]` and nothing else, so the chart has zero
+  gutter and the background curves touch both borders. The canvas keeps its
+  full-width coordinates — one layout, one set of x positions — and the crop
+  is a translate on the canvas plus `overflow: hidden` on the stage; every
+  screen-x read (years, ticks, hairline, scrub) subtracts the crop origin.
 - **Marks.** A miniature card is a few pixels wide, so its hairline border and
   3 px colour bar would round away to nothing: the mark is painted in the
   category hue as a solid fill with its inner text hidden. Hover and focus
@@ -296,7 +306,10 @@ no margin row and no marks for them.
   landed, which also covers a drawer that was already open; ordinary dismissal
   still restores focus to the toggle, and drawer prev/next stepping is untouched.
 - **Suspension.** The region is `overflow: hidden`, `overscroll-behavior: none`,
-  `touch-action: none`, with no scrollable descendant. Wheel, shift+wheel,
+  `touch-action: none`. The stage is a clipping window, not a scroll surface:
+  the canvas is wider than it by exactly the two gutters (see **Frame**), and
+  `overflow: hidden` clips them — no wheel, touch or scrollbar moves it.
+  Wheel, shift+wheel,
   drag-pan, touch, arrow and paging keys are all guarded — neither axis moves.
   The scroller, rail, citations cover, copyright and drawer are marked `inert`;
   the drawer takes a `suspended` prop so its own inert/focus choreography stays
@@ -314,12 +327,24 @@ no margin row and no marks for them.
   contains/width test but take no focus — and otherwise lands on the overview
   toggle, or on the citations sort button when the toggle has stepped aside. A
   press that travelled, or began on a mark and ended off it, is a drag and does
-  not dismiss. Other header actions dismiss and proceed without pulling focus
-  back. Resizing to ≤1024 px auto-exits and restores. The header is deliberately
+  not dismiss. Search and jump dismiss and proceed without pulling focus
+  back; the options menu is the exception — it overlays the plate, and its
+  Escape closes the menu first (the overview's capture handler yields while
+  `.mmenu` is open). Resizing to ≤1024 px auto-exits and restores. The header
+  is deliberately
   **not** inert, so a keyboard reader can reach the menu while the miniature
   holds the screen; a time-direction change made there flips the saved return
   position along with the live one, or exiting would set the reader down on the
   mirrored month.
+- **Saved view.** `hrw-view` in localStorage remembers the reader's last
+  explicit choice; the default is Timeline. Entering the overview saves
+  `overview`; every deliberate exit (toggle, Escape, blank click, pick, search
+  or jump) saves `timeline`. The ≤1024 px retirement is transient and keeps the
+  setting, so a phone-width glance does not spend it. On load, a saved
+  `overview` re-enters through the same `enterOverview` path as the toggle —
+  scroll snapshot and quiet entry focus included — once the layout exists and
+  the window is wider than 1024 px; a corrupt or absent value falls back to
+  Timeline.
 - **Layering.** The region sits at z-index 102, above the drawer; the masthead
   is lifted to 103 while it is open so the toggle is always reachable, and the
   menu (105/110) still paints above both.
@@ -346,18 +371,28 @@ March 2027.
   `monotonePath` (Fritsch–Carlson) interpolates between years without overshoot;
   `vdemPaths` returns the line, a closed area to the lane floor, and the scored
   points. Paths are memoized per layout/height — scrolling never rebuilds them.
-- **The fade.** Beyond the last scored year the line runs flat to March 2026
-  under a `userSpaceOnUse` luminance mask (opaque at December 2025, transparent
-  at March 2026), so the curve visibly trails off into the unrated present
-  instead of stopping at a hard edge. Every decorative SVG is
-  `pointer-events: none`.
+- **The carries.** The line holds its first score flat back to the January
+  2014 record start and its last score flat forward to the newest record edge,
+  so every ribbon runs edge to edge of the cropped chart with no fade and no
+  hard stop: 2026 is unrated, and the flat tail says the last reading still
+  stands. The head clamp (`vdemHead`) never reaches past the record start;
+  the tail (`vdemEnd`) is the record's newest edge, mirrored with the canvas.
+  Every decorative SVG is `pointer-events: none`.
 - **Overview ribbons.** Each of the seven lanes carries its series as a
   horizon ribbon beneath the event marks: lane hue, area wash 0.16 → 0.01,
   1.5 px stroke at 0.45 opacity (0.85 while its lane is scrubbed). No y-axis,
-  gridlines or badges — the lane name in the margin is the only label.
-  Pointer movement across the stage raises one hairline through all seven
-  lanes and a single plain-English callout for the lane under the pointer
-  ("Courts: Judicial Constraints fell from 0.82 (2014) to 0.67 (2025)"),
+  gridlines or badges. The margin names each lane and, beneath it, the index
+  the curve reads — prefixed **V-Dem** so the superimposition is legible as
+  two separate things. The index line is a quiet dotted-underline affordance
+  (`cursor: help`); hover or keyboard focus raises a small tooltip with the
+  index name, one plain-language sentence on what it measures, and the shared
+  scale line ("V-Dem v16 · expert-coded · 0–1, higher is stronger"), translated
+  in all thirteen languages. The tooltip is `pointer-events: none`, anchored
+  beside the margin cell (flipped in RTL, bottom-anchored near the top of the
+  window), and associated through `aria-describedby`; clicking it does not
+  pick a year. Pointer movement across the stage raises one hairline through
+  all seven lanes and a single plain-English callout for the lane under the
+  pointer ("Courts: Judicial Constraints fell from 0.82 (2014) to 0.67 (2025)"),
   `role="status"`, clamped to the viewport. Scrub state changes only when the
   year or lane under the pointer changes, not per pointer sample.
 - **Live view carries no curves.** The ribbons belong to the overview only;
@@ -366,7 +401,8 @@ March 2027.
   reads them.
 - **Methodology.** "About the background curves" is a section in the options
   menu: source and release, expert-coded 0–1 scale, higher = stronger
-  institutions, why 2026 fades, and a link to v-dem.net. Nothing about the
+  institutions, that each curve is one index named in the margin and holds
+  its last score through 2026, and a link to v-dem.net. Nothing about the
   curves is explained on the canvas itself.
 
 ### i18n

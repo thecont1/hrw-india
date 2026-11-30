@@ -2421,6 +2421,8 @@ function TopBar(props) {
       if (!overview) return;
       function onKey(e) {
         if (e.key !== "Escape") return;
+        /* the menu sits above the plate: its Escape closes the menu first */
+        if (document.querySelector(".mmenu")) return;
         e.preventDefault();
         e.stopPropagation();
         dismissOverviewRef.current(true);
@@ -2429,8 +2431,10 @@ function TopBar(props) {
       return function () { window.removeEventListener("keydown", onKey, true); };
     }, [overview]);
 
-    /* pressing any other control — search, jump, the options menu — lets
-       the overview step aside without fighting that control for focus.
+    /* pressing any other control — search, jump — lets the overview step
+       aside without fighting that control for focus. the options menu is
+       the exception: it overlays the plate, so opening it (or closing it
+       again) must leave the reader in the view they were in.
        keyboard focus leaving the miniature counts the same as a press:
        Tab onto a header control must reach a live control, not one buried
        under the plate */
@@ -2438,7 +2442,8 @@ function TopBar(props) {
       if (!overview) return;
       function outside(e) {
         var t = e.target;
-        if (t && t.closest && (t.closest(".ov-region") || t.closest(".overview-btn"))) return;
+        if (t && t.closest && (t.closest(".ov-region") || t.closest(".overview-btn") ||
+            t.closest(".menu-btn") || t.closest(".mmenu") || t.closest(".mmenu-backdrop"))) return;
         dismissOverviewRef.current(false);
       }
       document.addEventListener("mousedown", outside, true);
