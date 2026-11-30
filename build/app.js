@@ -2530,9 +2530,14 @@ function TopBar(props) {
       var map = citeMapRef.current;
       if (!map || !map.length) return;
       var inset = 30;              /* judge the month a little inside the panel's leading edge */
-      /* the window's leading edge in the flow's physical coordinates:
-         in RTL the eye enters from the right and scrollLeft runs negative */
-      var edge = IS_RTL ? cover.scrollWidth + cover.scrollLeft - inset
+      /* the window's leading edge in the map's own coordinates. the map is
+         measured from the flow's left edge and does not move with scroll;
+         in RTL the flow anchors at the reading-start (right) edge and the
+         record runs negative, so the window's right edge sits at
+         clientWidth + scrollLeft (scrollLeft runs negative) — never at
+         scrollWidth + scrollLeft, which is a left-origin coordinate the
+         map does not speak */
+      var edge = IS_RTL ? cover.clientWidth + cover.scrollLeft - inset
                         : cover.scrollLeft + inset;
       var absF;
       if (edge <= map[0].x) absF = map[0].abs;
@@ -2548,7 +2553,14 @@ function TopBar(props) {
          reading order — the same virtual formula then places the month at the
          leading edge either way */
       var mxLtr = layout.pad + (layout.latestAbs - absF) * MONTH_W;
-      var mxPhys = mirrored() ? layout.totalWidth - mxLtr : mxLtr;
+      /* the month cell's physical leading edge. Mirroring swaps the cell's
+         edges — totalWidth - mxLtr is its RIGHT edge in a mirrored canvas —
+         and an RTL eye enters from the right whatever the time order. Take
+         the left edge in LTR and the right edge in RTL, so the month under
+         the panel's leading edge is the month the axis shows, in all four
+         IS_RTL × TIME_FWD combinations. */
+      var cellLeft = mirrored() ? layout.totalWidth - mxLtr - MONTH_W : mxLtr;
+      var mxPhys = IS_RTL ? cellLeft + MONTH_W : cellLeft;
       var maxV = el.scrollWidth - el.clientWidth;
       var v = Math.max(0, Math.min(maxV, physToV(el, mxPhys) - inset));
       vSet(el, v);
