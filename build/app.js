@@ -526,7 +526,7 @@
    * ------------------------------------------------------------------ */
   function computeLaneRows(layout, collapsed, stack) {
     if (!layout) return { rows: [], bottom: 0 };
-    /* row pitch floor: guarantees two full title lines whatever the script,
+    /* row pitch floor: guarantees three full title lines whatever the script,
        and lets the canvas scroll rather than compress below readability */
     var MIN_PITCH = Math.ceil(CARD_CHROME + 3 * TITLE_LH + 8);
     var CITE_KEY = "Citations";
@@ -562,10 +562,10 @@
       /* lines first, then the card is exactly as tall as the text it holds:
          fixed-pixel heights clamped against fractional line budgets were
          what cut glyphs mid-line and left dead space at the card foot */
-      /* a card's title never runs past two lines: the clamp ellipses the
-         rest, and the full title stays in the drawer, the preview and the
-         card's own aria-label */
-      var lines = isC ? 0 : Math.max(1, Math.min(2, Math.floor((rowPitch - 8 - CARD_CHROME) / TITLE_LH)));
+      /* a card's title may run to three lines and the card grows to fit
+         them; past the third the clamp ellipses the rest, and the full title
+         stays in the drawer, the preview and the card's own aria-label */
+      var lines = isC ? 0 : Math.max(1, Math.min(3, Math.floor((rowPitch - 8 - CARD_CHROME) / TITLE_LH)));
       var cardH = isC ? 0 : Math.max(34, Math.ceil(CARD_CHROME + lines * TITLE_LH));
       out.push({ lane: lane, y: y, h: h, collapsed: isC, rowPitch: rowPitch, cardH: cardH, lines: lines });
       y += h;
@@ -739,7 +739,7 @@
         </span>
         ${isCite
           ? html`<span class="cite-body">${citeSegs(ev.summary)}</span>`
-          : html`<span class="card-title" style=${{ WebkitLineClamp: String(Math.min(2, props.lines || 2)) }}>${ev.blurb || ev.title}</span>`}
+          : html`<span class="card-title" style=${{ WebkitLineClamp: String(Math.min(3, props.lines || 3)) }}>${ev.title}</span>`}
       </button>`;
   }
 
@@ -1612,7 +1612,7 @@ function TopBar(props) {
       var bandsHeight = Math.max(120, bandsBottom - stackTop);
       var totalSubRows = layout ? layout.totalSubRows : 1;
       var pitch = bandsHeight / totalSubRows;
-      var lines = Math.max(1, Math.min(2, Math.floor((pitch - 8 - CARD_CHROME) / TITLE_LH)));
+      var lines = Math.max(1, Math.min(3, Math.floor((pitch - 8 - CARD_CHROME) / TITLE_LH)));
       var cardH = Math.max(42, Math.ceil(CARD_CHROME + lines * TITLE_LH));
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
@@ -2434,7 +2434,7 @@ function TopBar(props) {
                 : lm.lane.cards.map(function (ev) {
                     return html`<${Card} key=${ev.id} ev=${ev}
                       x=${ev._x} y=${ev._row * lm.rowPitch}
-                      cardH=${lm.cardH} lines=${lm.lines}
+                      cardH=${lm.cardH} lines=${lm.lines} autoH=${true}
                       onSelect=${onSelect} />`;
                   })}
             </div>`;
