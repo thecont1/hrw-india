@@ -107,8 +107,9 @@ normalized so embedded newlines and pipes can't corrupt the grid.
 
 ### Canvas and layout
 
-- reverse-chronological canvas — newest month at x = 0, panning right moves
-  back in time; uniform 340 px per month
+- reverse-chronological canvas by default — newest month at the reading-start
+  edge, panning away from it moves back in time; uniform 380 px per month
+  (`MONTH_W`). The reader may reverse this; see *Which way time runs*
 - one swimlane per category; same-month events expand horizontally, then wrap
   to sub-rows; lane heights derive from measured text metrics (`TITLE_LH`
   adjusts per script — Indic scripts are taller than Latin)
@@ -155,9 +156,10 @@ is structurally impossible. Details that make this work:
 ### One options menu, at every width
 
 `MobileMenu` is the only options implementation. The hamburger is visible at
-every width and is the single home for theme, language and jump-to-year; the
-direct Theme button, Language dropdown and header year dropdown are gone. Above
-1024 px the rail's source plate and the fixed copyright line are hidden too and
+every width and is the single home for theme, language, time direction and
+jump-to-year; the direct Theme button, Language dropdown and header year
+dropdown are gone. Above 1024 px the rail's source plate and the fixed copyright
+line are hidden too and
 their content lives in the menu instead. The header keeps the masthead,
 Overview, Search and the menu; citation sorting and Expand all rows still appear
 there when they apply.
@@ -167,6 +169,57 @@ button sit exactly where the header's own do — along with its focus trap,
 restoration, backdrop and Escape. Hiding the rail foot changes the measured
 footer height, so the axis band contracts through the existing hidden-footer
 measurement path rather than a second set of breakpoint constants.
+
+### Which way time runs
+
+Time direction is the reader's choice, independent of the way the page reads.
+**Backward** (the default) opens on the newest month and travels into the past;
+**Forward** opens on the oldest and travels toward today. The option sits in the
+menu between Language and Jump to a year, as two plain labelled buttons with the
+same tick and `aria-pressed` treatment as Theme — no new CSS, no explanatory
+copy. The axis NEWER/OLDER labels are the live feedback.
+
+Two independent mirrors compose, and only their XOR matters:
+
+```
+mirrored() = IS_RTL !== TIME_FWD
+```
+
+`IS_RTL` is the script's reading direction; `TIME_FWD` is the chosen order.
+Either flip mirrors every physical x about the canvas, and the two together
+cancel. What decides which end holds the older years is `mirrored()`, never
+`IS_RTL` alone. Exactly five geometric reads use it: the card/year mirror block
+in `buildLayout`, the axis tick x, both axis direction labels, the overview's
+`.ov-dir` spans, and the citations-cover month position. Everything else —
+`onJump` (`yr.mid`), the search pick and drawer stepping (`ev._x`), the
+chronological `visible` sort, the descending `yearList`, the masthead span —
+already works in mirrored coordinates and needed no change.
+
+Scrolling stays in **virtual units**: `v` is the distance travelled from the
+opening end, positive into the record, whichever direction the page reads.
+`vGet`/`vSet`/`physToV`/`scrollToX` remain keyed on `IS_RTL` alone, because they
+translate physical `scrollLeft` (negative in RTL browsers), not time.
+
+Turning the record around must not throw the reader away from the month they
+were reading. The canvas is the same width in either order, so the position that
+keeps the same month under the eye is the far end of the scroll range minus
+where they stood:
+
+```
+vNew = maxV - vOld        maxV = scrollWidth - clientWidth
+```
+
+`setTimeDirection` records `vOld` in a ref, flips `TIME_FWD`, writes
+`localStorage["hrw-time"]` and the `data-time` attribute, invalidates the
+citation map, and forces a layout recompute (`setAllEvents(a => a.slice())` —
+the layout memo is keyed on `[allEvents, railW]`). A post-render effect then
+applies `vNew` **instantly**: a direction change is a new page, not a
+thirty-thousand-pixel glide, and a smooth write would be cancelled by the next
+vertical adjustment anyway. The same effect flips the overview's saved return
+position when the miniature is holding the screen, so the two never disagree.
+
+Persistence is read in the head bootstrap alongside the theme, before the first
+layout, so a returning reader never watches the record turn around.
 
 ### Desktop overview (>1024 px only)
 
@@ -211,7 +264,11 @@ view; the citations lane rests as its strip and its cover is not reproduced.
   month), lane and citation state, drawer state, and focus to the toggle. A
   press that travelled, or began on a mark and ended off it, is a drag and does
   not dismiss. Other header actions dismiss and proceed without pulling focus
-  back. Resizing to ≤1024 px auto-exits and restores.
+  back. Resizing to ≤1024 px auto-exits and restores. The header is deliberately
+  **not** inert, so a keyboard reader can reach the menu while the miniature
+  holds the screen; a time-direction change made there flips the saved return
+  position along with the live one, or exiting would set the reader down on the
+  mirrored month.
 - **Layering.** The region sits at z-index 102, above the drawer; the masthead
   is lifted to 103 while it is open so the toggle is always reachable, and the
   menu (105/110) still paints above both.
@@ -225,8 +282,10 @@ view; the citations lane rests as its strip and its cover is not reproduced.
 `strings.en.json` plus twelve packs keyed by content hash. Language switching
 commits atomically — text, direction and geometry flip together only after the
 pack arrives, and the preference persists only on success. RTL (Urdu) reverses
-scroll semantics through a `vGet`/`vSet` normalization layer; the citation
-column map invalidates on every language commit. Stale translations fall back
+scroll semantics through a `vGet`/`vSet` normalization layer, and composes with
+the reader's time direction through `mirrored()`; the citation
+column map invalidates on every language commit and on every direction change.
+Stale translations fall back
 to English per-key, never per-page.
 
 `build/translate.py` manages the packs: it re-translates only what changed
@@ -243,7 +302,8 @@ across every animation, theme tokens guaranteeing contrast.
 ### Themes
 
 light / dark / black-and-white, set in the options menu, persisted, with the
-pre-paint bootstrap script preventing flashes.
+pre-paint bootstrap script preventing flashes. The same bootstrap settles the
+persisted time direction (`data-time`) before the first layout.
 
 ## Deployment
 
@@ -269,6 +329,14 @@ code.
 2. serve locally (`python3 -m http.server 8792` in `public/`) and exercise the
    page at 390 / 800 / 1000 / 1280 px widths, in English and Urdu, with the
    rail fold, the citations cover, and keyboard-only search
+3. for direction work, exercise all four `IS_RTL × TIME_FWD` combinations: the
+   axis and overview labels agree, the opening end holds the right year, a
+   switch keeps the same month under the eye, the choice survives a reload, and
+   search pick / year jump / overview activation still land in view. Measure the
+   **sticky** axis inside the window — the full-canvas axis January ticks sit
+   far off-screen, and a year jump centres mid-year, so the January label is not
+   the thing to assert on. In Urdu the rail is on the right and the drawer on
+   the left, so any "is it visible" region must be computed from both.
 
 ## License and attribution
 
