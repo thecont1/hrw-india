@@ -168,7 +168,11 @@ dropdown are gone. Above 1024 px the rail's source plate and the fixed copyright
 line are hidden too and
 their content lives in the menu instead. The header keeps the masthead,
 Overview, Search and the menu; citation sorting and Expand all rows still appear
-there when they apply.
+there when they apply. Overview steps aside while the Citations panel is open:
+that surface is a reading place of its own, and the header offers its sort order
+rather than a miniature of the record the reader has stepped out of. The exit
+toggle is the exception — while the overview holds the screen it stays visible,
+so the way back is never hidden.
 
 The menu keeps its measured placement — masthead, search field and close
 button sit exactly where the header's own do — along with its focus trap,
@@ -283,7 +287,10 @@ view; the citations lane rests as its strip and its cover is not reproduced.
   never leaves the miniature holding an inert page. `dismissOverview` returns
   early once the snapshot is spent, so a second dismissal arriving in the same
   breath — focus chasing a pick, a stray press — cannot overwrite the
-  restoration with an empty one. A
+  restoration with an empty one. Focus returns to the saved element only if it
+  is still connected, visible and actually focusable — `body` and `html` pass a
+  contains/width test but take no focus — and otherwise lands on the overview
+  toggle, or on the citations sort button when the toggle has stepped aside. A
   press that travelled, or began on a mark and ended off it, is a drag and does
   not dismiss. Other header actions dismiss and proceed without pulling focus
   back. Resizing to ≤1024 px auto-exits and restores. The header is deliberately
