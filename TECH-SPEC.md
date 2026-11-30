@@ -238,18 +238,24 @@ layout, so a returning reader never watches the record turn around.
 A uniformly scaled miniature of the whole record, offered only when
 `window.innerWidth > 1024`. It is the same layout the live timeline draws —
 same lanes, same sub-rows, same x positions, one scale factor — not a second
-event map. Every ordinary lane is open, including lanes collapsed in the live
-view; the citations lane rests as its strip and its cover is not reproduced.
+event map. Every event lane is open, including lanes collapsed in the live
+view, and **all seven are the same height**: a lane with more sub-rows brings
+its cards closer together instead of standing taller than its neighbours.
+Citations have no place in the shape of the decade — the endnotes live in the
+details and in their own reading panel — so the overview carries no strip,
+no margin row and no marks for them.
 
 - **Bounds.** `computeLaneRows` is shared with the live view; the overview
-  passes its own stack metrics with a zero origin. The row pitch is the one
-  thing it sets for itself: at the live reading pitch the record is a ~60:1
-  ribbon that would shrink to a hairline, so the stack opens to a fixed
-  on-screen pitch and the figure is centred in the frame. A short window closes
-  the pitch rather than cropping the record. The year scale's 42 px band
+  passes its own stack metrics with a zero origin and an `equalLaneH` share.
+  The stage height (less the year band) is divided by the lane count, and each
+  lane divides its own share by its sub-rows, so the pitch is per-lane rather
+  than uniform. A short window closes the rows rather than cropping the
+  record: the densest lane keeps `OV_MIN_ROW_PX` per sub-row, and the scale
+  gives way before any lane is cut off. The year scale's 42 px band
   (`OV_YEARS_PX`, matching `.ov-years`) is reserved from the stage height
-  *before* pitch, scale and vertical centring are computed, so the whole record
-  sits above the years and the years stay inside the stage at any window height.
+  *before* lane height, scale and vertical centring are computed, so the whole
+  record sits above the years and the years stay inside the stage at any
+  window height.
 - **Frame.** The category margin and the year scale are drawn *outside* the
   scale at reading size, positioned from the same geometry the marks use, so
   lanes are named and years are legible at any width. Lane rules are unscaled
