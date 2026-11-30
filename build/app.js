@@ -236,7 +236,6 @@
   var RAIL_W    = 220;           // frozen category rail width (desktop)
   var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
   var COLLAPSED_H = 22;          // height of a collapsed category row
-  var RIGHT_PAD = 40;
   var HEADER_H  = 62;
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
@@ -390,7 +389,12 @@
        throw in new Array(). the empty-timeline path takes over instead */
     if (!isFinite(latestAbs) || !isFinite(earliestAbs) || latestAbs < earliestAbs) return null;
     var totalMonths = latestAbs - earliestAbs + 1;
-    var totalWidth  = PAD + totalMonths * MONTH_W + RIGHT_PAD;
+    /* both chronological ends reserve the frozen rail's clearance, before any
+       mirroring: whichever end the reader opens on — newest or oldest, in
+       either reading direction — must begin clear of the category margin.
+       Mirroring swaps the ends but never the clearance, so a Forward canvas
+       can no longer slide its first cards under the rail. */
+    var totalWidth  = PAD + totalMonths * MONTH_W + PAD;
 
     function monthX(abs) { return PAD + (latestAbs - abs) * MONTH_W; }
 
@@ -465,8 +469,9 @@
         });
         if (cl.start + cl.w > maxEnd) maxEnd = cl.start + cl.w;
       });
-      /* the canvas must be wide enough for a group that spills past the final month */
-      totalWidth = Math.max(totalWidth, maxEnd + RIGHT_PAD);
+      /* the canvas must be wide enough for a group that spills past the final
+         month, and the spill end keeps the same rail clearance as the other */
+      totalWidth = Math.max(totalWidth, maxEnd + PAD);
       return { cat: cat.key, cards: cards, subRows: subrows.length };
     });
 
@@ -615,12 +620,6 @@
             </g>`;
           })}
         </g>
-        ${mirrored()
-          ? html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-older"]}</text>`
-          : html`<text class="axis-dir" x=${props.left + 4} y=${props.lineY + 16} text-anchor="start">← ${T["axis-newer"]}</text>`}
-        ${mirrored()
-          ? html`<text class="axis-dir" x=${xEnd - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-newer"]} →</text>`
-          : html`<text class="axis-dir" x=${xEnd - 4} y=${props.lineY + 16} text-anchor="end">${T["axis-older"]} →</text>`}
       </svg>`;
   }
 
@@ -1015,8 +1014,6 @@
                 return html`<span key=${"t" + yr.year} class="ov-year-tick" aria-hidden="true"
                     style=${{ left: (tx + yr.boundary * scale) + "px" }}></span>`;
               })}
-              <span class="ov-dir start" dir="ltr">${mirrored() ? "← " + T["axis-older"] : "← " + T["axis-newer"]}</span>
-              <span class="ov-dir end" dir="ltr">${mirrored() ? T["axis-newer"] + " →" : T["axis-older"] + " →"}</span>
             </div>
           </div>
         </div>

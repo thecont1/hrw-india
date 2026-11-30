@@ -393,7 +393,6 @@ __FONTS__
   .axis .year-label{font-family:var(--serif);font-weight:600;font-size:var(--t-lead);fill:var(--ink);
     text-anchor:middle;letter-spacing:-.02em}
   .axis .year-sep{stroke:var(--rule-2);stroke-width:1;stroke-dasharray:3 6}
-  .axis .axis-dir{font-family:var(--label);font-weight:700;font-size:var(--t-micro);fill:var(--ink-3);letter-spacing:.16em}
 
   /* ---------- cards ---------- */
   .card{position:absolute;border-radius:0;background:var(--surface);border:1px solid var(--rule);
@@ -560,10 +559,6 @@ __FONTS__
     font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
     font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;overflow:hidden}
   .ov-year-tick{position:absolute;top:0;width:1px;height:5px;background:var(--rule-2)}
-  .ov-dir{position:absolute;top:20px;line-height:1.2;font-family:var(--label);font-size:var(--t-micro);
-    font-weight:700;letter-spacing:.14em;color:var(--ink-3);white-space:nowrap}
-  .ov-dir.start{left:0}
-  .ov-dir.end{right:0}
   /* a miniature card is a few pixels wide. its ring is drawn in canvas
      units so the same scale that shrinks the card keeps the ring visible.
      the mark carries the category hue as a fill: at this scale the live
@@ -824,11 +819,7 @@ __FONTS__
   :lang(hi) .ov-cat-name,:lang(bn) .ov-cat-name,:lang(mr) .ov-cat-name,
   :lang(te) .ov-cat-name,:lang(ta) .ov-cat-name,:lang(gu) .ov-cat-name,
   :lang(ur) .ov-cat-name,:lang(kn) .ov-cat-name,:lang(or) .ov-cat-name,
-  :lang(ml) .ov-cat-name,:lang(pa) .ov-cat-name,:lang(as) .ov-cat-name,
-  :lang(hi) .ov-dir,:lang(bn) .ov-dir,:lang(mr) .ov-dir,
-  :lang(te) .ov-dir,:lang(ta) .ov-dir,:lang(gu) .ov-dir,
-  :lang(ur) .ov-dir,:lang(kn) .ov-dir,:lang(or) .ov-dir,
-  :lang(ml) .ov-dir,:lang(pa) .ov-dir,:lang(as) .ov-dir{
+  :lang(ml) .ov-cat-name,:lang(pa) .ov-cat-name,:lang(as) .ov-cat-name{
     letter-spacing:0;text-transform:none;font-weight:700}
 
   /* masthead + axis display type: the negative Latin tracking cramps
