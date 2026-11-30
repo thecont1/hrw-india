@@ -371,10 +371,10 @@
     pts.sort(function (a, b) { return a.x - b.x; });
     return pts;
   }
-  /* line + closed area. the first score carries back flat to the record's
-     start, and the last score carries on to March of the following year
-     where the fade mask lets it go, so the ribbon spans the whole record
-     and never ends on a hard cutoff */
+  /* line + closed area, spanning the record edge to edge: the first score
+     carries back flat to the record's start and the last score carries on
+     flat to its newest month, so the ribbon touches the chart border at
+     both ends rather than stopping short of it */
   function vdemPaths(values, layout, yFor, floorY) {
     var pts = vdemPoints(values, layout, yFor);
     if (pts.length < 2) return null;
@@ -384,8 +384,8 @@
       if (p.year > lastYear) lastYear = p.year;
     });
     var extras = [];
-    var fade = layout.vdemFade;
-    if (fade) extras.push({ x: fade.to, y: yFor(values[String(lastYear)]), year: lastYear });
+    if (layout.vdemEnd != null)
+      extras.push({ x: layout.vdemEnd, y: yFor(values[String(lastYear)]), year: lastYear });
     if (layout.vdemHead != null && values[String(firstYear)] != null &&
         (layout.vdemHead < pts[0].x || layout.vdemHead > pts[pts.length - 1].x))
       extras.push({ x: layout.vdemHead, y: yFor(values[String(firstYear)]), year: firstYear });
@@ -602,10 +602,10 @@
     }
 
     /* V-Dem years land on the same scale as the events: mid-year, July 1,
-       mirrored with everything else. The fade runs from December of the last
-       scored year to March of the next one — the unrated months dissolve
-       rather than end on a cutoff. A canvas that never reaches the unrated
-       year carries no fade at all. */
+       mirrored with everything else. The ribbons span the record edge to
+       edge: the first score carries back flat to the oldest month and the
+       last score carries on flat to the newest one, so the coloured line
+       touches the chart border at both ends in every direction. */
     var vdemX = {}, vdLast = 0;
     Object.keys(VDEM.lanes).forEach(function (k) {
       Object.keys(VDEM.lanes[k].values).forEach(function (ys) {
@@ -616,29 +616,19 @@
         vdemX[y] = mirrored() ? totalWidth - x : x;
       });
     });
-    var vdemFade = null;
-    if (vdLast && latestAbs >= (vdLast + 1) * 12 + 2) {
-      var xf = PAD + (latestAbs - (vdLast * 12 + 11)) * MONTH_W + MONTH_W / 2;
-      var xt = PAD + (latestAbs - ((vdLast + 1) * 12 + 2)) * MONTH_W + MONTH_W / 2;
-      vdemFade = { from: mirrored() ? totalWidth - xf : xf,
-                   to: mirrored() ? totalWidth - xt : xt };
-    }
-    /* the head: the first scored year carries back to the record's own start,
-       so the ribbon begins with the record rather than half a year into it.
-       The start of a year is its January boundary — the far edge of the
-       January cell — clamped to the earliest month the cards stand in. */
-    var vdemHead = null;
+    var vdemHead = null, vdemEnd = null;
     if (vdLast) {
       var fy = Math.floor(earliestAbs / 12);
       var xh = Math.min(PAD + (latestAbs - fy * 12 + 1) * MONTH_W,
                         PAD + totalMonths * MONTH_W);
       vdemHead = mirrored() ? totalWidth - xh : xh;
+      vdemEnd = mirrored() ? totalWidth - PAD : PAD;
     }
 
     return { events: events, totalMonths: totalMonths, totalWidth: totalWidth, pad: PAD,
              monthLabels: monthLabels, years: years, lanes: lanes,
              totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs,
-             vdemX: vdemX, vdemFade: vdemFade, vdemLast: vdLast, vdemHead: vdemHead };
+             vdemX: vdemX, vdemLast: vdLast, vdemHead: vdemHead, vdemEnd: vdemEnd };
   }
 
   /* ------------------------------------------------------------------ *
@@ -977,6 +967,7 @@
    * back to the live timeline standing on that very event.
    * ------------------------------------------------------------------ */
   var OV_PREVIEW_W = 300;
+  var OV_TIP_W = 280;    /* the index tooltip in the margin */
   var OV_MARK_PX = 18;   /* on-screen height of one event mark */
   var OV_MIN_ROW_PX = 4; /* floor per sub-row when equal lanes pack a dense lane */
   var OV_YEARS_PX = 42;  /* the year scale band below the record (.ov-years) */
@@ -997,7 +988,6 @@
     }, [layout, lm.h, series]);
     if (!paths) return null;
     var uid = "vd-ov-" + laneKey;
-    var fade = layout.vdemFade;
     return html`
       <svg class="vdem-ribbon" width=${layout.totalWidth} height=${lm.h}
            viewBox=${"0 0 " + layout.totalWidth + " " + lm.h} aria-hidden="true">
@@ -1006,23 +996,11 @@
             <stop offset="0" stop-color="var(--lane)" stop-opacity="0.16"></stop>
             <stop offset="1" stop-color="var(--lane)" stop-opacity="0.01"></stop>
           </linearGradient>
-          ${fade && html`<linearGradient id=${uid + "-m"} gradientUnits="userSpaceOnUse"
-              x1=${fade.from} y1="0" x2=${fade.to} y2="0">
-            <stop offset="0" stop-color="#ffffff"></stop>
-            <stop offset="1" stop-color="#000000"></stop>
-          </linearGradient>
-          <mask id=${uid + "-k"} maskUnits="userSpaceOnUse" x="0" y="0"
-                width=${layout.totalWidth} height=${lm.h}>
-            <rect x="0" y="0" width=${layout.totalWidth} height=${lm.h}
-                  fill=${"url(#" + uid + "-m)"}></rect>
-          </mask>`}
         </defs>
-        <g mask=${fade ? "url(#" + uid + "-k)" : undefined}>
-          <path d=${paths.area} fill=${"url(#" + uid + "-f)"}></path>
-          <path d=${paths.line} fill="none" stroke="var(--lane)"
-                stroke-width=${1.5 / scale} stroke-opacity=${props.hover ? 0.85 : 0.45}
-                stroke-linecap="round"></path>
-        </g>
+        <path d=${paths.area} fill=${"url(#" + uid + "-f)"}></path>
+        <path d=${paths.line} fill="none" stroke="var(--lane)"
+              stroke-width=${1.5 / scale} stroke-opacity=${props.hover ? 0.85 : 0.45}
+              stroke-linecap="round"></path>
       </svg>`;
   }
 
@@ -1052,6 +1030,9 @@
        year or lane actually changes, so a sweep across the plate re-renders
        a handful of times, not once per pointer sample */
     var ss = useState(null); var scrub = ss[0], setScrub = ss[1];
+    /* the index tooltip: what one lane's V-Dem reading measures, raised by
+       hover or keyboard focus on the index name in the margin */
+    var st = useState(null); var tip = st[0], setTip = st[1];
 
     /* the miniature's own bounds: the seven event lanes, each the same height,
        and a zero origin — the viewport it is drawn over has no say in how tall
@@ -1065,8 +1046,15 @@
     var ovLanes = layout.lanes.filter(function (l) { return l.cat !== "Citations"; });
     var laneCount = ovLanes.length || 1;
     var maxSub = ovLanes.reduce(function (a, l) { return Math.max(a, l.subRows); }, 1);
+    /* the plate is cropped to the record itself: the live canvas reserves a
+       rail's clearance at each end, but the overview has no rail — that
+       gutter would sit between the chart border and the coloured lines.
+       Everything is still drawn in full-canvas coordinates; the crop only
+       shifts and scales the window onto them. */
+    var cropL = layout.pad;
+    var cropW = layout.totalWidth - 2 * layout.pad;
     var contentW = layout.totalWidth;
-    var scaleW = box.w / contentW;
+    var scaleW = box.w / cropW;
     /* the year scale is part of the plate, not an overflow: its 42px band is
        reserved out of the stage before the lane height, the scale and the
        vertical centring are derived, so the whole record AND its year scale
@@ -1111,8 +1099,8 @@
       };
     }, []);
 
-    var scale = Math.max(0.0001, Math.min(box.w / contentW, stageH / contentH));
-    var tx = (box.w - contentW * scale) / 2;
+    var scale = Math.max(0.0001, Math.min(box.w / cropW, stageH / contentH));
+    var tx = (box.w - cropW * scale) / 2;
     /* centre the record in the space above the reserved year band, so the
        band's own 42px always lands inside the stage below it */
     var ty = (stageH - contentH * scale) / 2;
@@ -1142,10 +1130,28 @@
       props.onPick(ev);
     }
 
+    /* the tooltip stands beside the margin cell, over the chart, on the
+       reading side; anchored by bottom when the cell sits low so its own
+       height never has to be known */
+    function showTip(key, label, el) {
+      if (!el) return;
+      var r = el.getBoundingClientRect();
+      var rtl = document.documentElement.getAttribute("dir") === "rtl";
+      var left = rtl ? r.left - OV_TIP_W - 10 : r.right + 10;
+      left = Math.max(8, Math.min(left, window.innerWidth - OV_TIP_W - 8));
+      var above = r.top > 200;
+      setTip({ key: key, label: label, left: left,
+               pos: above ? { bottom: (window.innerHeight - r.top + 4) + "px" }
+                          : { top: (r.top - 4) + "px" } });
+    }
+    function hideTip(key) {
+      setTip(function (t) { return t && t.key === key ? null : t; });
+    }
+
     function onScrub(e) {
       var el = stageRef.current; if (!el) return;
       var r = el.getBoundingClientRect();
-      var cx = (e.clientX - r.left - tx) / scale;
+      var cx = (e.clientX - r.left - tx) / scale + cropL;
       var cy = (e.clientY - r.top - ty) / scale;
       var lane = null, year = null;
       rows.forEach(function (lm) { if (cy >= lm.y && cy < lm.y + lm.h) lane = lm; });
@@ -1154,7 +1160,7 @@
       setScrub(function (s) {
         if (s && s.year === year.year && s.cat === lane.lane.cat) return s;
         return { year: year.year, cat: lane.lane.cat, mid: year.mid,
-                 sx: r.left + tx + year.mid * scale,
+                 sx: r.left + tx + (year.mid - cropL) * scale,
                  top: r.top + ty, bottom: r.top + ty + contentH * scale };
       });
     }
@@ -1184,6 +1190,8 @@
            }}
            onClick=${function (e) {
              if (e.target.closest && e.target.closest(".card")) return;
+             /* the index name is a reading affordance, not blank space */
+             if (e.target.closest && e.target.closest(".ov-cat-idx")) return;
              /* a press that travelled, or one that began on a mark and ended
                 off it, is a drag — not a click on blank space */
              var d = downRef.current; downRef.current = null;
@@ -1197,8 +1205,10 @@
                   style=${{ top: ty + "px", height: (contentH * scale) + "px" }}></span>
             ${rows.map(function (lm) {
               var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", plain: lm.lane.cat };
-              /* the lane's V-Dem index, named under the category: the curve
-                 behind the marks is that index, and the cell says so */
+              /* the lane's V-Dem index, named under the category and marked
+                 as a separate reading: the curve behind the marks is one
+                 expert-coded index, not the event record itself. hover or
+                 focus raises a brief tooltip saying what it measures */
               var idxKey = VDEM_LANE[lm.lane.cat];
               var idxSeries = idxKey ? VDEM.lanes[idxKey] : null;
               var idxLabel = idxSeries ? (T["vdem-idx-" + idxKey] || idxSeries.label) : null;
@@ -1207,7 +1217,14 @@
                 <span class="ov-cat-stripe" style=${{ background: cat.color }}></span>
                 <span class="ov-cat-text">
                   <span class="ov-cat-name">${cat.plain}</span>
-                  ${idxLabel && html`<span class="ov-cat-idx">${idxLabel}</span>`}
+                  ${idxLabel && html`<span class="ov-cat-idx" tabindex="0"
+                      aria-describedby=${tip && tip.key === idxKey ? "ov-idx-tip" : undefined}
+                      onPointerEnter=${function (e) { showTip(idxKey, idxLabel, e.currentTarget); }}
+                      onPointerLeave=${function () { hideTip(idxKey); }}
+                      onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget); }}
+                      onBlur=${function () { hideTip(idxKey); }}>
+                    <span class="ov-cat-idx-src">V-Dem</span>${" · " + idxLabel}
+                  </span>`}
                 </span>
                 <span class="ov-cat-count">${lm.lane.cards.length}</span>
               </div>`;
@@ -1218,7 +1235,7 @@
             <div class="ov-canvas" ref=${canvasRef}
                  style=${{ width: contentW + "px", height: contentH + "px",
                            "--ov-ring": (5 / scale) + "px",
-                           transform: "translate(" + tx + "px," + ty + "px) scale(" + scale + ")" }}>
+                           transform: "translate(" + (tx - cropL * scale) + "px," + ty + "px) scale(" + scale + ")" }}>
               ${rows.map(function (lm) {
                 var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", plain: lm.lane.cat };
                 return html`<div key=${lm.lane.cat}
@@ -1244,24 +1261,24 @@
               })}
             </div>
             <div class="ov-grid" aria-hidden="true"
-                 style=${{ left: tx + "px", width: (contentW * scale) + "px" }}>
+                 style=${{ left: tx + "px", width: (cropW * scale) + "px" }}>
               ${rows.map(function (lm) {
                 return html`<span key=${lm.lane.cat} class="ov-rule" style=${{ top: (ty + lm.y * scale) + "px" }}></span>`;
               })}
               <span class="ov-rule base" style=${{ top: (ty + lanesBottom * scale) + "px" }}></span>
               ${scrub && html`<span class="ov-hairline"
-                  style=${{ left: (scrub.mid * scale) + "px", top: ty + "px",
+                  style=${{ left: ((scrub.mid - cropL) * scale) + "px", top: ty + "px",
                             height: (contentH * scale) + "px" }}></span>`}
             </div>
             <div class="ov-years" style=${{ top: (ty + lanesBottom * scale) + "px" }}>
               ${layout.years.map(function (yr) {
                 return html`<span key=${yr.year} class="ov-year" aria-hidden="true"
-                    style=${{ left: (tx + yr.left * scale) + "px", width: ((yr.right - yr.left) * scale) + "px" }}>
+                    style=${{ left: (tx + (yr.left - cropL) * scale) + "px", width: ((yr.right - yr.left) * scale) + "px" }}>
                   ${fmtYearNum(yr.year)}</span>`;
               })}
               ${layout.years.map(function (yr) {
                 return html`<span key=${"t" + yr.year} class="ov-year-tick" aria-hidden="true"
-                    style=${{ left: (tx + yr.boundary * scale) + "px" }}></span>`;
+                    style=${{ left: (tx + (yr.boundary - cropL) * scale) + "px" }}></span>`;
               })}
             </div>
           </div>
@@ -1284,6 +1301,12 @@
                               : { top: (scrub.bottom + 8) + "px" })}>
           <span class="ovs-year">${fmtYearNum(scrub.year)}</span>
           <span class="ovs-say">${scrubSay}</span>
+        </div>`}
+        ${tip && html`<div class="ov-tip" id="ov-idx-tip" role="tooltip"
+            style=${Object.assign({ left: tip.left + "px", width: OV_TIP_W + "px" }, tip.pos)}>
+          <span class="ovt-name">${tip.label}</span>
+          <span class="ovt-body">${T["vdem-tip-" + tip.key]}</span>
+          <span class="ovt-scale">${T["vdem-tip-scale"]}</span>
         </div>`}
       </div>`;
   }

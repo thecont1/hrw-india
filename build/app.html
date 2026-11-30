@@ -548,9 +548,13 @@ __FONTS__
   .ov-cat-name{font-family:var(--label);font-size:var(--t-cap);
     font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);
     line-height:1.3}
-  /* the index the lane's curve plots, at rest below the category name */
-  .ov-cat-idx{font-family:var(--label);font-size:var(--t-micro);font-weight:500;
-    color:var(--ink-3);line-height:1.3}
+  /* the index the lane's curve plots: a separate reading from the event
+     record, attributed to V-Dem and underlined as a tooltip affordance */
+  .ov-cat-idx{align-self:flex-start;font-family:var(--label);font-size:var(--t-micro);font-weight:500;
+    color:var(--ink-3);line-height:1.3;cursor:help;
+    text-decoration:underline dotted;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+  .ov-cat-idx:hover,.ov-cat-idx:focus-visible{color:var(--ink-2)}
+  .ov-cat-idx-src{font-family:var(--mono);font-weight:600}
   .ov-cat-count{flex:0 0 auto;font-family:var(--mono);font-size:var(--t-micro);font-weight:500;
     color:var(--ink-3);font-variant-numeric:tabular-nums;line-height:1.6}
   /* lane rules, drawn unscaled so a hairline stays a hairline */
@@ -602,6 +606,16 @@ __FONTS__
   .ovs-year{font-family:var(--mono);font-size:var(--t-micro);font-weight:700;color:var(--ink-3);
     font-variant-numeric:tabular-nums;flex:0 0 auto}
   .ovs-say{font-family:var(--sans);font-size:var(--t-small);line-height:1.35;color:var(--ink)}
+  /* the index tooltip: what one V-Dem reading measures. like the preview it
+     never takes a pointer event, so it shields nothing it stands over */
+  .ov-tip{position:fixed;z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:4px;
+    background:var(--surface);border:1px solid var(--rule-2);
+    border-radius:8px;box-shadow:0 18px 48px var(--sh-lg);padding:10px 12px}
+  .ovt-name{font-family:var(--label);font-size:var(--t-cap);font-weight:700;
+    letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);line-height:1.3}
+  .ovt-body{font-family:var(--sans);font-size:var(--t-small);line-height:1.4;color:var(--ink)}
+  .ovt-scale{font-family:var(--mono);font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
+    font-variant-numeric:tabular-nums}
 
   /* ---------- empty / error states ---------- */
   .empty{position:absolute;left:var(--rail-w);right:0;top:var(--header-h);bottom:0;z-index:12;display:flex;
@@ -837,7 +851,11 @@ __FONTS__
   :lang(hi) .ov-cat-name,:lang(bn) .ov-cat-name,:lang(mr) .ov-cat-name,
   :lang(te) .ov-cat-name,:lang(ta) .ov-cat-name,:lang(gu) .ov-cat-name,
   :lang(ur) .ov-cat-name,:lang(kn) .ov-cat-name,:lang(or) .ov-cat-name,
-  :lang(ml) .ov-cat-name,:lang(pa) .ov-cat-name,:lang(as) .ov-cat-name{
+  :lang(ml) .ov-cat-name,:lang(pa) .ov-cat-name,:lang(as) .ov-cat-name,
+  :lang(hi) .ovt-name,:lang(bn) .ovt-name,:lang(mr) .ovt-name,
+  :lang(te) .ovt-name,:lang(ta) .ovt-name,:lang(gu) .ovt-name,
+  :lang(ur) .ovt-name,:lang(kn) .ovt-name,:lang(or) .ovt-name,
+  :lang(ml) .ovt-name,:lang(pa) .ovt-name,:lang(as) .ovt-name{
     letter-spacing:0;text-transform:none;font-weight:700}
 
   /* masthead + axis display type: the negative Latin tracking cramps
