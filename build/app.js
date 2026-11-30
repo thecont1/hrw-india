@@ -1654,9 +1654,9 @@ function TopBar(props) {
         </div>
         <div class="tools">
           ${props.overviewAvailable && (props.overview || !props.citeOpen) && html`<button class="reset-btn overview-btn"
-              onClick=${props.onToggleOverview} title=${T["overview-tip"]}
+              onClick=${props.onToggleOverview} title=${props.overview ? T["timeline-tip"] : T["overview-tip"]}
               aria-controls="timeline-overview" aria-expanded=${props.overview ? "true" : "false"}>
-            ${props.overview ? T["overview-exit"] : T["overview-open"]}</button>`}
+            ${props.overview ? T["timeline-open"] : T["overview-open"]}</button>`}
           <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
               title=${T["theme-tip"]}>
             ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
@@ -1760,6 +1760,13 @@ function TopBar(props) {
     var onPickRef = useRef(null);
     var overviewAvailable = window.innerWidth > 1024;
 
+    /* the chosen view is the reader's setting: it survives the visit, and
+       the page opens on it next time. Timeline is the default; a transient
+       retirement (tablet width) leaves the setting alone */
+    function saveView(v) {
+      try { localStorage.setItem("hrw-view", v); } catch (e) {}
+    }
+
     function enterOverview() {
       if (overviewRef.current || !layout) return;
       var el = scrollRef.current;
@@ -1774,11 +1781,13 @@ function TopBar(props) {
       setActiveIdx(-1);
       setMenuOpen(false);
       setOverview(true);
+      saveView("overview");
     }
 
     /* refocus=false is the header-control path: overview steps aside and
-       the control that was pressed keeps the focus and does its work */
-    function dismissOverview(refocus) {
+       the control that was pressed keeps the focus and does its work.
+       transient=true is the width retirement, which spends no setting */
+    function dismissOverview(refocus, transient) {
       if (!overviewRef.current) return;
       /* a pick spends the snapshot; a second dismissal arriving in the same
          breath (focus chasing the pick, a stray press) must not overwrite the
@@ -1793,6 +1802,7 @@ function TopBar(props) {
         focus: save ? save.focus : null
       };
       setOverview(false);
+      if (!transient) saveView("timeline");
     }
     var dismissOverviewRef = useRef(dismissOverview);
     dismissOverviewRef.current = dismissOverview;
@@ -1819,6 +1829,7 @@ function TopBar(props) {
       ovRestore.current = null;
       ovPick.current = ev;
       setOverview(false);
+      try { localStorage.setItem("hrw-view", "timeline"); } catch (e) {}
     }, []);
 
     /* closing the Citations cover is choreographed: the curtain slides back
@@ -1869,6 +1880,19 @@ function TopBar(props) {
 
     var layout = useMemo(function () { return buildLayout(allEvents, railW + 14); }, [allEvents, railW]);
 
+    /* open on the reader's saved view once the record exists to draw it.
+       Timeline is the default; the overview returns only on a wide screen,
+       through the same entry the toggle uses, so the scroll snapshot and
+       the quiet entry focus are taken exactly as on a manual entry */
+    var ovRestored = useRef(false);
+    useEffect(function () {
+      if (ovRestored.current || !layout) return;
+      ovRestored.current = true;
+      var saved = null;
+      try { saved = localStorage.getItem("hrw-view"); } catch (e) {}
+      if (saved === "overview" && window.innerWidth > 1024) enterOverview();
+    }, [layout]);
+
     var metrics = useMemo(function () {
       var vh = vhH || window.innerHeight || 800;
       /* The axis rule sits exactly on the top border of the logo + source block in
@@ -1890,8 +1914,9 @@ function TopBar(props) {
     useEffect(function () {
       var onResize = function () {
         /* the overview is a wide-screen instrument: crossing back down to
-           tablet width retires it and hands the live timeline back intact */
-        if (window.innerWidth <= 1024 && overviewRef.current) dismissOverviewRef.current(false);
+           tablet width retires it and hands the live timeline back intact.
+           the retirement is transient — the reader's saved view stands */
+        if (window.innerWidth <= 1024 && overviewRef.current) dismissOverviewRef.current(false, true);
         if (window.innerWidth > 640) setRailRetracted(false);
         if (railRef.current) setRailW(railRef.current.offsetWidth);
         if (footRef.current) {
