@@ -241,7 +241,7 @@
   var RAIL_W    = 220;           // frozen category rail width (desktop)
   var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
   var COLLAPSED_H = 22;          // height of a collapsed category row
-  var HEADER_H  = 62;
+  var HEADER_H  = 74;
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";

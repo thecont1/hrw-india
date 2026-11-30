@@ -89,7 +89,7 @@ try {
     --ease:cubic-bezier(.22,1,.36,1);
     --fast:160ms; --slow:240ms;
     /* structure */
-    --header-h:62px; --rail-w:220px;
+    --header-h:74px; --rail-w:220px;
     --focus:0 0 0 2px var(--paper), 0 0 0 4px var(--hrw);
   }
 
@@ -160,8 +160,8 @@ try {
   .icon-btn:focus-visible,.nav-btn:focus-visible,.reset-btn:focus-visible{outline-offset:2px}
 
   /* ---------- masthead ---------- */
-  .topbar{position:fixed;top:0;left:0;right:0;height:62px;z-index:40;display:flex;align-items:center;
-    gap:var(--s-4);padding:0 var(--s-4);background:var(--glass);backdrop-filter:blur(14px);
+  .topbar{position:fixed;top:0;left:0;right:0;height:74px;z-index:40;display:flex;align-items:center;
+    gap:var(--s-4);padding:0 var(--s-4) 12px;background:var(--glass);backdrop-filter:blur(14px);
     -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
   .masthead{min-width:0;flex:1 1 auto;display:flex;align-items:center}
   .masthead-title{margin:-.16em 0;font-family:var(--serif);font-weight:600;font-size:1.68rem;line-height:1.3;
@@ -1605,7 +1605,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   var RAIL_W    = 220;           // frozen category rail width (desktop)
   var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
   var COLLAPSED_H = 22;          // height of a collapsed category row
-  var HEADER_H  = 62;
+  var HEADER_H  = 74;
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
