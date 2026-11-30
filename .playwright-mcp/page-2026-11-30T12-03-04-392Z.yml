@@ -1,0 +1,1203 @@
+- generic [ref=f2e2]:
+  - banner [ref=f2e3]:
+    - heading "Modi’s Authoritarian Playbook in India · 2014–2026" [level=1] [ref=f2e5]:
+      - text: Modi’s Authoritarian Playbook in India
+      - generic [ref=f2e6]: · 2014–2026
+    - generic [ref=f2e7]:
+      - button "Light" [ref=f2e8] [cursor=pointer]
+      - button "Language" [ref=f2e10] [cursor=pointer]:
+        - generic [ref=f2e11]: English
+        - generic [aria-hidden] [ref=f2e12]: ▾
+      - button "Jump to year…" [ref=f2e14] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f2e16]: ▾
+      - combobox "Search events" [ref=f2e18]
+  - paragraph [ref=f2e19]:
+    - text: Interactive timeline © Mahesh Shantaram /
+    - link "thecontrarian.in" [ref=f2e20] [cursor=pointer]:
+      - /url: https://thecontrarian.in
+    - generic [ref=f2e21]:
+      - text: Report © Human Rights Watch /
+      - link "www.hrw.org" [ref=f2e22] [cursor=pointer]:
+        - /url: https://www.hrw.org
+      - link "Source" [ref=f2e23] [cursor=pointer]:
+        - /url: https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india
+  - navigation:
+    - generic [ref=f2e24]:
+      - img "Human Rights Watch" [ref=f2e26]:
+        - generic [ref=f2e28]:
+          - generic [ref=f2e29]: HUMAN
+          - generic [ref=f2e30]: RIGHTS
+          - generic [ref=f2e31]: WATCH
+      - paragraph [ref=f2e32]:
+        - strong [ref=f2e33]: Source
+        - text: Human Rights Watch,
+        - link [ref=f2e34] [cursor=pointer]:
+          - /url: https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india
+          - emphasis [ref=f2e35]: “So What’s This Democracy We’re Talking About?”
+        - text: (Nov 2026).
+  - generic [ref=f2e37]:
+    - generic [ref=f2e38]:
+      - img:
+        - generic:
+          - generic: October 2026
+          - generic: September 2026
+          - generic: August 2026
+          - generic: July 2026
+          - generic: June 2026
+          - generic: May 2026
+          - generic: April 2026
+          - generic: March 2026
+          - generic: February 2026
+          - generic: "2026"
+          - generic: December 2025
+          - generic: November 2025
+          - generic: October 2025
+          - generic: September 2025
+          - generic: August 2025
+          - generic: July 2025
+          - generic: June 2025
+          - generic: May 2025
+          - generic: April 2025
+          - generic: March 2025
+          - generic: February 2025
+          - generic: "2025"
+          - generic: December 2024
+          - generic: November 2024
+          - generic: October 2024
+          - generic: September 2024
+          - generic: August 2024
+          - generic: July 2024
+          - generic: June 2024
+          - generic: May 2024
+          - generic: April 2024
+          - generic: March 2024
+          - generic: February 2024
+          - generic: "2024"
+          - generic: December 2023
+          - generic: November 2023
+          - generic: October 2023
+          - generic: September 2023
+          - generic: August 2023
+          - generic: July 2023
+          - generic: June 2023
+          - generic: May 2023
+          - generic: April 2023
+          - generic: March 2023
+          - generic: February 2023
+          - generic: "2023"
+          - generic: December 2022
+          - generic: November 2022
+          - generic: October 2022
+          - generic: September 2022
+          - generic: August 2022
+          - generic: July 2022
+          - generic: June 2022
+          - generic: May 2022
+          - generic: April 2022
+          - generic: March 2022
+          - generic: February 2022
+          - generic: "2022"
+          - generic: December 2021
+          - generic: November 2021
+          - generic: October 2021
+          - generic: September 2021
+          - generic: August 2021
+          - generic: July 2021
+          - generic: June 2021
+          - generic: May 2021
+          - generic: April 2021
+          - generic: March 2021
+          - generic: February 2021
+          - generic: "2021"
+          - generic: December 2020
+          - generic: November 2020
+          - generic: October 2020
+          - generic: September 2020
+          - generic: August 2020
+          - generic: July 2020
+          - generic: June 2020
+          - generic: May 2020
+          - generic: April 2020
+          - generic: March 2020
+          - generic: February 2020
+          - generic: "2020"
+          - generic: December 2019
+          - generic: November 2019
+          - generic: October 2019
+          - generic: September 2019
+          - generic: August 2019
+          - generic: July 2019
+          - generic: June 2019
+          - generic: May 2019
+          - generic: April 2019
+          - generic: March 2019
+          - generic: February 2019
+          - generic: "2019"
+          - generic: December 2018
+          - generic: November 2018
+          - generic: October 2018
+          - generic: September 2018
+          - generic: August 2018
+          - generic: July 2018
+          - generic: June 2018
+          - generic: May 2018
+          - generic: April 2018
+          - generic: March 2018
+          - generic: February 2018
+          - generic: "2018"
+          - generic: December 2017
+          - generic: November 2017
+          - generic: October 2017
+          - generic: September 2017
+          - generic: August 2017
+          - generic: July 2017
+          - generic: June 2017
+          - generic: May 2017
+          - generic: April 2017
+          - generic: March 2017
+          - generic: February 2017
+          - generic: "2017"
+          - generic: December 2016
+          - generic: November 2016
+          - generic: October 2016
+          - generic: September 2016
+          - generic: August 2016
+          - generic: July 2016
+          - generic: June 2016
+          - generic: May 2016
+          - generic: April 2016
+          - generic: March 2016
+          - generic: February 2016
+          - generic: "2016"
+          - generic: December 2015
+          - generic: November 2015
+          - generic: October 2015
+          - generic: September 2015
+          - generic: August 2015
+          - generic: July 2015
+          - generic: June 2015
+          - generic: May 2015
+          - generic: April 2015
+          - generic: March 2015
+          - generic: February 2015
+          - generic: "2015"
+          - generic: December 2014
+          - generic: November 2014
+          - generic: October 2014
+          - generic: September 2014
+          - generic: August 2014
+          - generic: July 2014
+          - generic: June 2014
+          - generic: May 2014
+          - generic: April 2014
+          - generic: March 2014
+          - generic: February 2014
+          - generic: "2014"
+        - generic: ← NEWER
+        - generic: OLDER →
+    - generic:
+      - generic:
+        - button "▾ Laws & Parliament (26) Bills, amendments and votes" [expanded] [ref=f2e41] [cursor=pointer]:
+          - generic [ref=f2e42]: ▾
+          - generic [ref=f2e43]:
+            - generic [ref=f2e44]:
+              - generic [ref=f2e45]: Laws & Parliament
+              - generic [ref=f2e46]: (26)
+            - generic [ref=f2e47]: Bills, amendments and votes
+        - button "▾ Investigations (30) CBI, ED and NIA investigations" [expanded] [ref=f2e50] [cursor=pointer]:
+          - generic [ref=f2e51]: ▾
+          - generic [ref=f2e52]:
+            - generic [ref=f2e53]:
+              - generic [ref=f2e54]: Investigations
+              - generic [ref=f2e55]: (30)
+            - generic [ref=f2e56]: CBI, ED and NIA investigations
+        - button "▾ Courts (56) Court rulings and judgments" [expanded] [ref=f2e59] [cursor=pointer]:
+          - generic [ref=f2e60]: ▾
+          - generic [ref=f2e61]:
+            - generic [ref=f2e62]:
+              - generic [ref=f2e63]: Courts
+              - generic [ref=f2e64]: (56)
+            - generic [ref=f2e65]: Court rulings and judgments
+        - button "▾ Elections (22) How elections are run" [expanded] [ref=f2e68] [cursor=pointer]:
+          - generic [ref=f2e69]: ▾
+          - generic [ref=f2e70]:
+            - generic [ref=f2e71]:
+              - generic [ref=f2e72]: Elections
+              - generic [ref=f2e73]: (22)
+            - generic [ref=f2e74]: How elections are run
+        - button "▾ Rights Groups (28) Watchdogs, lawyers, activists" [expanded] [ref=f2e77] [cursor=pointer]:
+          - generic [ref=f2e78]: ▾
+          - generic [ref=f2e79]:
+            - generic [ref=f2e80]:
+              - generic [ref=f2e81]: Rights Groups
+              - generic [ref=f2e82]: (28)
+            - generic [ref=f2e83]: Watchdogs, lawyers, activists
+        - button "▾ Media & Speech (9) Press, censorship, free speech" [expanded] [ref=f2e86] [cursor=pointer]:
+          - generic [ref=f2e87]: ▾
+          - generic [ref=f2e88]:
+            - generic [ref=f2e89]:
+              - generic [ref=f2e90]: Media & Speech
+              - generic [ref=f2e91]: (9)
+            - generic [ref=f2e92]: Press, censorship, free speech
+        - button "▾ Religious Minorities (16) Violence against minorities" [expanded] [ref=f2e95] [cursor=pointer]:
+          - generic [ref=f2e96]: ▾
+          - generic [ref=f2e97]:
+            - generic [ref=f2e98]:
+              - generic [ref=f2e99]: Religious Minorities
+              - generic [ref=f2e100]: (16)
+            - generic [ref=f2e101]: Violence against minorities
+        - button "▸ Citations (458)" [ref=f2e104] [cursor=pointer]:
+          - generic [ref=f2e105]: ▸
+          - generic [ref=f2e107]:
+            - generic [ref=f2e108]: Citations
+            - generic "458 dated endnotes since 2014 are shown; the report has 458 endnotes in all — the rest are ibids, pre-2014 sources, or undated statutes, and appear in event details" [ref=f2e109]: (458)
+    - generic [ref=f2e110]:
+      - button "26 May 2014. Laws & Parliament. Modi government takes office with full Lok Sabha majority" [ref=f2e111] [cursor=pointer]:
+        - generic [ref=f2e113]:
+          - generic [ref=f2e114]: 26 May 2014
+          - generic [ref=f2e115]: Laws
+        - generic [ref=f2e116]: Modi government takes office with full Lok Sabha majority
+      - button "26 May 2014. Laws & Parliament. Opposition leader post left vacant in Lok Sabha" [ref=f2e117] [cursor=pointer]:
+        - generic [ref=f2e119]:
+          - generic [ref=f2e120]: 26 May 2014
+          - generic [ref=f2e121]: Laws
+        - generic [ref=f2e122]: Opposition leader post left vacant in Lok Sabha
+      - button "June 2014. Laws & Parliament. Parliamentary committee referrals fall sharply under BJP" [ref=f2e123] [cursor=pointer]:
+        - generic [ref=f2e125]:
+          - generic [ref=f2e126]: June 2014
+          - generic [ref=f2e127]: Laws
+        - generic [ref=f2e128]: Parliamentary committee referrals fall sharply under BJP
+      - button "26 March 2016. Laws & Parliament. Aadhaar Act enacted as a money bill" [ref=f2e129] [cursor=pointer]:
+        - generic [ref=f2e131]:
+          - generic [ref=f2e132]: 26 March 2016
+          - generic [ref=f2e133]: Laws
+        - generic [ref=f2e134]: Aadhaar Act enacted as a money bill
+      - button "14 May 2016. Laws & Parliament. FCRA amendments slipped through as money bills" [ref=f2e135] [cursor=pointer]:
+        - generic [ref=f2e137]:
+          - generic [ref=f2e138]: 14 May 2016
+          - generic [ref=f2e139]: Laws
+        - generic [ref=f2e140]: FCRA amendments slipped through as money bills
+      - button "28 July 2016. Laws & Parliament. Lokpal Amendment Act passed by emergency procedure" [ref=f2e141] [cursor=pointer]:
+        - generic [ref=f2e143]:
+          - generic [ref=f2e144]: 28 July 2016
+          - generic [ref=f2e145]: Laws
+        - generic [ref=f2e146]: Lokpal Amendment Act passed by emergency procedure
+      - button "1 March 2017. Laws & Parliament. Electoral bond scheme introduced in parliament" [ref=f2e147] [cursor=pointer]:
+        - generic [ref=f2e149]:
+          - generic [ref=f2e150]: 1 March 2017
+          - generic [ref=f2e151]: Laws
+        - generic [ref=f2e152]: Electoral bond scheme introduced in parliament
+      - button "31 March 2017. Laws & Parliament. Electoral bonds enabled by money bill amendments" [ref=f2e153] [cursor=pointer]:
+        - generic [ref=f2e155]:
+          - generic [ref=f2e156]: 31 March 2017
+          - generic [ref=f2e157]: Laws
+        - generic [ref=f2e158]: Electoral bonds enabled by money bill amendments
+      - button "23 May 2019. Laws & Parliament. Deputy Speaker post left vacant in Lok Sabha" [ref=f2e159] [cursor=pointer]:
+        - generic [ref=f2e161]:
+          - generic [ref=f2e162]: 23 May 2019
+          - generic [ref=f2e163]: Laws
+        - generic [ref=f2e164]: Deputy Speaker post left vacant in Lok Sabha
+      - button "25 July 2019. Laws & Parliament. RTI Act amended, weakening information commissions" [ref=f2e165] [cursor=pointer]:
+        - generic [ref=f2e167]:
+          - generic [ref=f2e168]: 25 July 2019
+          - generic [ref=f2e169]: Laws
+        - generic [ref=f2e170]: RTI Act amended, weakening information commissions
+      - button "1 August 2019. Laws & Parliament. PMLA amendments passed as money bills expand ED powers" [ref=f2e171] [cursor=pointer]:
+        - generic [ref=f2e173]:
+          - generic [ref=f2e174]: 1 August 2019
+          - generic [ref=f2e175]: Laws
+        - generic [ref=f2e176]: PMLA amendments passed as money bills expand ED powers
+      - button "2 August 2019. Laws & Parliament. UAPA amended to allow 'terrorist' designation" [ref=f2e177] [cursor=pointer]:
+        - generic [ref=f2e179]:
+          - generic [ref=f2e180]: 2 August 2019
+          - generic [ref=f2e181]: Laws
+        - generic [ref=f2e182]: UAPA amended to allow 'terrorist' designation
+      - button "4 August 2019. Laws & Parliament. Internet and movement restrictions precede J&K bill" [ref=f2e183] [cursor=pointer]:
+        - generic [ref=f2e185]:
+          - generic [ref=f2e186]: 4 August 2019
+          - generic [ref=f2e187]: Laws
+        - generic [ref=f2e188]: Internet and movement restrictions precede J&K bill
+      - button "5 August 2019. Laws & Parliament. Article 370 revoked and J&K Reorganisation Bill introduced" [ref=f2e189] [cursor=pointer]:
+        - generic [ref=f2e191]:
+          - generic [ref=f2e192]: 5 August 2019
+          - generic [ref=f2e193]: Laws
+        - generic [ref=f2e194]: Article 370 revoked and J&K Reorganisation Bill introduced
+      - button "November 2019. Laws & Parliament. Speaker suspends opposition MPs 206 times" [ref=f2e195] [cursor=pointer]:
+        - generic [ref=f2e197]:
+          - generic [ref=f2e198]: November 2019
+          - generic [ref=f2e199]: Laws
+        - generic [ref=f2e200]: Speaker suspends opposition MPs 206 times
+      - button "5 June 2020. Laws & Parliament. Three farm bills introduced by ordinance" [ref=f2e201] [cursor=pointer]:
+        - generic [ref=f2e203]:
+          - generic [ref=f2e204]: 5 June 2020
+          - generic [ref=f2e205]: Laws
+        - generic [ref=f2e206]: Three farm bills introduced by ordinance
+      - button "17 September 2020. Laws & Parliament. Farm bills placed before parliament for ratification" [ref=f2e207] [cursor=pointer]:
+        - generic [ref=f2e209]:
+          - generic [ref=f2e210]: 17 September 2020
+          - generic [ref=f2e211]: Laws
+        - generic [ref=f2e212]: Farm bills placed before parliament for ratification
+      - button "15 August 2021. Laws & Parliament. Chief Justice Ramanna criticises hasty bill passage" [ref=f2e213] [cursor=pointer]:
+        - generic [ref=f2e215]:
+          - generic [ref=f2e216]: 15 August 2021
+          - generic [ref=f2e217]: Laws
+        - generic [ref=f2e218]: Chief Justice Ramanna criticises hasty bill passage
+      - button "29 November 2021. Laws & Parliament. Government repeals the three farm laws" [ref=f2e219] [cursor=pointer]:
+        - generic [ref=f2e221]:
+          - generic [ref=f2e222]: 29 November 2021
+          - generic [ref=f2e223]: Laws
+        - generic [ref=f2e224]: Government repeals the three farm laws
+      - button "27 March 2023. Laws & Parliament. Standing committee calls Lokpal performance unsatisfactory" [ref=f2e225] [cursor=pointer]:
+        - generic [ref=f2e227]:
+          - generic [ref=f2e228]: 27 March 2023
+          - generic [ref=f2e229]: Laws
+        - generic [ref=f2e230]: Standing committee calls Lokpal performance unsatisfactory
+      - button "11 August 2023. Laws & Parliament. Digital Personal Data Protection Act passed" [ref=f2e231] [cursor=pointer]:
+        - generic [ref=f2e233]:
+          - generic [ref=f2e234]: 11 August 2023
+          - generic [ref=f2e235]: Laws
+        - generic [ref=f2e236]: Digital Personal Data Protection Act passed
+      - button "11 August 2023. Laws & Parliament. DPDP Act amends RTI Act to exempt personal data" [ref=f2e237] [cursor=pointer]:
+        - generic [ref=f2e239]:
+          - generic [ref=f2e240]: 11 August 2023
+          - generic [ref=f2e241]: Laws
+        - generic [ref=f2e242]: DPDP Act amends RTI Act to exempt personal data
+      - button "4 June 2024. Laws & Parliament. BJP wins its third consecutive term" [ref=f2e243] [cursor=pointer]:
+        - generic [ref=f2e245]:
+          - generic [ref=f2e246]: 4 June 2024
+          - generic [ref=f2e247]: Laws
+        - generic [ref=f2e248]: BJP wins its third consecutive term
+      - button "December 2025. Laws & Parliament. VB-G RAM G Bill replaces MGNREGA in 48 hours" [ref=f2e249] [cursor=pointer]:
+        - generic [ref=f2e251]:
+          - generic [ref=f2e252]: December 2025
+          - generic [ref=f2e253]: Laws
+        - generic [ref=f2e254]: VB-G RAM G Bill replaces MGNREGA in 48 hours
+      - button "February 2026. Laws & Parliament. No-confidence motion filed against Speaker Om Birla" [ref=f2e255] [cursor=pointer]:
+        - generic [ref=f2e257]:
+          - generic [ref=f2e258]: February 2026
+          - generic [ref=f2e259]: Laws
+        - generic [ref=f2e260]: No-confidence motion filed against Speaker Om Birla
+      - button "March 2026. Laws & Parliament. Transgender Persons Bill pushed through parliament" [ref=f2e261] [cursor=pointer]:
+        - generic [ref=f2e263]:
+          - generic [ref=f2e264]: March 2026
+          - generic [ref=f2e265]: Laws
+        - generic [ref=f2e266]: Transgender Persons Bill pushed through parliament
+    - generic [ref=f2e267]:
+      - button "January 2014. Investigations. NCRB begins UAPA data, conviction rate stays near zero" [ref=f2e268] [cursor=pointer]:
+        - generic [ref=f2e270]:
+          - generic [ref=f2e271]: January 2014
+          - generic [ref=f2e272]: Probes
+        - generic [ref=f2e273]: NCRB begins UAPA data, conviction rate stays near zero
+      - button "May 2014. Investigations. Opposition politicians get reprieve after joining BJP" [ref=f2e274] [cursor=pointer]:
+        - generic [ref=f2e276]:
+          - generic [ref=f2e277]: May 2014
+          - generic [ref=f2e278]: Probes
+        - generic [ref=f2e279]: Opposition politicians get reprieve after joining BJP
+      - button "May 2014. Investigations. CBI investigations turn overwhelmingly against opposition" [ref=f2e280] [cursor=pointer]:
+        - generic [ref=f2e282]:
+          - generic [ref=f2e283]: May 2014
+          - generic [ref=f2e284]: Probes
+        - generic [ref=f2e285]: CBI investigations turn overwhelmingly against opposition
+      - button "9 May 2014. Investigations. GN Saibaba and five others detained under UAPA" [ref=f2e286] [cursor=pointer]:
+        - generic [ref=f2e288]:
+          - generic [ref=f2e289]: 9 May 2014
+          - generic [ref=f2e290]: Probes
+        - generic [ref=f2e291]: GN Saibaba and five others detained under UAPA
+      - button "April 2015. Investigations. ED caseload and prosecution complaints surge" [ref=f2e292] [cursor=pointer]:
+        - generic [ref=f2e294]:
+          - generic [ref=f2e295]: April 2015
+          - generic [ref=f2e296]: Probes
+        - generic [ref=f2e297]: ED caseload and prosecution complaints surge
+      - button "1 April 2015. Investigations. ED files cases against 193 politicians in a decade" [ref=f2e298] [cursor=pointer]:
+        - generic [ref=f2e300]:
+          - generic [ref=f2e301]: 1 April 2015
+          - generic [ref=f2e302]: Probes
+        - generic [ref=f2e303]: ED files cases against 193 politicians in a decade
+      - button "25 June 2015. Investigations. Malegaon prosecutor alleges NIA pressure to go soft" [ref=f2e304] [cursor=pointer]:
+        - generic [ref=f2e306]:
+          - generic [ref=f2e307]: 25 June 2015
+          - generic [ref=f2e308]: Probes
+        - generic [ref=f2e309]: Malegaon prosecutor alleges NIA pressure to go soft
+      - button "January 2017. Investigations. CBI opens cases against AAP leaders before Punjab poll" [ref=f2e310] [cursor=pointer]:
+        - generic [ref=f2e312]:
+          - generic [ref=f2e313]: January 2017
+          - generic [ref=f2e314]: Probes
+        - generic [ref=f2e315]: CBI opens cases against AAP leaders before Punjab poll
+      - button "5 October 2018. Investigations. ED raids Greenpeace India and freezes accounts" [ref=f2e316] [cursor=pointer]:
+        - generic [ref=f2e318]:
+          - generic [ref=f2e319]: 5 October 2018
+          - generic [ref=f2e320]: Probes
+        - generic [ref=f2e321]: ED raids Greenpeace India and freezes accounts
+      - button "25 October 2018. Investigations. ED and CBI raids on Amnesty International begin" [ref=f2e322] [cursor=pointer]:
+        - generic [ref=f2e324]:
+          - generic [ref=f2e325]: 25 October 2018
+          - generic [ref=f2e326]: Probes
+        - generic [ref=f2e327]: ED and CBI raids on Amnesty International begin
+      - button "March 2019. Investigations. Tax authorities raid 84 opposition-linked places" [ref=f2e328] [cursor=pointer]:
+        - generic [ref=f2e330]:
+          - generic [ref=f2e331]: March 2019
+          - generic [ref=f2e332]: Probes
+        - generic [ref=f2e333]: Tax authorities raid 84 opposition-linked places
+      - button "11 July 2019. Investigations. CBI raids Lawyers Collective and Jaising-Grover homes" [ref=f2e334] [cursor=pointer]:
+        - generic [ref=f2e336]:
+          - generic [ref=f2e337]: 11 July 2019
+          - generic [ref=f2e338]: Probes
+        - generic [ref=f2e339]: CBI raids Lawyers Collective and Jaising-Grover homes
+      - button "28 November 2019. Investigations. Maharashtra opposition coalition government formed" [ref=f2e340] [cursor=pointer]:
+        - generic [ref=f2e342]:
+          - generic [ref=f2e343]: 28 November 2019
+          - generic [ref=f2e344]: Probes
+        - generic [ref=f2e345]: Maharashtra opposition coalition government formed
+      - button "29 September 2020. Investigations. Amnesty International India shuts down operations" [ref=f2e346] [cursor=pointer]:
+        - generic [ref=f2e348]:
+          - generic [ref=f2e349]: 29 September 2020
+          - generic [ref=f2e350]: Probes
+        - generic [ref=f2e351]: Amnesty International India shuts down operations
+      - button "16 September 2021. Investigations. ED raids Harsh Mander's home and office" [ref=f2e352] [cursor=pointer]:
+        - generic [ref=f2e354]:
+          - generic [ref=f2e355]: 16 September 2021
+          - generic [ref=f2e356]: Probes
+        - generic [ref=f2e357]: ED raids Harsh Mander's home and office
+      - button "22 November 2021. Investigations. Khurram Parvez detained under the UAPA" [ref=f2e358] [cursor=pointer]:
+        - generic [ref=f2e360]:
+          - generic [ref=f2e361]: 22 November 2021
+          - generic [ref=f2e362]: Probes
+        - generic [ref=f2e363]: Khurram Parvez detained under the UAPA
+      - button "8 February 2022. Investigations. Raut complains to Rajya Sabha chair of ED harassment" [ref=f2e364] [cursor=pointer]:
+        - generic [ref=f2e366]:
+          - generic [ref=f2e367]: 8 February 2022
+          - generic [ref=f2e368]: Probes
+        - generic [ref=f2e369]: Raut complains to Rajya Sabha chair of ED harassment
+      - button "29 June 2022. Investigations. Maharashtra coalition collapses, probes dropped" [ref=f2e370] [cursor=pointer]:
+        - generic [ref=f2e372]:
+          - generic [ref=f2e373]: 29 June 2022
+          - generic [ref=f2e374]: Probes
+        - generic [ref=f2e375]: Maharashtra coalition collapses, probes dropped
+      - button "7 September 2022. Investigations. Income tax raids Oxfam India and policy groups" [ref=f2e376] [cursor=pointer]:
+        - generic [ref=f2e378]:
+          - generic [ref=f2e379]: 7 September 2022
+          - generic [ref=f2e380]: Probes
+        - generic [ref=f2e381]: Income tax raids Oxfam India and policy groups
+      - button "January 2023. Investigations. Opposition candidates face ED cases before 2023 polls" [ref=f2e382] [cursor=pointer]:
+        - generic [ref=f2e384]:
+          - generic [ref=f2e385]: January 2023
+          - generic [ref=f2e386]: Probes
+        - generic [ref=f2e387]: Opposition candidates face ED cases before 2023 polls
+      - button "20 March 2023. Investigations. Journalist Irfan Mehraj detained without bail" [ref=f2e388] [cursor=pointer]:
+        - generic [ref=f2e390]:
+          - generic [ref=f2e391]: 20 March 2023
+          - generic [ref=f2e392]: Probes
+        - generic [ref=f2e393]: Journalist Irfan Mehraj detained without bail
+      - button "9 September 2023. Investigations. NIA raids PUCL and farmers movement activists" [ref=f2e394] [cursor=pointer]:
+        - generic [ref=f2e396]:
+          - generic [ref=f2e397]: 9 September 2023
+          - generic [ref=f2e398]: Probes
+        - generic [ref=f2e399]: NIA raids PUCL and farmers movement activists
+      - button "9 October 2023. Investigations. NIA raids 62 locations in Andhra Pradesh and Telangana" [ref=f2e400] [cursor=pointer]:
+        - generic [ref=f2e402]:
+          - generic [ref=f2e403]: 9 October 2023
+          - generic [ref=f2e404]: Probes
+        - generic [ref=f2e405]: NIA raids 62 locations in Andhra Pradesh and Telangana
+      - button "31 January 2024. Investigations. Hemant Soren arrested ahead of general election" [ref=f2e406] [cursor=pointer]:
+        - generic [ref=f2e408]:
+          - generic [ref=f2e409]: 31 January 2024
+          - generic [ref=f2e410]: Probes
+        - generic [ref=f2e411]: Hemant Soren arrested ahead of general election
+      - button "16 February 2024. Investigations. Income tax freezes Congress party bank accounts" [ref=f2e412] [cursor=pointer]:
+        - generic [ref=f2e414]:
+          - generic [ref=f2e415]: 16 February 2024
+          - generic [ref=f2e416]: Probes
+        - generic [ref=f2e417]: Income tax freezes Congress party bank accounts
+      - button "21 February 2024. Investigations. CBI raids Centre of Equity Studies and other NGOs" [ref=f2e418] [cursor=pointer]:
+        - generic [ref=f2e420]:
+          - generic [ref=f2e421]: 21 February 2024
+          - generic [ref=f2e422]: Probes
+        - generic [ref=f2e423]: CBI raids Centre of Equity Studies and other NGOs
+      - button "15 March 2024. Investigations. Finance minister rebuts 'post-raid bribes' allegations" [ref=f2e424] [cursor=pointer]:
+        - generic [ref=f2e426]:
+          - generic [ref=f2e427]: 15 March 2024
+          - generic [ref=f2e428]: Probes
+        - generic [ref=f2e429]: Finance minister rebuts 'post-raid bribes' allegations
+      - button "21 March 2024. Investigations. Arvind Kejriwal arrested by the ED" [ref=f2e430] [cursor=pointer]:
+        - generic [ref=f2e432]:
+          - generic [ref=f2e433]: 21 March 2024
+          - generic [ref=f2e434]: Probes
+        - generic [ref=f2e435]: Arvind Kejriwal arrested by the ED
+      - button "January 2025. Investigations. NIA court in Lucknow questions NGO legal aid funding" [ref=f2e436] [cursor=pointer]:
+        - generic [ref=f2e438]:
+          - generic [ref=f2e439]: January 2025
+          - generic [ref=f2e440]: Probes
+        - generic [ref=f2e441]: NIA court in Lucknow questions NGO legal aid funding
+      - button "March 2025. Investigations. NIA caseload data presented in parliament" [ref=f2e442] [cursor=pointer]:
+        - generic [ref=f2e444]:
+          - generic [ref=f2e445]: March 2025
+          - generic [ref=f2e446]: Probes
+        - generic [ref=f2e447]: NIA caseload data presented in parliament
+    - generic [ref=f2e448]:
+      - button "25 June 2014. Courts. Government declines Gopal Subramanium's Supreme Court seat" [ref=f2e449] [cursor=pointer]:
+        - generic [ref=f2e451]:
+          - generic [ref=f2e452]: 25 June 2014
+          - generic [ref=f2e453]: Courts
+        - generic [ref=f2e454]: Government declines Gopal Subramanium's Supreme Court seat
+      - button "5 September 2014. Courts. Retired chief justice appointed governor of Kerala" [ref=f2e455] [cursor=pointer]:
+        - generic [ref=f2e457]:
+          - generic [ref=f2e458]: 5 September 2014
+          - generic [ref=f2e459]: Courts
+        - generic [ref=f2e460]: Retired chief justice appointed governor of Kerala
+      - button "16 March 2015. Courts. Supreme Court reiterates Aadhaar not a service precondition" [ref=f2e461] [cursor=pointer]:
+        - generic [ref=f2e463]:
+          - generic [ref=f2e464]: 16 March 2015
+          - generic [ref=f2e465]: Courts
+        - generic [ref=f2e466]: Supreme Court reiterates Aadhaar not a service precondition
+      - button "11 August 2015. Courts. Government argues no fundamental right to privacy in Aadhaar case" [ref=f2e467] [cursor=pointer]:
+        - generic [ref=f2e469]:
+          - generic [ref=f2e470]: 11 August 2015
+          - generic [ref=f2e471]: Courts
+        - generic [ref=f2e472]: Government argues no fundamental right to privacy in Aadhaar case
+      - button "March 2016. Courts. Collegium rejects revised Memorandum of Procedure" [ref=f2e473] [cursor=pointer]:
+        - generic [ref=f2e475]:
+          - generic [ref=f2e476]: March 2016
+          - generic [ref=f2e477]: Courts
+        - generic [ref=f2e478]: Collegium rejects revised Memorandum of Procedure
+      - button "28 October 2016. Courts. Supreme Court warns of locked courtrooms over vacancies" [ref=f2e479] [cursor=pointer]:
+        - generic [ref=f2e481]:
+          - generic [ref=f2e482]: 28 October 2016
+          - generic [ref=f2e483]: Courts
+        - generic [ref=f2e484]: Supreme Court warns of locked courtrooms over vacancies
+      - button "7 March 2017. Courts. Maharashtra court convicts Saibaba, sentences life" [ref=f2e485] [cursor=pointer]:
+        - generic [ref=f2e487]:
+          - generic [ref=f2e488]: 7 March 2017
+          - generic [ref=f2e489]: Courts
+        - generic [ref=f2e490]: Maharashtra court convicts Saibaba, sentences life
+      - button "4 September 2017. Courts. ADR challenges electoral bond scheme in Supreme Court" [ref=f2e491] [cursor=pointer]:
+        - generic [ref=f2e493]:
+          - generic [ref=f2e494]: 4 September 2017
+          - generic [ref=f2e495]: Courts
+        - generic [ref=f2e496]: ADR challenges electoral bond scheme in Supreme Court
+      - button "January 2018. Courts. Government begins stalling Saurabh Kirpal's appointment" [ref=f2e497] [cursor=pointer]:
+        - generic [ref=f2e499]:
+          - generic [ref=f2e500]: January 2018
+          - generic [ref=f2e501]: Courts
+        - generic [ref=f2e502]: Government begins stalling Saurabh Kirpal's appointment
+      - button "12 January 2018. Courts. Four Supreme Court judges allege selective case assignment" [ref=f2e503] [cursor=pointer]:
+        - generic [ref=f2e505]:
+          - generic [ref=f2e506]: 12 January 2018
+          - generic [ref=f2e507]: Courts
+        - generic [ref=f2e508]: Four Supreme Court judges allege selective case assignment
+      - button "26 September 2018. Courts. Supreme Court largely upholds the Aadhaar Act" [ref=f2e509] [cursor=pointer]:
+        - generic [ref=f2e511]:
+          - generic [ref=f2e512]: 26 September 2018
+          - generic [ref=f2e513]: Courts
+        - generic [ref=f2e514]: Supreme Court largely upholds the Aadhaar Act
+      - button "17 January 2019. Courts. Supreme Court ultimatum forces Lokpal chair appointment" [ref=f2e515] [cursor=pointer]:
+        - generic [ref=f2e517]:
+          - generic [ref=f2e518]: 17 January 2019
+          - generic [ref=f2e519]: Courts
+        - generic [ref=f2e520]: Supreme Court ultimatum forces Lokpal chair appointment
+      - button "10 May 2019. Courts. Government rejects elevation of judge Akil Kureshi" [ref=f2e521] [cursor=pointer]:
+        - generic [ref=f2e523]:
+          - generic [ref=f2e524]: 10 May 2019
+          - generic [ref=f2e525]: Courts
+        - generic [ref=f2e526]: Government rejects elevation of judge Akil Kureshi
+      - button "26 February 2020. Courts. Judge Muralidhar transferred after hearing on violence" [ref=f2e527] [cursor=pointer]:
+        - generic [ref=f2e529]:
+          - generic [ref=f2e530]: 26 February 2020
+          - generic [ref=f2e531]: Courts
+        - generic [ref=f2e532]: Judge Muralidhar transferred after hearing on violence
+      - button "16 March 2020. Courts. Former CJ Ranjan Gogoi nominated to Rajya Sabha" [ref=f2e533] [cursor=pointer]:
+        - generic [ref=f2e535]:
+          - generic [ref=f2e536]: 16 March 2020
+          - generic [ref=f2e537]: Courts
+        - generic [ref=f2e538]: Former CJ Ranjan Gogoi nominated to Rajya Sabha
+      - button "27 June 2020. Courts. Prashant Bhushan posts critical of judges" [ref=f2e539] [cursor=pointer]:
+        - generic [ref=f2e541]:
+          - generic [ref=f2e542]: 27 June 2020
+          - generic [ref=f2e543]: Courts
+        - generic [ref=f2e544]: Prashant Bhushan posts critical of judges
+      - button "14 August 2020. Courts. Supreme Court convicts Prashant Bhushan for contempt" [ref=f2e545] [cursor=pointer]:
+        - generic [ref=f2e547]:
+          - generic [ref=f2e548]: 14 August 2020
+          - generic [ref=f2e549]: Courts
+        - generic [ref=f2e550]: Supreme Court convicts Prashant Bhushan for contempt
+      - button "12 January 2021. Courts. Supreme Court stays implementation of farm laws" [ref=f2e551] [cursor=pointer]:
+        - generic [ref=f2e553]:
+          - generic [ref=f2e554]: 12 January 2021
+          - generic [ref=f2e555]: Courts
+        - generic [ref=f2e556]: Supreme Court stays implementation of farm laws
+      - button "1 February 2021. Courts. Supreme Court sets long incarceration as bail ground" [ref=f2e557] [cursor=pointer]:
+        - generic [ref=f2e559]:
+          - generic [ref=f2e560]: 1 February 2021
+          - generic [ref=f2e561]: Courts
+        - generic [ref=f2e562]: Supreme Court sets long incarceration as bail ground
+      - button "15 June 2021. Courts. Delhi High Court grants bail to three CAA activists" [ref=f2e563] [cursor=pointer]:
+        - generic [ref=f2e565]:
+          - generic [ref=f2e566]: 15 June 2021
+          - generic [ref=f2e567]: Courts
+        - generic [ref=f2e568]: Delhi High Court grants bail to three CAA activists
+      - button "1 September 2021. Courts. Judge Yadav calls cow protection a fundamental right" [ref=f2e569] [cursor=pointer]:
+        - generic [ref=f2e571]:
+          - generic [ref=f2e572]: 1 September 2021
+          - generic [ref=f2e573]: Courts
+        - generic [ref=f2e574]: Judge Yadav calls cow protection a fundamental right
+      - button "24 June 2022. Courts. Supreme Court exonerates Modi in 2002 Gujarat riots case" [ref=f2e575] [cursor=pointer]:
+        - generic [ref=f2e577]:
+          - generic [ref=f2e578]: 24 June 2022
+          - generic [ref=f2e579]: Courts
+        - generic [ref=f2e580]: Supreme Court exonerates Modi in 2002 Gujarat riots case
+      - button "27 July 2022. Courts. Supreme Court upholds expansive PMLA enforcement powers" [ref=f2e581] [cursor=pointer]:
+        - generic [ref=f2e583]:
+          - generic [ref=f2e584]: 27 July 2022
+          - generic [ref=f2e585]: Courts
+        - generic [ref=f2e586]: Supreme Court upholds expansive PMLA enforcement powers
+      - button "15 October 2022. Courts. Supreme Court denies Saibaba house arrest plea" [ref=f2e587] [cursor=pointer]:
+        - generic [ref=f2e589]:
+          - generic [ref=f2e590]: 15 October 2022
+          - generic [ref=f2e591]: Courts
+        - generic [ref=f2e592]: Supreme Court denies Saibaba house arrest plea
+      - button "November 2022. Courts. Collegium recommends R. John Sathyan, government rejects" [ref=f2e593] [cursor=pointer]:
+        - generic [ref=f2e595]:
+          - generic [ref=f2e596]: November 2022
+          - generic [ref=f2e597]: Courts
+        - generic [ref=f2e598]: Collegium recommends R. John Sathyan, government rejects
+      - button "6 April 2023. Courts. Supreme Court rules sealed covers violate natural justice" [ref=f2e599] [cursor=pointer]:
+        - generic [ref=f2e601]:
+          - generic [ref=f2e602]: 6 April 2023
+          - generic [ref=f2e603]: Courts
+        - generic [ref=f2e604]: Supreme Court rules sealed covers violate natural justice
+      - button "7 August 2023. Courts. Judge Muralidhar retires without Supreme Court elevation" [ref=f2e605] [cursor=pointer]:
+        - generic [ref=f2e607]:
+          - generic [ref=f2e608]: 7 August 2023
+          - generic [ref=f2e609]: Courts
+        - generic [ref=f2e610]: Judge Muralidhar retires without Supreme Court elevation
+      - button "9 October 2023. Courts. Supreme Court says RTI vacancies make the right a dead letter" [ref=f2e611] [cursor=pointer]:
+        - generic [ref=f2e613]:
+          - generic [ref=f2e614]: 9 October 2023
+          - generic [ref=f2e615]: Courts
+        - generic [ref=f2e616]: Supreme Court says RTI vacancies make the right a dead letter
+      - button "December 2023. Courts. Analysis finds eight sensitive cases assigned irregularly" [ref=f2e617] [cursor=pointer]:
+        - generic [ref=f2e619]:
+          - generic [ref=f2e620]: December 2023
+          - generic [ref=f2e621]: Courts
+        - generic [ref=f2e622]: Analysis finds eight sensitive cases assigned irregularly
+      - button "11 December 2023. Courts. Supreme Court upholds J&K abrogation after four years" [ref=f2e623] [cursor=pointer]:
+        - generic [ref=f2e625]:
+          - generic [ref=f2e626]: 11 December 2023
+          - generic [ref=f2e627]: Courts
+        - generic [ref=f2e628]: Supreme Court upholds J&K abrogation after four years
+      - button "15 February 2024. Courts. Supreme Court strikes down the electoral bond scheme" [ref=f2e629] [cursor=pointer]:
+        - generic [ref=f2e631]:
+          - generic [ref=f2e632]: 15 February 2024
+          - generic [ref=f2e633]: Courts
+        - generic [ref=f2e634]: Supreme Court strikes down the electoral bond scheme
+      - button "5 March 2024. Courts. Bombay High Court acquits GN Saibaba" [ref=f2e635] [cursor=pointer]:
+        - generic [ref=f2e637]:
+          - generic [ref=f2e638]: 5 March 2024
+          - generic [ref=f2e639]: Courts
+        - generic [ref=f2e640]: Bombay High Court acquits GN Saibaba
+      - button "15 May 2024. Courts. Supreme Court releases NewsClick editor Purkayastha" [ref=f2e641] [cursor=pointer]:
+        - generic [ref=f2e643]:
+          - generic [ref=f2e644]: 15 May 2024
+          - generic [ref=f2e645]: Courts
+        - generic [ref=f2e646]: Supreme Court releases NewsClick editor Purkayastha
+      - button "25 September 2024. Courts. Karnataka judge calls a Muslim neighbourhood 'Pakistan'" [ref=f2e647] [cursor=pointer]:
+        - generic [ref=f2e649]:
+          - generic [ref=f2e650]: 25 September 2024
+          - generic [ref=f2e651]: Courts
+        - generic [ref=f2e652]: Karnataka judge calls a Muslim neighbourhood 'Pakistan'
+      - button "13 November 2024. Courts. Supreme Court overrules punitive demolition practice" [ref=f2e653] [cursor=pointer]:
+        - generic [ref=f2e655]:
+          - generic [ref=f2e656]: 13 November 2024
+          - generic [ref=f2e657]: Courts
+        - generic [ref=f2e658]: Supreme Court overrules punitive demolition practice
+      - button "15 December 2024. Courts. Judge Yadav attends a Vishwa Hindu Parishad gathering" [ref=f2e659] [cursor=pointer]:
+        - generic [ref=f2e661]:
+          - generic [ref=f2e662]: 15 December 2024
+          - generic [ref=f2e663]: Courts
+        - generic [ref=f2e664]: Judge Yadav attends a Vishwa Hindu Parishad gathering
+      - button "February 2025. Courts. Chief Justice Gavai's 'parasite' remark on the homeless" [ref=f2e665] [cursor=pointer]:
+        - generic [ref=f2e667]:
+          - generic [ref=f2e668]: February 2025
+          - generic [ref=f2e669]: Courts
+        - generic [ref=f2e670]: Chief Justice Gavai's 'parasite' remark on the homeless
+      - button "May 2025. Courts. Haryana police arrest academic Ali Khan Mahmudabad" [ref=f2e671] [cursor=pointer]:
+        - generic [ref=f2e673]:
+          - generic [ref=f2e674]: May 2025
+          - generic [ref=f2e675]: Courts
+        - generic [ref=f2e676]: Haryana police arrest academic Ali Khan Mahmudabad
+      - button "August 2025. Courts. Prajwal Revanna convicted, sentenced to life" [ref=f2e677] [cursor=pointer]:
+        - generic [ref=f2e679]:
+          - generic [ref=f2e680]: August 2025
+          - generic [ref=f2e681]: Courts
+        - generic [ref=f2e682]: Prajwal Revanna convicted, sentenced to life
+      - button "December 2025. Courts. Chief Justice's 'red carpet' remark on Rohingya refugees" [ref=f2e683] [cursor=pointer]:
+        - generic [ref=f2e685]:
+          - generic [ref=f2e686]: December 2025
+          - generic [ref=f2e687]: Courts
+        - generic [ref=f2e688]: Chief Justice's 'red carpet' remark on Rohingya refugees
+      - button "January 2026. Courts. Supreme Court grants bail to five, denies Khalid and Imam" [ref=f2e689] [cursor=pointer]:
+        - generic [ref=f2e691]:
+          - generic [ref=f2e692]: January 2026
+          - generic [ref=f2e693]: Courts
+        - generic [ref=f2e694]: Supreme Court grants bail to five, denies Khalid and Imam
+      - button "January 2026. Courts. Delhi High Court sets aside NDTV tax notices" [ref=f2e695] [cursor=pointer]:
+        - generic [ref=f2e697]:
+          - generic [ref=f2e698]: January 2026
+          - generic [ref=f2e699]: Courts
+        - generic [ref=f2e700]: Delhi High Court sets aside NDTV tax notices
+      - button "January 2026. Courts. Justice Bhuyan questions high court transfers" [ref=f2e701] [cursor=pointer]:
+        - generic [ref=f2e703]:
+          - generic [ref=f2e704]: January 2026
+          - generic [ref=f2e705]: Courts
+        - generic [ref=f2e706]: Justice Bhuyan questions high court transfers
+      - button "February 2026. Courts. Supreme Court bans textbook on judicial corruption" [ref=f2e707] [cursor=pointer]:
+        - generic [ref=f2e709]:
+          - generic [ref=f2e710]: February 2026
+          - generic [ref=f2e711]: Courts
+        - generic [ref=f2e712]: Supreme Court bans textbook on judicial corruption
+      - button "March 2026. Courts. Government drops case against Ali Khan Mahmudabad" [ref=f2e713] [cursor=pointer]:
+        - generic [ref=f2e715]:
+          - generic [ref=f2e716]: March 2026
+          - generic [ref=f2e717]: Courts
+        - generic [ref=f2e718]: Government drops case against Ali Khan Mahmudabad
+      - button "March 2026. Courts. Charges dropped against Sonam Wangchuk" [ref=f2e719] [cursor=pointer]:
+        - generic [ref=f2e721]:
+          - generic [ref=f2e722]: March 2026
+          - generic [ref=f2e723]: Courts
+        - generic [ref=f2e724]: Charges dropped against Sonam Wangchuk
+      - button "April 2026. Courts. Judge Yadav retires with impeachment motion pending" [ref=f2e725] [cursor=pointer]:
+        - generic [ref=f2e727]:
+          - generic [ref=f2e728]: April 2026
+          - generic [ref=f2e729]: Courts
+        - generic [ref=f2e730]: Judge Yadav retires with impeachment motion pending
+      - button "May 2026. Courts. SC says January bail denial violated judicial discipline" [ref=f2e731] [cursor=pointer]:
+        - generic [ref=f2e733]:
+          - generic [ref=f2e734]: May 2026
+          - generic [ref=f2e735]: Courts
+        - generic [ref=f2e736]: SC says January bail denial violated judicial discipline
+      - button "May 2026. Courts. Supreme Court recalls ban on three academics" [ref=f2e737] [cursor=pointer]:
+        - generic [ref=f2e739]:
+          - generic [ref=f2e740]: May 2026
+          - generic [ref=f2e741]: Courts
+        - generic [ref=f2e742]: Supreme Court recalls ban on three academics
+      - button "May 2026. Courts. Chief Justice calls unemployed youth parasites and cockroaches" [ref=f2e743] [cursor=pointer]:
+        - generic [ref=f2e745]:
+          - generic [ref=f2e746]: May 2026
+          - generic [ref=f2e747]: Courts
+        - generic [ref=f2e748]: Chief Justice calls unemployed youth parasites and cockroaches
+      - button "June 2026. Courts. Delhi High Court dismisses ED case against NewsClick" [ref=f2e749] [cursor=pointer]:
+        - generic [ref=f2e751]:
+          - generic [ref=f2e752]: June 2026
+          - generic [ref=f2e753]: Courts
+        - generic [ref=f2e754]: Delhi High Court dismisses ED case against NewsClick
+      - button "June 2026. Courts. Supreme Court denies anticipatory bail to RTI activist" [ref=f2e755] [cursor=pointer]:
+        - generic [ref=f2e757]:
+          - generic [ref=f2e758]: June 2026
+          - generic [ref=f2e759]: Courts
+        - generic [ref=f2e760]: Supreme Court denies anticipatory bail to RTI activist
+      - button "July 2026. Courts. Khurram Parvez and Irfan Mehraj released on bail" [ref=f2e761] [cursor=pointer]:
+        - generic [ref=f2e763]:
+          - generic [ref=f2e764]: July 2026
+          - generic [ref=f2e765]: Courts
+        - generic [ref=f2e766]: Khurram Parvez and Irfan Mehraj released on bail
+      - button "July 2026. Courts. Justice Bhuyan criticises criminalisation of daily life" [ref=f2e767] [cursor=pointer]:
+        - generic [ref=f2e769]:
+          - generic [ref=f2e770]: July 2026
+          - generic [ref=f2e771]: Courts
+        - generic [ref=f2e772]: Justice Bhuyan criticises criminalisation of daily life
+      - button "20 July 2026. Courts. Supreme Court orders closure of protest police complaints" [ref=f2e773] [cursor=pointer]:
+        - generic [ref=f2e775]:
+          - generic [ref=f2e776]: 20 July 2026
+          - generic [ref=f2e777]: Courts
+        - generic [ref=f2e778]: Supreme Court orders closure of protest police complaints
+      - button "August 2026. Courts. Supreme Court forms high-powered enquiry committee" [ref=f2e779] [cursor=pointer]:
+        - generic [ref=f2e781]:
+          - generic [ref=f2e782]: August 2026
+          - generic [ref=f2e783]: Courts
+        - generic [ref=f2e784]: Supreme Court forms high-powered enquiry committee
+    - generic [ref=f2e785]:
+      - button "30 April 2019. Elections. Lavasa found Modi and Shah in code of conduct breach" [ref=f2e786] [cursor=pointer]:
+        - generic [ref=f2e788]:
+          - generic [ref=f2e789]: 30 April 2019
+          - generic [ref=f2e790]: Elections
+        - generic [ref=f2e791]: Lavasa found Modi and Shah in code of conduct breach
+      - button "18 August 2020. Elections. Ashok Lavasa resigns from the Election Commission" [ref=f2e792] [cursor=pointer]:
+        - generic [ref=f2e794]:
+          - generic [ref=f2e795]: 18 August 2020
+          - generic [ref=f2e796]: Elections
+        - generic [ref=f2e797]: Ashok Lavasa resigns from the Election Commission
+      - button "2 March 2023. Elections. Supreme Court orders new election commissioner law" [ref=f2e798] [cursor=pointer]:
+        - generic [ref=f2e800]:
+          - generic [ref=f2e801]: 2 March 2023
+          - generic [ref=f2e802]: Elections
+        - generic [ref=f2e803]: Supreme Court orders new election commissioner law
+      - button "21 December 2023. Elections. New law entrenches executive control of Election Commission" [ref=f2e804] [cursor=pointer]:
+        - generic [ref=f2e806]:
+          - generic [ref=f2e807]: 21 December 2023
+          - generic [ref=f2e808]: Elections
+        - generic [ref=f2e809]: New law entrenches executive control of Election Commission
+      - button "22 April 2024. Elections. BJP candidate elected unopposed in Surat" [ref=f2e810] [cursor=pointer]:
+        - generic [ref=f2e812]:
+          - generic [ref=f2e813]: 22 April 2024
+          - generic [ref=f2e814]: Elections
+        - generic [ref=f2e815]: BJP candidate elected unopposed in Surat
+      - button "May 2024. Elections. Election Commission stops publishing votes polled" [ref=f2e816] [cursor=pointer]:
+        - generic [ref=f2e818]:
+          - generic [ref=f2e819]: May 2024
+          - generic [ref=f2e820]: Elections
+        - generic [ref=f2e821]: Election Commission stops publishing votes polled
+      - button "July 2024. Elections. Report finds 46 million vote discrepancy" [ref=f2e822] [cursor=pointer]:
+        - generic [ref=f2e824]:
+          - generic [ref=f2e825]: July 2024
+          - generic [ref=f2e826]: Elections
+        - generic [ref=f2e827]: Report finds 46 million vote discrepancy
+      - button "August 2024. Elections. HRW finds at least 110 of Modi's 173 speeches denigrating Muslims" [ref=f2e828] [cursor=pointer]:
+        - generic [ref=f2e830]:
+          - generic [ref=f2e831]: August 2024
+          - generic [ref=f2e832]: Elections
+        - generic [ref=f2e833]: HRW finds at least 110 of Modi's 173 speeches denigrating Muslims
+      - button "January 2025. Elections. West Bengal detention centres and benefit denials follow SIR" [ref=f2e834] [cursor=pointer]:
+        - generic [ref=f2e836]:
+          - generic [ref=f2e837]: January 2025
+          - generic [ref=f2e838]: Elections
+        - generic [ref=f2e839]: West Bengal detention centres and benefit denials follow SIR
+      - button "June 2025. Elections. Nationwide Special Intensive Revision of electoral rolls begins" [ref=f2e840] [cursor=pointer]:
+        - generic [ref=f2e842]:
+          - generic [ref=f2e843]: June 2025
+          - generic [ref=f2e844]: Elections
+        - generic [ref=f2e845]: Nationwide Special Intensive Revision of electoral rolls begins
+      - button "August 2025. Elections. Supreme Court directs EC to accept Aadhaar" [ref=f2e846] [cursor=pointer]:
+        - generic [ref=f2e848]:
+          - generic [ref=f2e849]: August 2025
+          - generic [ref=f2e850]: Elections
+        - generic [ref=f2e851]: Supreme Court directs EC to accept Aadhaar
+      - button "August 2025. Elections. Rahul Gandhi alleges vote theft in 2024 general election" [ref=f2e852] [cursor=pointer]:
+        - generic [ref=f2e854]:
+          - generic [ref=f2e855]: August 2025
+          - generic [ref=f2e856]: Elections
+        - generic [ref=f2e857]: Rahul Gandhi alleges vote theft in 2024 general election
+      - button "November 2025. Elections. Rahul Gandhi alleges EC helped BJP 'steal' Haryana poll" [ref=f2e858] [cursor=pointer]:
+        - generic [ref=f2e860]:
+          - generic [ref=f2e861]: November 2025
+          - generic [ref=f2e862]: Elections
+        - generic [ref=f2e863]: Rahul Gandhi alleges EC helped BJP 'steal' Haryana poll
+      - button "November 2025. Elections. Bihar legislative elections held amid SIR deletions" [ref=f2e864] [cursor=pointer]:
+        - generic [ref=f2e866]:
+          - generic [ref=f2e867]: November 2025
+          - generic [ref=f2e868]: Elections
+        - generic [ref=f2e869]: Bihar legislative elections held amid SIR deletions
+      - button "February 2026. Elections. Rajagopal applies to renew his passport" [ref=f2e870] [cursor=pointer]:
+        - generic [ref=f2e872]:
+          - generic [ref=f2e873]: February 2026
+          - generic [ref=f2e874]: Elections
+        - generic [ref=f2e875]: Rajagopal applies to renew his passport
+      - button "April 2026. Elections. BJP wins West Bengal; SC accepts delayed voter restoration" [ref=f2e876] [cursor=pointer]:
+        - generic [ref=f2e878]:
+          - generic [ref=f2e879]: April 2026
+          - generic [ref=f2e880]: Elections
+        - generic [ref=f2e881]: BJP wins West Bengal; SC accepts delayed voter restoration
+      - button "May 2026. Elections. UN experts raise concerns over the SIR" [ref=f2e882] [cursor=pointer]:
+        - generic [ref=f2e884]:
+          - generic [ref=f2e885]: May 2026
+          - generic [ref=f2e886]: Elections
+        - generic [ref=f2e887]: UN experts raise concerns over the SIR
+      - button "June 2026. Elections. EC rejects Meenakshi Natarajan's Rajya Sabha nomination" [ref=f2e888] [cursor=pointer]:
+        - generic [ref=f2e890]:
+          - generic [ref=f2e891]: June 2026
+          - generic [ref=f2e892]: Elections
+        - generic [ref=f2e893]: EC rejects Meenakshi Natarajan's Rajya Sabha nomination
+      - button "June 2026. Elections. Passport office cites voter deletion for Rajagopal" [ref=f2e894] [cursor=pointer]:
+        - generic [ref=f2e896]:
+          - generic [ref=f2e897]: June 2026
+          - generic [ref=f2e898]: Elections
+        - generic [ref=f2e899]: Passport office cites voter deletion for Rajagopal
+      - button "July 2026. Elections. Rajagopal receives his renewed passport" [ref=f2e900] [cursor=pointer]:
+        - generic [ref=f2e902]:
+          - generic [ref=f2e903]: July 2026
+          - generic [ref=f2e904]: Elections
+        - generic [ref=f2e905]: Rajagopal receives his renewed passport
+      - button "October 2026. Elections. SIR deletes 130 million names, protests erupt" [ref=f2e906] [cursor=pointer]:
+        - generic [ref=f2e908]:
+          - generic [ref=f2e909]: October 2026
+          - generic [ref=f2e910]: Elections
+        - generic [ref=f2e911]: SIR deletes 130 million names, protests erupt
+      - button "October 2026. Elections. Election Commission files affidavit defending the SIR" [ref=f2e912] [cursor=pointer]:
+        - generic [ref=f2e914]:
+          - generic [ref=f2e915]: October 2026
+          - generic [ref=f2e916]: Elections
+        - generic [ref=f2e917]: Election Commission files affidavit defending the SIR
+    - generic [ref=f2e918]:
+      - button "July 2017. Rights Groups. NHRC rapporteur flags Saibaba's jail conditions" [ref=f2e919] [cursor=pointer]:
+        - generic [ref=f2e921]:
+          - generic [ref=f2e922]: July 2017
+          - generic [ref=f2e923]: Rights
+        - generic [ref=f2e924]: NHRC rapporteur flags Saibaba's jail conditions
+      - button "January 2018. Rights Groups. More than 60 corruption critics killed since 2018" [ref=f2e925] [cursor=pointer]:
+        - generic [ref=f2e927]:
+          - generic [ref=f2e928]: January 2018
+          - generic [ref=f2e929]: Rights
+        - generic [ref=f2e930]: More than 60 corruption critics killed since 2018
+      - button "January 2019. Rights Groups. Thirteen of fourteen CIC shortlist candidates are bureaucrats" [ref=f2e931] [cursor=pointer]:
+        - generic [ref=f2e933]:
+          - generic [ref=f2e934]: January 2019
+          - generic [ref=f2e935]: Rights
+        - generic [ref=f2e936]: Thirteen of fourteen CIC shortlist candidates are bureaucrats
+      - button "19 March 2019. Rights Groups. Lokpal chair appointed after five-year delay" [ref=f2e937] [cursor=pointer]:
+        - generic [ref=f2e939]:
+          - generic [ref=f2e940]: 19 March 2019
+          - generic [ref=f2e941]: Rights
+        - generic [ref=f2e942]: Lokpal chair appointed after five-year delay
+      - button "21 January 2020. Rights Groups. NCPCR seeks counselling for children at Shaheen Bagh" [ref=f2e943] [cursor=pointer]:
+        - generic [ref=f2e945]:
+          - generic [ref=f2e946]: 21 January 2020
+          - generic [ref=f2e947]: Rights
+        - generic [ref=f2e948]: NCPCR seeks counselling for children at Shaheen Bagh
+      - button "25 November 2020. Rights Groups. Farmers protest farm laws, Khalistani allegations" [ref=f2e949] [cursor=pointer]:
+        - generic [ref=f2e951]:
+          - generic [ref=f2e952]: 25 November 2020
+          - generic [ref=f2e953]: Rights
+        - generic [ref=f2e954]: Farmers protest farm laws, Khalistani allegations
+      - button "December 2020. Rights Groups. Delhi police probe childcare homes on NCPCR report" [ref=f2e955] [cursor=pointer]:
+        - generic [ref=f2e957]:
+          - generic [ref=f2e958]: December 2020
+          - generic [ref=f2e959]: Rights
+        - generic [ref=f2e960]: Delhi police probe childcare homes on NCPCR report
+      - button "5 July 2021. Rights Groups. Stan Swamy dies in custody in Bhima Koregaon case" [ref=f2e961] [cursor=pointer]:
+        - generic [ref=f2e963]:
+          - generic [ref=f2e964]: 5 July 2021
+          - generic [ref=f2e965]: Rights
+        - generic [ref=f2e966]: Stan Swamy dies in custody in Bhima Koregaon case
+      - button "7 August 2021. Rights Groups. NCW chief Rekha Sharma's term extended" [ref=f2e967] [cursor=pointer]:
+        - generic [ref=f2e969]:
+          - generic [ref=f2e970]: 7 August 2021
+          - generic [ref=f2e971]: Rights
+        - generic [ref=f2e972]: NCW chief Rekha Sharma's term extended
+      - button "22 December 2021. Rights Groups. UN experts urge India to stop targeting Parvez" [ref=f2e973] [cursor=pointer]:
+        - generic [ref=f2e975]:
+          - generic [ref=f2e976]: 22 December 2021
+          - generic [ref=f2e977]: Rights
+        - generic [ref=f2e978]: UN experts urge India to stop targeting Parvez
+      - button "27 May 2022. Rights Groups. Lokpal chair post left vacant for nearly two years" [ref=f2e979] [cursor=pointer]:
+        - generic [ref=f2e981]:
+          - generic [ref=f2e982]: 27 May 2022
+          - generic [ref=f2e983]: Rights
+        - generic [ref=f2e984]: Lokpal chair post left vacant for nearly two years
+      - button "25 August 2022. Rights Groups. Pandu Narote dies in custody from swine flu" [ref=f2e985] [cursor=pointer]:
+        - generic [ref=f2e987]:
+          - generic [ref=f2e988]: 25 August 2022
+          - generic [ref=f2e989]: Rights
+        - generic [ref=f2e990]: Pandu Narote dies in custody from swine flu
+      - button "12 June 2023. Rights Groups. NCW receives written complaints over Manipur incident" [ref=f2e991] [cursor=pointer]:
+        - generic [ref=f2e993]:
+          - generic [ref=f2e994]: 12 June 2023
+          - generic [ref=f2e995]: Rights
+        - generic [ref=f2e996]: NCW receives written complaints over Manipur incident
+      - button "6 November 2023. Rights Groups. Information commissioners appointed at the last minute" [ref=f2e997] [cursor=pointer]:
+        - generic [ref=f2e999]:
+          - generic [ref=f2e1000]: 6 November 2023
+          - generic [ref=f2e1001]: Rights
+        - generic [ref=f2e1002]: Information commissioners appointed at the last minute
+      - button "12 February 2024. Rights Groups. NCW sends fact-finding team to West Bengal" [ref=f2e1003] [cursor=pointer]:
+        - generic [ref=f2e1005]:
+          - generic [ref=f2e1006]: 12 February 2024
+          - generic [ref=f2e1007]: Rights
+        - generic [ref=f2e1008]: NCW sends fact-finding team to West Bengal
+      - button "10 May 2024. Rights Groups. NCW complainant withdraws case alleging coercion" [ref=f2e1009] [cursor=pointer]:
+        - generic [ref=f2e1011]:
+          - generic [ref=f2e1012]: 10 May 2024
+          - generic [ref=f2e1013]: Rights
+        - generic [ref=f2e1014]: NCW complainant withdraws case alleging coercion
+      - button "31 May 2024. Rights Groups. BJP-allied MP Prajwal Revanna arrested" [ref=f2e1015] [cursor=pointer]:
+        - generic [ref=f2e1017]:
+          - generic [ref=f2e1018]: 31 May 2024
+          - generic [ref=f2e1019]: Rights
+        - generic [ref=f2e1020]: BJP-allied MP Prajwal Revanna arrested
+      - button "25 June 2024. Rights Groups. UN committee urges review of restrictive laws" [ref=f2e1021] [cursor=pointer]:
+        - generic [ref=f2e1023]:
+          - generic [ref=f2e1024]: 25 June 2024
+          - generic [ref=f2e1025]: Rights
+        - generic [ref=f2e1026]: UN committee urges review of restrictive laws
+      - button "12 October 2024. Rights Groups. GN Saibaba dies during surgery" [ref=f2e1027] [cursor=pointer]:
+        - generic [ref=f2e1029]:
+          - generic [ref=f2e1030]: 12 October 2024
+          - generic [ref=f2e1031]: Rights
+        - generic [ref=f2e1032]: GN Saibaba dies during surgery
+      - button "December 2024. Rights Groups. NCW chief Sharma elected to the Rajya Sabha" [ref=f2e1033] [cursor=pointer]:
+        - generic [ref=f2e1035]:
+          - generic [ref=f2e1036]: December 2024
+          - generic [ref=f2e1037]: Rights
+        - generic [ref=f2e1038]: NCW chief Sharma elected to the Rajya Sabha
+      - button "March 2025. Rights Groups. V-Dem ranks India in bottom 15 percent for academic freedom" [ref=f2e1039] [cursor=pointer]:
+        - generic [ref=f2e1041]:
+          - generic [ref=f2e1042]: March 2025
+          - generic [ref=f2e1043]: Rights
+        - generic [ref=f2e1044]: V-Dem ranks India in bottom 15 percent for academic freedom
+      - button "March 2025. Rights Groups. GANHRI recommends downgrading India's NHRC" [ref=f2e1045] [cursor=pointer]:
+        - generic [ref=f2e1047]:
+          - generic [ref=f2e1048]: March 2025
+          - generic [ref=f2e1049]: Rights
+        - generic [ref=f2e1050]: GANHRI recommends downgrading India's NHRC
+      - button "September 2025. Rights Groups. Protests over Ladakh statehood in Leh" [ref=f2e1051] [cursor=pointer]:
+        - generic [ref=f2e1053]:
+          - generic [ref=f2e1054]: September 2025
+          - generic [ref=f2e1055]: Rights
+        - generic [ref=f2e1056]: Protests over Ladakh statehood in Leh
+      - button "26 September 2025. Rights Groups. Sonam Wangchuk detained under the National Security Act" [ref=f2e1057] [cursor=pointer]:
+        - generic [ref=f2e1059]:
+          - generic [ref=f2e1060]: 26 September 2025
+          - generic [ref=f2e1061]: Rights
+        - generic [ref=f2e1062]: Sonam Wangchuk detained under the National Security Act
+      - button "July 2026. Rights Groups. Student protests over leaked medical entrance papers" [ref=f2e1063] [cursor=pointer]:
+        - generic [ref=f2e1065]:
+          - generic [ref=f2e1066]: July 2026
+          - generic [ref=f2e1067]: Rights
+        - generic [ref=f2e1068]: Student protests over leaked medical entrance papers
+      - button "20 July 2026. Rights Groups. Security forces crack down on march to parliament" [ref=f2e1069] [cursor=pointer]:
+        - generic [ref=f2e1071]:
+          - generic [ref=f2e1072]: 20 July 2026
+          - generic [ref=f2e1073]: Rights
+        - generic [ref=f2e1074]: Security forces crack down on march to parliament
+      - button "October 2026. Rights Groups. Crackdown on SIR protesters in New Delhi" [ref=f2e1075] [cursor=pointer]:
+        - generic [ref=f2e1077]:
+          - generic [ref=f2e1078]: October 2026
+          - generic [ref=f2e1079]: Rights
+        - generic [ref=f2e1080]: Crackdown on SIR protesters in New Delhi
+      - button "16 October 2026. Rights Groups. Flag rally against the SIR in New Delhi" [ref=f2e1081] [cursor=pointer]:
+        - generic [ref=f2e1083]:
+          - generic [ref=f2e1084]: 16 October 2026
+          - generic [ref=f2e1085]: Rights
+        - generic [ref=f2e1086]: Flag rally against the SIR in New Delhi
+    - generic [ref=f2e1087]:
+      - button "5 June 2017. Media & Speech. CBI raids NDTV offices over alleged financial impropriety" [ref=f2e1088] [cursor=pointer]:
+        - generic [ref=f2e1090]:
+          - generic [ref=f2e1091]: 5 June 2017
+          - generic [ref=f2e1092]: Media
+        - generic [ref=f2e1093]: CBI raids NDTV offices over alleged financial impropriety
+      - button "11 August 2020. Media & Speech. Delhi police file case against Mohammed Zubair" [ref=f2e1094] [cursor=pointer]:
+        - generic [ref=f2e1096]:
+          - generic [ref=f2e1097]: 11 August 2020
+          - generic [ref=f2e1098]: Media
+        - generic [ref=f2e1099]: Delhi police file case against Mohammed Zubair
+      - button "9 February 2021. Media & Speech. ED raids NewsClick offices and editors' homes" [ref=f2e1100] [cursor=pointer]:
+        - generic [ref=f2e1102]:
+          - generic [ref=f2e1103]: 9 February 2021
+          - generic [ref=f2e1104]: Media
+        - generic [ref=f2e1105]: ED raids NewsClick offices and editors' homes
+      - button "25 February 2021. Media & Speech. IT Rules 2021 impose traceability and publisher category" [ref=f2e1106] [cursor=pointer]:
+        - generic [ref=f2e1108]:
+          - generic [ref=f2e1109]: 25 February 2021
+          - generic [ref=f2e1110]: Media
+        - generic [ref=f2e1111]: IT Rules 2021 impose traceability and publisher category
+      - button "18 July 2021. Media & Speech. Lavasa's number appears on leaked Pegasus list" [ref=f2e1112] [cursor=pointer]:
+        - generic [ref=f2e1114]:
+          - generic [ref=f2e1115]: 18 July 2021
+          - generic [ref=f2e1116]: Media
+        - generic [ref=f2e1117]: Lavasa's number appears on leaked Pegasus list
+      - button "January 2023. Media & Speech. Delhi police drops case against Mohammed Zubair" [ref=f2e1118] [cursor=pointer]:
+        - generic [ref=f2e1120]:
+          - generic [ref=f2e1121]: January 2023
+          - generic [ref=f2e1122]: Media
+        - generic [ref=f2e1123]: Delhi police drops case against Mohammed Zubair
+      - button "19 July 2023. Media & Speech. Video of Manipur assault goes viral" [ref=f2e1124] [cursor=pointer]:
+        - generic [ref=f2e1126]:
+          - generic [ref=f2e1127]: 19 July 2023
+          - generic [ref=f2e1128]: Media
+        - generic [ref=f2e1129]: Video of Manipur assault goes viral
+      - button "3 October 2023. Media & Speech. NewsClick editor arrested under the UAPA" [ref=f2e1130] [cursor=pointer]:
+        - generic [ref=f2e1132]:
+          - generic [ref=f2e1133]: 3 October 2023
+          - generic [ref=f2e1134]: Media
+        - generic [ref=f2e1135]: NewsClick editor arrested under the UAPA
+      - button "April 2026. Media & Speech. Draft amendments to the IT Rules published" [ref=f2e1136] [cursor=pointer]:
+        - generic [ref=f2e1138]:
+          - generic [ref=f2e1139]: April 2026
+          - generic [ref=f2e1140]: Media
+        - generic [ref=f2e1141]: Draft amendments to the IT Rules published
+    - generic [ref=f2e1142]:
+      - button "May 2014. Religious Minorities. Cow protection vigilantes attack Muslim cattle herders" [ref=f2e1143] [cursor=pointer]:
+        - generic [ref=f2e1145]:
+          - generic [ref=f2e1146]: May 2014
+          - generic [ref=f2e1147]: Minorities
+        - generic [ref=f2e1148]: Cow protection vigilantes attack Muslim cattle herders
+      - button "January 2019. Religious Minorities. Anti-conversion laws enacted or amended in seven states" [ref=f2e1149] [cursor=pointer]:
+        - generic [ref=f2e1151]:
+          - generic [ref=f2e1152]: January 2019
+          - generic [ref=f2e1153]: Minorities
+        - generic [ref=f2e1154]: Anti-conversion laws enacted or amended in seven states
+      - button "23 May 2019. Religious Minorities. Pragya Singh Thakur elected to parliament as BJP candidate" [ref=f2e1155] [cursor=pointer]:
+        - generic [ref=f2e1157]:
+          - generic [ref=f2e1158]: 23 May 2019
+          - generic [ref=f2e1159]: Minorities
+        - generic [ref=f2e1160]: Pragya Singh Thakur elected to parliament as BJP candidate
+      - button "31 August 2019. Religious Minorities. Assam citizenship verification leaves 1.9 million stateless" [ref=f2e1161] [cursor=pointer]:
+        - generic [ref=f2e1163]:
+          - generic [ref=f2e1164]: 31 August 2019
+          - generic [ref=f2e1165]: Minorities
+        - generic [ref=f2e1166]: Assam citizenship verification leaves 1.9 million stateless
+      - button "11 December 2019. Religious Minorities. Citizenship Act amended to exclude Muslims from fast track" [ref=f2e1167] [cursor=pointer]:
+        - generic [ref=f2e1169]:
+          - generic [ref=f2e1170]: 11 December 2019
+          - generic [ref=f2e1171]: Minorities
+        - generic [ref=f2e1172]: Citizenship Act amended to exclude Muslims from fast track
+      - button "23 February 2020. Religious Minorities. At least 53 killed in Delhi communal riots" [ref=f2e1173] [cursor=pointer]:
+        - generic [ref=f2e1175]:
+          - generic [ref=f2e1176]: 23 February 2020
+          - generic [ref=f2e1177]: Minorities
+        - generic [ref=f2e1178]: At least 53 killed in Delhi communal riots
+      - button "23 February 2020. Religious Minorities. Communal violence erupts in Delhi during CAA protests" [ref=f2e1179] [cursor=pointer]:
+        - generic [ref=f2e1181]:
+          - generic [ref=f2e1182]: 23 February 2020
+          - generic [ref=f2e1183]: Minorities
+        - generic [ref=f2e1184]: Communal violence erupts in Delhi during CAA protests
+      - button "July 2022. Religious Minorities. Karnataka violence treated differently by faith" [ref=f2e1185] [cursor=pointer]:
+        - generic [ref=f2e1187]:
+          - generic [ref=f2e1188]: July 2022
+          - generic [ref=f2e1189]: Minorities
+        - generic [ref=f2e1190]: Karnataka violence treated differently by faith
+      - button "3 May 2023. Religious Minorities. Ethnic conflict breaks out in Manipur" [ref=f2e1191] [cursor=pointer]:
+        - generic [ref=f2e1193]:
+          - generic [ref=f2e1194]: 3 May 2023
+          - generic [ref=f2e1195]: Minorities
+        - generic [ref=f2e1196]: Ethnic conflict breaks out in Manipur
+      - button "4 May 2023. Religious Minorities. Kuki women stripped and paraded by Meitei mob" [ref=f2e1197] [cursor=pointer]:
+        - generic [ref=f2e1199]:
+          - generic [ref=f2e1200]: 4 May 2023
+          - generic [ref=f2e1201]: Minorities
+        - generic [ref=f2e1202]: Kuki women stripped and paraded by Meitei mob
+      - button "11 March 2024. Religious Minorities. Amended Citizenship Act comes into effect" [ref=f2e1203] [cursor=pointer]:
+        - generic [ref=f2e1205]:
+          - generic [ref=f2e1206]: 11 March 2024
+          - generic [ref=f2e1207]: Minorities
+        - generic [ref=f2e1208]: Amended Citizenship Act comes into effect
+      - button "January 2025. Religious Minorities. Hundreds of Bengali Muslims expelled to Bangladesh" [ref=f2e1209] [cursor=pointer]:
+        - generic [ref=f2e1211]:
+          - generic [ref=f2e1212]: January 2025
+          - generic [ref=f2e1213]: Minorities
+        - generic [ref=f2e1214]: Hundreds of Bengali Muslims expelled to Bangladesh
+      - button "February 2025. Religious Minorities. Custodial arrests allowed over 'anti-India slogans' case" [ref=f2e1215] [cursor=pointer]:
+        - generic [ref=f2e1217]:
+          - generic [ref=f2e1218]: February 2025
+          - generic [ref=f2e1219]: Minorities
+        - generic [ref=f2e1220]: Custodial arrests allowed over 'anti-India slogans' case
+      - button "April 2025. Religious Minorities. Pahalgam attack triggers wave of hate speech" [ref=f2e1221] [cursor=pointer]:
+        - generic [ref=f2e1223]:
+          - generic [ref=f2e1224]: April 2025
+          - generic [ref=f2e1225]: Minorities
+        - generic [ref=f2e1226]: Pahalgam attack triggers wave of hate speech
+      - button "January 2026. Religious Minorities. Uttarakhand court upholds case against Muslim shopkeeper's defender" [ref=f2e1227] [cursor=pointer]:
+        - generic [ref=f2e1229]:
+          - generic [ref=f2e1230]: January 2026
+          - generic [ref=f2e1231]: Minorities
+        - generic [ref=f2e1232]: Uttarakhand court upholds case against Muslim shopkeeper's defender
+      - button "March 2026. Religious Minorities. Varanasi court denies bail to 14 Muslims over Ramadan fast" [ref=f2e1233] [cursor=pointer]:
+        - generic [ref=f2e1235]:
+          - generic [ref=f2e1236]: March 2026
+          - generic [ref=f2e1237]: Minorities
+        - generic [ref=f2e1238]: Varanasi court denies bail to 14 Muslims over Ramadan fast
+    - generic [ref=f2e1239] [cursor=pointer]
+  - dialog [ref=f2e1240]:
+    - generic [ref=f2e1241]:
+      - generic [ref=f2e1242]: Event detail
+      - button "Close detail panel" [ref=f2e1243] [cursor=pointer]
+    - generic [ref=f2e1246]:
+      - button "← Previous event" [disabled] [ref=f2e1247]
+      - button "Next event →" [disabled] [ref=f2e1248]

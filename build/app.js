@@ -1134,6 +1134,11 @@ function TopBar(props) {
     var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
     var s13 = useState(HEADER_H); var headH = s13[0], setHeadH = s13[1];
+    /* the viewport the layout is fitted into is the scroller's own box, not
+       window.innerHeight: mobile browsers size the two differently (static vh
+       units ignore dynamic chrome), and the disagreement showed up as the axis
+       band floating above a dead margin at the foot of the screen */
+    var s13b = useState(0);  var vhH = s13b[0], setVhH = s13b[1];
     var s16 = useState(false); var menuOpen = s16[0], setMenuOpen = s16[1];
     var s17 = useState(false); var railRetracted = s17[0], setRailRetracted = s17[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
@@ -1202,7 +1207,7 @@ function TopBar(props) {
     var layout = useMemo(function () { return buildLayout(allEvents, railW + 14); }, [allEvents, railW]);
 
     var metrics = useMemo(function () {
-      var vh = window.innerHeight || 800;
+      var vh = vhH || window.innerHeight || 800;
       /* The axis rule sits exactly on the top border of the logo + source block in
          the rail, so the card stack ends there and one hairline runs unbroken
          across the foot of the app. */
@@ -1223,7 +1228,7 @@ function TopBar(props) {
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
                totalSubRows: totalSubRows, bottomSlack: bottomSlack };
-    }, [layout, allEvents, footH, headH]);
+    }, [layout, allEvents, footH, headH, vhH]);
 
     useEffect(function () {
       var onResize = function () {
@@ -1242,6 +1247,10 @@ function TopBar(props) {
         }
         /* the header wraps to two rows on narrow screens — measure the truth
            and share it with the css that positions everything below it */
+        if (scrollRef.current) {
+          var sh = scrollRef.current.getBoundingClientRect().height;
+          if (sh > 0) setVhH(sh);
+        }
         var tb = document.querySelector(".topbar");
         if (tb) {
           var hh = tb.offsetHeight;
@@ -1260,8 +1269,15 @@ function TopBar(props) {
       if (window.ResizeObserver && railRef.current) {
         ro = new ResizeObserver(function () {
           if (railRef.current) setRailW(railRef.current.offsetWidth);
+          /* mobile chrome collapses without a resize event on some browsers —
+             the scroller's own box is the layout truth, so watch it directly */
+          if (scrollRef.current) {
+            var sh2 = scrollRef.current.getBoundingClientRect().height;
+            if (sh2 > 0) setVhH(sh2);
+          }
         });
         ro.observe(railRef.current);
+        if (scrollRef.current) ro.observe(scrollRef.current);
       }
       return function () {
         window.removeEventListener("resize", onResize);
