@@ -62,7 +62,6 @@ __FONTS__
     --c-media:#CA8A04;        --c-media-ink:#A16207;        --c-media-tint:#FBF7ED;
     --c-minorities:#DB2777;   --c-minorities-ink:#BE185D;   --c-minorities-tint:#FCF0F5;
     --c-cites:#475569;        --c-cites-ink:#334155;        --c-cites-tint:#F1F5F9;
-    --vdem-macro:#1E293B;     --vdem-ref:#64748B;
     /* Indic scripts ride the system fonts the reader's device already has —
        fallback is per-character, so each name only ever renders the glyphs
        it covers: Nirmala UI (Windows, all Indic), the Apple script faces,
@@ -116,7 +115,6 @@ __FONTS__
     --c-media:#e5b13f;        --c-media-ink:#ecc76c;        --c-media-tint:#332a12;
     --c-minorities:#f064a4;   --c-minorities-ink:#f48fbd;   --c-minorities-tint:#3c1829;
     --c-cites:#8fa1b8;        --c-cites-ink:#a9bacd;        --c-cites-tint:#232d3c;
-    --vdem-macro:#cbd5e1;     --vdem-ref:#8fa1b8;
   }
 
   /* black-and-white mode — the print register taken literally: one ink,
@@ -145,7 +143,6 @@ __FONTS__
     --c-media:#000000;        --c-media-ink:#000000;        --c-media-tint:#e6e6e6;
     --c-minorities:#000000;   --c-minorities-ink:#000000;   --c-minorities-tint:#e6e6e6;
     --c-cites:#000000;        --c-cites-ink:#000000;        --c-cites-tint:#e6e6e6;
-    --vdem-macro:#000000;     --vdem-ref:#000000;
   }
   [data-theme="bw"] .hrw-mark rect{fill:#333333}
   *{box-sizing:border-box}
@@ -263,21 +260,6 @@ __FONTS__
   .rail-nameline{display:flex;align-items:baseline;gap:4px;min-width:0}
   .rail-count{font-family:var(--mono);font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
     font-variant-numeric:tabular-nums;line-height:1;flex:0 0 auto}
-  /* the Democracy Index label cell: a slim band above Courts, mirroring the
-     citations strip at the foot — name, live year pill, and the methodology ⓘ */
-  .rail-macro{position:absolute;left:0;right:0;z-index:1;display:flex;align-items:center;gap:2px;
-    padding:0 var(--s-3) 0 0;pointer-events:auto;background:var(--paper-2);
-    border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
-  .rail-macro-text{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;padding-left:6px}
-  .rail-macro-name{font-family:var(--label);font-size:var(--t-micro);font-weight:700;letter-spacing:.08em;
-    text-transform:uppercase;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .macro-pill{font-family:var(--mono);font-size:var(--t-micro);font-weight:500;color:var(--ink);
-    font-variant-numeric:tabular-nums;background:var(--surface);border:1px solid var(--rule-2);
-    border-radius:999px;padding:2px 8px;white-space:nowrap;flex:0 0 auto}
-  .macro-info{background:none;border:0;padding:4px;cursor:pointer;font-size:14px;line-height:1;
-    color:var(--ink-3);border-radius:50%;flex:0 0 auto}
-  .macro-info:hover{color:var(--hrw)}
-  .macro-info:focus-visible{outline:2px solid var(--hrw);outline-offset:-2px}
   /* one options menu at every width: the hamburger is the single home for
      theme, language, the year jump, source and copyright, so the header
      keeps only what the reader reaches for while reading */
@@ -605,9 +587,9 @@ __FONTS__
     line-height:1.35;color:var(--ink)}
 
   /* ---------- V-Dem background curves ----------
-     decorative throughout: the ribbons, the macro track and the scrub
-     hairline never take a pointer event, so marks stay clickable and
-     drag-scrolling passes straight through */
+     decorative throughout: the ribbons and the scrub hairline never take
+     a pointer event, so marks stay clickable and drag-scrolling passes
+     straight through */
   .vdem-ribbon{position:absolute;left:0;top:0;display:block;pointer-events:none}
   .ov-hairline{position:absolute;width:1px;background:var(--ink);opacity:.3;pointer-events:none}
   .ov-scrub{position:fixed;z-index:3;pointer-events:none;display:flex;align-items:baseline;gap:8px;
@@ -616,14 +598,6 @@ __FONTS__
   .ovs-year{font-family:var(--mono);font-size:var(--t-micro);font-weight:700;color:var(--ink-3);
     font-variant-numeric:tabular-nums;flex:0 0 auto}
   .ovs-say{font-family:var(--sans);font-size:var(--t-small);line-height:1.35;color:var(--ink)}
-  .macro-track{position:absolute;left:0;pointer-events:none}
-  .macro-track svg{display:block}
-  .macro-lib{fill:none;stroke:var(--vdem-macro);stroke-width:2;stroke-linecap:round}
-  .macro-ele{fill:none;stroke:var(--vdem-ref);stroke-width:1.25;stroke-dasharray:5 4;opacity:.85}
-  .macro-dot{fill:var(--vdem-macro)}
-  .macro-dot.ref{fill:var(--vdem-ref)}
-  .macro-active{fill:var(--vdem-macro);opacity:.05}
-  .macro-pending{font-family:var(--label);font-size:10px;letter-spacing:.06em;fill:var(--vdem-ref);opacity:.8}
 
   /* ---------- empty / error states ---------- */
   .empty{position:absolute;left:var(--rail-w);right:0;top:var(--header-h);bottom:0;z-index:12;display:flex;
@@ -759,10 +733,6 @@ __FONTS__
     .rail-rows-inner.retracted .rail-row{padding-right:0}
     .rail-rows-inner.retracted .rail-text{position:absolute}
     .rail-rows-inner.retracted .rail-stripe{width:7px;flex-basis:7px}
-    .rail-rows-inner .rail-macro-text,.rail-rows-inner .macro-info{transition:opacity .28s ease .24s}
-    .rail-rows-inner.retracted .rail-macro-text,.rail-rows-inner.retracted .macro-info{opacity:0;pointer-events:none;position:absolute}
-    .rail-rows-inner.retracted .rail-macro{padding-right:0}
-    .rail-rows-inner.retracted .rail-macro .rail-stripe{width:7px;flex-basis:7px}
     .rail.retracted .rail-row{padding-right:0}
     /* invisible text must not inflate the row: in a 28px rail the hidden
        label would wrap one letter per line and stretch the band it lives in */

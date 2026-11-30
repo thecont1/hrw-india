@@ -241,7 +241,6 @@
   var RAIL_W    = 220;           // frozen category rail width (desktop)
   var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
   var COLLAPSED_H = 22;          // height of a collapsed category row
-  var MACRO_H     = 40;          // the Democracy Index track above the Courts lane
   var HEADER_H  = 62;
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
@@ -645,11 +644,7 @@
        covers what is already there, and nothing can jump */
     var flowExpanded = layout.lanes.filter(function (l) { return l.cat !== CITE_KEY && !collapsed[l.cat]; });
     var nCollapsed = layout.lanes.length - flowExpanded.length;
-    /* the Democracy Index track is a fixed band of the rows window, not a
-       sub-row: it takes its height off the top of the shared budget before
-       the pitch is derived, and only the live view asks for it */
-    var macroH = stack.macroH || 0;
-    var avail = Math.max(120, stack.bandsHeight - nCollapsed * COLLAPSED_H - macroH);
+    var avail = Math.max(120, stack.bandsHeight - nCollapsed * COLLAPSED_H);
     var totalSub = flowExpanded.reduce(function (a, l) { return a + l.subRows; }, 0) || 1;
     var pitch = Math.max(avail / totalSub, MIN_PITCH);
     /* the overview asks for equal lanes: every lane takes the same height and
@@ -657,12 +652,6 @@
     var equalH = stack.equalLaneH || 0;
     var out = [], y = stack.stackTop;
     layout.lanes.forEach(function (lane) {
-      /* the macro track rides immediately above the Courts lane, mirroring
-         the citations strip at the foot of the stack */
-      if (macroH && lane.cat === "Judiciary") {
-        out.push({ macro: true, y: y, h: macroH });
-        y += macroH;
-      }
       var isCover = lane.cat === CITE_KEY && !collapsed[lane.cat];
       if (isCover) {
         /* the panel is a fixed reading surface: cards flow down newspaper
@@ -1262,83 +1251,6 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * MacroTrack — the Democracy Index vital sign above the Courts lane.
-   * Liberal democracy runs solid, electoral democracy dashed beneath it,
-   * both on the same implicit 0–1 scale the track's height carries. The
-   * active year takes a faint highlight; the unrated year carries one
-   * muted word instead of a curve. Decorative throughout: no pointer
-   * events, so drag-scrolling and card clicks pass straight through.
-   * ------------------------------------------------------------------ */
-  function MacroTrack(props) {
-    var layout = props.layout, h = props.h;
-    var paths = useMemo(function () {
-      var ins = 4;
-      var yFor = function (v) { return ins + (1 - v) * (h - 2 * ins); };
-      var lib = vdemPaths(VDEM.macro.liberalDemocracy.values, layout, yFor, h);
-      var ele = vdemPaths(VDEM.macro.electoralDemocracy.values, layout, yFor, h);
-      if (!lib || !ele) return null;
-      var firstYear = Math.floor(layout.earliestAbs / 12);
-      var dots = [];
-      [lib, ele].forEach(function (p, si) {
-        p.pts.forEach(function (pt) {
-          /* endpoint dots mark real scores, not the fade tail's carried end */
-          if ((pt.year === firstYear || pt.year === layout.vdemLast) &&
-              pt.x === layout.vdemX[pt.year])
-            dots.push({ x: pt.x, y: pt.y, primary: si === 0 });
-        });
-      });
-      return { lib: lib, ele: ele, dots: dots };
-    }, [layout, h]);
-    if (!paths) return null;
-    var fade = layout.vdemFade;
-    var active = null, pending = null;
-    layout.years.forEach(function (yr) {
-      if (yr.year === props.activeYear) active = yr;
-      if (yr.year === layout.vdemLast + 1) pending = yr;
-    });
-    var pendingX = null;
-    if (pending && fade) {
-      var zl = fade.to < pending.mid ? pending.left : fade.to;
-      var zr = fade.to < pending.mid ? fade.to : pending.right;
-      if (zr - zl > 140) pendingX = (zl + zr) / 2;
-    }
-    return html`
-      <div class="macro-track" style=${{ top: props.y + "px", width: layout.totalWidth + "px", height: h + "px" }}>
-        <svg width=${layout.totalWidth} height=${h}
-             viewBox=${"0 0 " + layout.totalWidth + " " + h} aria-hidden="true">
-          <defs>
-            <linearGradient id="vd-mac-f" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="var(--vdem-macro)" stop-opacity="0.10"></stop>
-              <stop offset="1" stop-color="var(--vdem-macro)" stop-opacity="0.02"></stop>
-            </linearGradient>
-            ${fade && html`<linearGradient id="vd-mac-m" gradientUnits="userSpaceOnUse"
-                x1=${fade.from} y1="0" x2=${fade.to} y2="0">
-              <stop offset="0" stop-color="#ffffff"></stop>
-              <stop offset="1" stop-color="#000000"></stop>
-            </linearGradient>
-            <mask id="vd-mac-k" maskUnits="userSpaceOnUse" x="0" y="0"
-                  width=${layout.totalWidth} height=${h}>
-              <rect x="0" y="0" width=${layout.totalWidth} height=${h} fill="url(#vd-mac-m)"></rect>
-            </mask>`}
-          </defs>
-          ${active && html`<rect class="macro-active" x=${active.left} y="0"
-              width=${active.right - active.left} height=${h}></rect>`}
-          <g mask=${fade ? "url(#vd-mac-k)" : undefined}>
-            <path d=${paths.lib.area} fill="url(#vd-mac-f)"></path>
-            <path class="macro-ele" d=${paths.ele.line}></path>
-            <path class="macro-lib" d=${paths.lib.line}></path>
-            ${paths.dots.map(function (d, i) {
-              return html`<circle key=${i} class=${d.primary ? "macro-dot" : "macro-dot ref"}
-                  cx=${d.x} cy=${d.y} r=${d.primary ? 2.5 : 2}></circle>`;
-            })}
-          </g>
-          ${pendingX != null && html`<text class="macro-pending" x=${pendingX} y=${h / 2}
-              text-anchor="middle" dominant-baseline="middle">${T["vdem-pending"]}</text>`}
-        </svg>
-      </div>`;
-  }
-
-  /* ------------------------------------------------------------------ *
    * Dropdown — the native <select> popup is os-rendered chrome that no
    * css reaches: tiny system type, no theme, no indic fallback shaping.
    * This is a small listbox in the page's own typography instead:
@@ -1455,15 +1367,6 @@
     var mastRef = useRef(null);
     var searchPosRef = useRef(null);
     var headRef = useRef(null);
-    var vdemRef = useRef(null);
-    /* the macro track's ⓘ asks the sheet to open standing on the
-       methodology note, not at the top of the menu */
-    useEffect(function () {
-      if (props.open && props.vdemFocus && vdemRef.current) {
-        vdemRef.current.scrollIntoView({ block: "start" });
-        props.onVdemFocused();
-      }
-    }, [props.open, props.vdemFocus]);
     useEffect(function () {
       if (!props.open) return;
       /* every piece of the chrome is placed by measuring the live header,
@@ -1616,7 +1519,7 @@
                 ${y.y}</button>`;
             }))}
           </div>
-          <div class="mmenu-sec" ref=${vdemRef}>
+          <div class="mmenu-sec">
             <div class="mmenu-title">${T["vdem-about-title"]}</div>
             <p class="mmenu-note">${T["vdem-about-body"]}</p>
             <a class="mmenu-link mmenu-ext" href="https://v-dem.net" target="_blank" rel="noopener"
@@ -1762,8 +1665,6 @@ function TopBar(props) {
        band floating above a dead margin at the foot of the screen */
     var s13b = useState(0);  var vhH = s13b[0], setVhH = s13b[1];
     var s16 = useState(false); var menuOpen = s16[0], setMenuOpen = s16[1];
-    /* the macro track's ⓘ opens the menu standing on the methodology note */
-    var sVd = useState(false); var menuVdem = sVd[0], setMenuVdem = sVd[1];
     var s17 = useState(false); var railRetracted = s17[0], setRailRetracted = s17[1];
     var s10 = useState({ "Citations": true });  var collapsed = s10[0], setCollapsed = s10[1];
     var s13 = useState("chrono");  var citeSort = s13[0], setCiteSort = s13[1];
@@ -1907,31 +1808,6 @@ function TopBar(props) {
 
     var layout = useMemo(function () { return buildLayout(allEvents, railW + 14); }, [allEvents, railW]);
 
-    /* the year under the reader's leading edge: the macro track's pill and
-       its highlighted segment follow the scroll. sampled just inside the
-       frozen rail, the same inset the citations axis sync judges by, and
-       state only moves when the year actually changes */
-    var sAy = useState(null); var activeYear = sAy[0], setActiveYear = sAy[1];
-    var layoutRef = useRef(layout); layoutRef.current = layout;
-    var syncActiveYear = useCallback(function () {
-      var el = scrollRef.current, L = layoutRef.current;
-      if (!el || !L) return;
-      var rw = railRef.current ? railRef.current.offsetWidth : 0;
-      var v = vGet(el);
-      var x = IS_RTL ? el.scrollWidth - v - rw - 30 : v + rw + 30;
-      x = Math.max(0, Math.min(el.scrollWidth, x));
-      var best = null, bestD = Infinity;
-      L.years.forEach(function (yr) {
-        if (x >= yr.left && x < yr.right) { best = yr.year; bestD = -1; }
-        else if (bestD >= 0) {
-          var d = Math.abs(x - yr.mid);
-          if (d < bestD) { bestD = d; best = yr.year; }
-        }
-      });
-      setActiveYear(function (cur) { return cur === best ? cur : best; });
-    }, []);
-    useEffect(function () { syncActiveYear(); }, [layout, timeDir, syncActiveYear]);
-
     var metrics = useMemo(function () {
       var vh = vhH || window.innerHeight || 800;
       /* The axis rule sits exactly on the top border of the logo + source block in
@@ -1947,7 +1823,7 @@ function TopBar(props) {
       var cardH = Math.max(42, Math.ceil(CARD_CHROME + lines * TITLE_LH));
       return { vh: vh, footTop: footTop, stackTop: stackTop, bandsBottom: bandsBottom,
                bandsHeight: bandsHeight, pitch: pitch, cardH: cardH, lines: lines,
-               totalSubRows: totalSubRows, macroH: MACRO_H };
+               totalSubRows: totalSubRows };
     }, [layout, allEvents, footH, headH, vhH]);
 
     useEffect(function () {
@@ -2372,7 +2248,7 @@ function TopBar(props) {
       if (!el) return;
       for (var i = 0; i < laneMeta.rows.length; i++) {
         var lm = laneMeta.rows[i];
-        if (lm.macro || lm.lane.cat !== ev.category) continue;
+        if (lm.lane.cat !== ev.category) continue;
         var cardTop = lm.y + ev._row * (lm.rowPitch || 0);
         var target = Math.max(0, cardTop - headH - 24);
         if (el.scrollTop < target - 4 || el.scrollTop > cardTop + 40) el.scrollTop = target;
@@ -2621,7 +2497,6 @@ function TopBar(props) {
         if (st.fwd > 45) setRailRetracted(true);
         else if (st.back > 24) setRailRetracted(false);
       }
-      syncActiveYear();
     }, []);
 
     /* the citations columns are packed by volume, not time, so a proportional
@@ -2699,25 +2574,9 @@ function TopBar(props) {
       </div>`;
     }
 
-    /* the macro track's label cell: the index name, the live year pill, and
-       the ⓘ that opens the methodology note. not a category row — it folds
-       with the rail on phones but never collapses into a filter */
-    function railMacro(lm) {
-      var score = activeYear != null ? VDEM.macro.liberalDemocracy.values[String(activeYear)] : null;
-      return html`<div class="rail-macro" style=${{ top: lm.y + "px", height: lm.h + "px" }}>
-        <span class="rail-stripe" style=${{ background: "var(--vdem-macro)" }}></span>
-        <span class="rail-macro-text">
-          <span class="rail-macro-name">${T["vdem-index"]}</span>
-          <span class="macro-pill" dir="ltr">${activeYear != null ? fmtYearNum(activeYear) : "–"}${" · "}${score != null ? score.toFixed(2) : "–"}</span>
-        </span>
-        <button class="macro-info" title=${T["vdem-about-title"]} aria-label=${T["vdem-info-aria"]}
-            onClick=${function () { setMenuVdem(true); setMenuOpen(true); }}>ⓘ</button>
-      </div>`;
-    }
-
     var pinCite = window.innerWidth <= 640;
     var citeLm = null;
-    flowRows.forEach(function (lm) { if (!lm.macro && lm.lane.cat === "Citations") citeLm = lm; });
+    flowRows.forEach(function (lm) { if (lm.lane.cat === "Citations") citeLm = lm; });
 
     return html`
       ${html`<${TopBar}
@@ -2733,7 +2592,6 @@ function TopBar(props) {
         overview=${overview} overviewAvailable=${overviewAvailable} onToggleOverview=${toggleOverview} />`}
 
       <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}
-        vdemFocus=${menuVdem} onVdemFocused=${function () { setMenuVdem(false); }}
         theme=${theme} onSetTheme=${setTheme} lang=${lang} onLang=${onLang}
         timeDir=${timeDir} onSetTime=${setTimeDirection}
         years=${yearList} onJump=${onJump}
@@ -2770,15 +2628,11 @@ function TopBar(props) {
           ${layout && html`<div class="rail-rows-anchor" style=${{ height: (spacerH + metrics.vh - metrics.footTop + bottomSlack) + "px", marginTop: -(metrics.vh - metrics.footTop) + "px" }}>
             <div class=${"flow-space rail-rows-inner" + (railRetracted ? " retracted" : "")} style=${{ height: "calc(100% + 3px)" }}>
               ${flowRows.map(function (lm) {
-                return lm.macro ? railMacro(lm) : railRow(lm);
+                return railRow(lm);
               })}
             </div>
           </div>`}
           ${flowRows.map(function (lm) {
-            if (lm.macro) {
-              return html`<${MacroTrack} key="macro" layout=${layout} y=${lm.y} h=${lm.h}
-                  activeYear=${activeYear} />`;
-            }
             var lcat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)" };
             return html`<div key=${lm.lane.cat} class=${"lane" + (lm.collapsed ? " collapsed" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
