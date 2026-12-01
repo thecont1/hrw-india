@@ -368,7 +368,7 @@ March 2027.
   `monotonePath` (Fritsch–Carlson) interpolates between years without overshoot;
   `vdemPaths` returns the line, a closed area to the lane floor, and the scored
   points. Paths are memoized per layout/height — scrolling never rebuilds them.
-- **The carries.** The line holds its first score flat back to the January
+- **The carries.** The line holds its first score flat back to the April
   2014 record start and its last score flat forward to the newest record edge,
   so every ribbon runs edge to edge of the cropped chart with no fade and no
   hard stop: 2026 is unrated, and the flat tail says the last reading still
