@@ -126,7 +126,7 @@
       }
       extra = raw.slice(u.length) + extra;
       if (m.index > last) out.push(html`<span key=${"t" + (seq++)}>${s.slice(last, m.index)}</span>`);
-      if (u) out.push(html`<a key=${"u" + (seq++)} class="cite-link" href=${u} target="_blank" rel="noopener noreferrer">${u}</a>`);
+      if (u) out.push(html`<a key=${"u" + (seq++)} class="cite-link" href=${u} target="_blank" rel="noopener noreferrer">${u}<span class="sr-only"> ${T["opens-new-tab"]}</span></a>`);
       if (extra) out.push(html`<span key=${"t" + (seq++)}>${extra}</span>`);
       last = m.index + m[0].length;
       if (m[0].length === 0) URL_RE.lastIndex++;
@@ -136,6 +136,23 @@
   }
 
   function isIbid(txt) { return /^\s*Ibid\.?\s*$/i.test(String(txt || "")); }
+
+  function radioGroupKey(e) {
+    if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].indexOf(e.key) < 0) return;
+    var radios = [].slice.call(e.currentTarget.querySelectorAll('[role="radio"]')).filter(function (el) { return !el.disabled; });
+    if (!radios.length) return;
+    var idx = radios.indexOf(document.activeElement);
+    if (idx < 0) idx = radios.findIndex(function (el) { return el.getAttribute("aria-checked") === "true"; });
+    if (idx < 0) idx = 0;
+    var next = idx;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (idx + 1) % radios.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (idx - 1 + radios.length) % radios.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = radios.length - 1;
+    e.preventDefault();
+    radios[next].focus();
+    radios[next].click();
+  }
 
   /* Break a verbatim endnote into typographic segments: quoted titles in
      italic serif, URLs and access dates quiet and small. The text itself is
@@ -705,7 +722,7 @@
 
   /* ------------------------------------------------------------------ *
    * Axis — the four calls d3 once supplied, written out plainly:
-   * a linear interpolation, a month-index range, and the tick groups
+   * measured positions on the clipped month scale and the tick groups
    * rendered in htm like everything else (no post-render mutation pass)
    * ------------------------------------------------------------------ */
   function Axis(props) {
@@ -814,6 +831,7 @@
     var ev = props.ev, cat = CATMAP[ev.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", short: "Other", plain: "Other", tint: "var(--c-cites-tint)" };
     var isCite = ev.category === "Citations";
     var style = { borderColor: "color-mix(in srgb, " + cat.color + " 33%, transparent)", "--tint": cat.tint, "--edge": cat.color };
+    if (props.markW) style["--mark-w"] = props.markW + "px";
     if (props.flow) {
       /* a citation longer than the panel is tall degrades to a small in-card
          scroll rather than clipping its text or breaking the column rhythm */
@@ -822,18 +840,24 @@
       style.left = props.x + "px"; style.top = props.y + "px"; style.width = (props.width || CARD_W) + "px";
       style.height = props.autoH ? "auto" : props.cardH + "px";
     }
-    /* the overview passes preview handlers: the miniature is only a few
-       pixels wide, so hover and keyboard focus both raise the same
-       non-interactive sneak preview. the button, its label and its
-       activation are exactly the live card's — nothing here is a fake hit
-       target */
+    /* overview marks are static because a one-pixel button is not a usable
+       control. the stage owns hit-testing, preview and activation instead;
+       keyboard readers keep the full-sized Timeline, Register and search
+       paths rather than walking hundreds of unusably small tab stops. */
     var pv = props.onPreview;
+    if (props.static) {
+      return html`<span class="card" aria-hidden="true" data-evid=${ev.id} style=${style}
+          onMouseEnter=${pv ? function (e) { pv(ev, e.currentTarget); } : undefined}
+          onMouseLeave=${pv ? function () { props.onPreviewEnd(ev); } : undefined}>
+        <span class="bar" style=${{ background: cat.color }}></span>
+      </span>`;
+    }
     return html`
       <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "")}
-           aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title)}
+           aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title) + (isCite && ev.url ? ". " + T["opens-new-tab"] : "")}
            aria-describedby=${props.previewed ? "ov-preview" : undefined}
            data-abs=${props.flow ? ev._abs : undefined}
-           data-evid=${props.flow || pv ? ev.id : undefined}
+           data-evid=${ev.id}
            style=${style}
            onMouseEnter=${pv ? function (e) { pv(ev, e.currentTarget); } : undefined}
            onMouseLeave=${pv ? function () { props.onPreviewEnd(ev); } : undefined}
@@ -861,6 +885,7 @@
     var cat = e && (CATMAP[e.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: e.category });
     var ref = useRef(null);
     var restoreTo = useRef(null);
+    var restoreId = useRef(null);
     /* the desktop overview suspends the whole live surface, drawer included.
        a ref, not a dep: suspension must never re-run the focus choreography,
        or the pane would pull focus out of the overview and hand it back to
@@ -880,12 +905,20 @@
       if (!d) return;
       if (props.open) {
         if (suspRef.current) return;
-        restoreTo.current = document.activeElement;
+        var origin = document.activeElement;
+        restoreTo.current = origin;
+        var item = origin && origin.closest && origin.closest("[data-evid]");
+        restoreId.current = item ? item.getAttribute("data-evid") : (props.ev && props.ev.id);
         var first = d.querySelector(".icon-btn");
         (first || d).focus();
-      } else if (restoreTo.current && document.contains(restoreTo.current)) {
-        restoreTo.current.focus();
+      } else {
+        var target = restoreTo.current;
+        if ((!target || !document.contains(target)) && restoreId.current) {
+          target = document.querySelector('[data-evid="' + restoreId.current + '"]');
+        }
+        if (target && document.contains(target)) target.focus();
         restoreTo.current = null;
+        restoreId.current = null;
       }
     }, [props.open]);
 
@@ -896,7 +929,7 @@
         if (suspRef.current) return;   /* the overview owns the screen: its clicks are not dismissals */
         /* entering the overview is not a dismissal either — the pane must
            still be standing when the reader comes back */
-        if (e.target.closest && e.target.closest(".overview-btn")) return;
+        if (e.target.closest && e.target.closest(".overview-btn, .view-btn")) return;
         var d = ref.current;
         if (d && d.contains(e.target)) return;   /* inside the pane: keep it open */
         props.onClose();
@@ -905,21 +938,13 @@
       return function () { document.removeEventListener("click", onOutside, true); };
     }, [props.open, props.onClose]);
 
-    /* keep Tab inside the dialog while it is open */
     function onKeyDown(ev) {
-      if (ev.key === "Escape") { ev.stopPropagation(); props.onClose(); return; }
-      if (ev.key !== "Tab") return;
-      var d = ref.current; if (!d) return;
-      var f = [].slice.call(d.querySelectorAll('button:not([disabled]), a[href], input, select, [tabindex]:not([tabindex="-1"])'));
-      if (!f.length) return;
-      var first = f[0], last = f[f.length - 1];
-      if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
-      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+      if (ev.key === "Escape") { ev.stopPropagation(); props.onClose(); }
     }
 
     return html`
       <aside class="drawer ${props.open ? "open" : ""}"
-             role="dialog" aria-modal="true" aria-labelledby="drawer-title"
+             role="dialog" aria-labelledby=${e ? "drawer-title" : undefined}
              tabIndex=${-1} ref=${ref} onKeyDown=${onKeyDown}>
         <div class="drawer-head">
           <div class="drawer-eyebrow">${T["drawer-eyebrow"]}</div>
@@ -1197,6 +1222,47 @@
     function hide(ev) {
       setPrev(function (p) { return p && p.ev.id === ev.id ? null : p; });
     }
+    function showAtPoint(ev, x, y) {
+      var pad = 10;
+      var left = Math.max(pad, Math.min(x + 14, window.innerWidth - OV_PREVIEW_W - pad));
+      var above = y > 170;
+      setPrev({
+        ev: ev, left: left,
+        pos: above ? { bottom: (window.innerHeight - y + 12) + "px" }
+                   : { top: (y + 12) + "px" }
+      });
+    }
+    function stagePoint(e) {
+      var el = stageRef.current; if (!el) return null;
+      var r = el.getBoundingClientRect();
+      return {
+        cx: (e.clientX - r.left - tx) / scale + cropL,
+        cy: (e.clientY - r.top - ty) / scale,
+        x: e.clientX, y: e.clientY
+      };
+    }
+    function nearestLaneMark(cat, cx) {
+      var marks = laneMarks[cat] || [];
+      var best = null, bestD = Infinity;
+      for (var i = 0; i < marks.length; i++) {
+        var d = Math.abs((marks[i].x + markW / 2 - cx) * scale);
+        if (d < bestD) { bestD = d; best = marks[i]; }
+      }
+      return best ? { mark: best, distance: bestD } : null;
+    }
+    function laneAt(cy) {
+      for (var i = 0; i < rows.length; i++) {
+        if (cy >= rows[i].y && cy < rows[i].y + rows[i].h) return rows[i];
+      }
+      return null;
+    }
+    function onStageClick(e) {
+      if (e.target.closest && e.target.closest("button, a")) return;
+      var pt = stagePoint(e); if (!pt) return;
+      var lane = laneAt(pt.cy); if (!lane) return;
+      var hit = nearestLaneMark(lane.lane.cat, pt.cx);
+      if (hit && hit.distance <= 12) activate(hit.mark.ev);
+    }
     function activate(ev) {
       setPrev(null);
       props.onPick(ev);
@@ -1258,9 +1324,13 @@
       rows.forEach(function (lm) { if (cy >= lm.y && cy < lm.y + lm.h) lane = lm; });
       layout.years.forEach(function (yr) { if (cx >= yr.left && cx < yr.right) year = yr; });
       if (!lane || !year || !VDEM_LANE[lane.lane.cat]) {
+        setPrev(null);
         setScrub(function (s) { return s && s.keyboard ? s : null; });
         return;
       }
+      var previewHit = nearestLaneMark(lane.lane.cat, cx);
+      if (previewHit && previewHit.distance <= 12) showAtPoint(previewHit.mark.ev, e.clientX, e.clientY);
+      else setPrev(null);
       var mx = e.clientX, my = e.clientY;
       setScrub(function (s) {
         if (s && s.keyboard) return s;
@@ -1334,6 +1404,8 @@
     var vdemCaption = fill(T["vdem-overview-caption"], {
       y0: fmtYearNum(firstVdemYear), y1: fmtYearNum(layout.vdemLast),
       a: curveMin.toFixed(2), b: curveMax.toFixed(2) });
+    var vdemKeys = Object.keys(VDEM.lanes);
+    var vdemYears = vdemKeys.length ? Object.keys(VDEM.lanes[vdemKeys[0]].values).sort() : [];
 
     return html`
       <div class="ov-region" id="timeline-overview" role="region"
@@ -1371,7 +1443,8 @@
             })}
           </div>
           <div class="ov-stage" ref=${stageRef} onPointerMove=${onScrub}
-               onPointerLeave=${function () { setScrub(function (s) { return s && s.keyboard ? s : null; }); }}>
+               onPointerLeave=${function () { setPrev(null); setScrub(function (s) { return s && s.keyboard ? s : null; }); }}
+               onClick=${onStageClick}>
             <div class="ov-canvas" ref=${canvasRef}
                  style=${{ width: contentW + "px", height: contentH + "px",
                            "--ov-ring": (5 / scale) + "px",
@@ -1397,10 +1470,8 @@
                     var ev = mark.ev;
                     return html`<${Card} key=${ev.id} ev=${ev}
                       x=${mark.x} y=${0}
-                      width=${markW} cardH=${lm.h} lines=${lm.lines}
-                      previewed=${!!(prev && prev.ev.id === ev.id)}
-                      onPreview=${show} onPreviewEnd=${hide}
-                      onSelect=${activate} />`;
+                      width=${markW} markW=${markW} cardH=${lm.h} lines=${lm.lines} static=${true}
+                      previewed=${!!(prev && prev.ev.id === ev.id)} />`;
                   })}
                 </div>`;
               })}
@@ -1435,6 +1506,25 @@
             </div>
           </div>
         </div>
+        <table class="sr-only">
+          <caption>${T["vdem-data-caption"]}</caption>
+          <thead><tr>
+            <th scope="col">${T["vdem-year"]}</th>
+            ${vdemKeys.map(function (key) {
+              return html`<th key=${key} scope="col">${T["vdem-idx-" + key] || VDEM.lanes[key].label}</th>`;
+            })}
+          </tr></thead>
+          <tbody>
+            ${vdemYears.map(function (year) {
+              return html`<tr key=${year}>
+                <th scope="row">${fmtYearNum(+year)}</th>
+                ${vdemKeys.map(function (key) {
+                  return html`<td key=${key}>${VDEM.lanes[key].values[year].toFixed(3)}</td>`;
+                })}
+              </tr>`;
+            })}
+          </tbody>
+        </table>
         ${prev && html`<div class="ov-preview" id="ov-preview" role="tooltip"
             style=${Object.assign({ left: prev.left + "px", width: OV_PREVIEW_W + "px" }, prev.pos)}>
           <span class="ovp-say">${T["overview-preview"]}</span>
@@ -1693,11 +1783,12 @@
     var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
-      <div class="mmenu" role="dialog" aria-modal="true" onKeyDown=${onMenuKey}>
+      <div class="mmenu" role="dialog" aria-modal="true" aria-labelledby="mmenu-title" onKeyDown=${onMenuKey}>
+        <h2 class="sr-only" id="mmenu-title">${T["menu-title"]}</h2>
         <div class="masthead mmenu-masthead" ref=${mastRef} aria-hidden="true"></div>
         <div class="mmenu-search" ref=${searchPosRef}>${searchBox(props, "mm")}</div>
         <div class="mmenu-head" ref=${headRef}>
-          <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
+          <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["menu-close"]}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <path d="M2 2 L10 10 M10 2 L2 10" /></svg>
@@ -1705,44 +1796,71 @@
         </div>
         <div class="mmenu-body">
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["menu-theme"]}</div>
-            ${flow(themes.map(function (th) {
-              return html`<button key=${th[0]} class=${"mmenu-link" + (props.theme === th[0] ? " active" : "")}
-                  onClick=${function () { props.onSetTheme(th[0]); props.onClose(); }}>
-                ${th[1]}${tick(props.theme === th[0])}</button>`;
-            }))}
+            <h3 class="mmenu-title" id="mmenu-view-title">${T["menu-view"]}</h3>
+            <ul role="radiogroup" aria-labelledby="mmenu-view-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
+              <li role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (props.view === "timeline" ? " active" : "")}
+                  role="radio" aria-checked=${props.view === "timeline" ? "true" : "false"}
+                  onClick=${function () { props.onSetView("timeline"); }}>
+                ${T["timeline-open"]}${tick(props.view === "timeline")}</button></li>
+              ${props.overviewAvailable && html`<li role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (props.view === "overview" ? " active" : "")}
+                  role="radio" aria-checked=${props.view === "overview" ? "true" : "false"}
+                  onClick=${function () { props.onSetView("overview"); }}>
+                ${T["overview-open"]}${tick(props.view === "overview")}</button></li>`}
+              <li role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (props.view === "register" ? " active" : "")}
+                  role="radio" aria-checked=${props.view === "register" ? "true" : "false"}
+                  onClick=${function () { props.onSetView("register"); }}>
+                ${T["view-register"]}${tick(props.view === "register")}</button></li>
+            </ul>
           </div>
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["lang-aria"]}</div>
-            ${flow(LANGS.map(function (l) {
-              return html`<button key=${l.code} class=${"mmenu-link" + (props.lang === l.code ? " active" : "")}
-                  onClick=${function () { props.onLang({ target: { value: l.code } }); props.onClose(); }}>
-                ${l.name}${tick(props.lang === l.code)}</button>`;
-            }))}
+            <h3 class="mmenu-title" id="mmenu-theme-title">${T["menu-theme"]}</h3>
+            <ul role="radiogroup" aria-labelledby="mmenu-theme-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
+              ${flow(themes.map(function (th) {
+                return html`<li key=${th[0]} role="presentation"><button class=${"mmenu-link" + (props.theme === th[0] ? " active" : "")}
+                    role="radio" aria-checked=${props.theme === th[0] ? "true" : "false"}
+                    onClick=${function () { props.onSetTheme(th[0]); props.onClose(); }}>
+                  ${th[1]}${tick(props.theme === th[0])}</button></li>`;
+              }))}
+            </ul>
           </div>
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["menu-time"]}</div>
-            ${flow([["back", T["time-back"]], ["fwd", T["time-fwd"]]].map(function (d) {
-              return html`<button key=${d[0]} class=${"mmenu-link" + (props.timeDir === d[0] ? " active" : "")}
-                  aria-pressed=${props.timeDir === d[0] ? "true" : "false"}
-                  onClick=${function () { props.onSetTime(d[0]); props.onClose(); }}>
-                ${d[1]}${tick(props.timeDir === d[0])}</button>`;
-            }))}
+            <h3 class="mmenu-title" id="mmenu-lang-title">${T["lang-aria"]}</h3>
+            <ul role="radiogroup" aria-labelledby="mmenu-lang-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
+              ${flow(LANGS.map(function (l) {
+                return html`<li key=${l.code} role="presentation"><button class=${"mmenu-link" + (props.lang === l.code ? " active" : "")}
+                    role="radio" aria-checked=${props.lang === l.code ? "true" : "false"}
+                    onClick=${function () { props.onLang({ target: { value: l.code } }); props.onClose(); }}>
+                  ${l.name}${tick(props.lang === l.code)}</button></li>`;
+              }))}
+            </ul>
           </div>
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["jump-tip"]}</div>
-            ${flow(props.years.map(function (y) {
-              return html`<button key=${y.y} class=${"mmenu-link mmenu-year" + (y.future ? " future" : "")}
-                  disabled=${y.future ? true : undefined}
-                  onClick=${function () { props.onJump({ target: { value: String(y.y) } }); props.onClose(); }}>
-                ${y.y}</button>`;
-            }))}
+            <h3 class="mmenu-title" id="mmenu-time-title">${T["menu-time"]}</h3>
+            <ul role="radiogroup" aria-labelledby="mmenu-time-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
+              ${flow([["back", T["time-back"]], ["fwd", T["time-fwd"]]].map(function (d) {
+                return html`<li key=${d[0]} role="presentation"><button class=${"mmenu-link" + (props.timeDir === d[0] ? " active" : "")}
+                    role="radio" aria-checked=${props.timeDir === d[0] ? "true" : "false"}
+                    onClick=${function () { props.onSetTime(d[0]); props.onClose(); }}>
+                  ${d[1]}${tick(props.timeDir === d[0])}</button></li>`;
+              }))}
+            </ul>
           </div>
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["vdem-about-title"]}</div>
+            <h3 class="mmenu-title">${T["jump-tip"]}</h3>
+            <ul role="list" class="mmenu-list">
+              ${flow(props.years.map(function (y) {
+                return html`<li key=${y.y} role="listitem"><button class=${"mmenu-link mmenu-year" + (y.future ? " future" : "")}
+                    disabled=${y.future ? true : undefined}
+                    onClick=${function () { props.onJump({ target: { value: String(y.y) } }); props.onClose(); }}>
+                  ${y.y}</button></li>`;
+              }))}
+            </ul>
+          </div>
+          <div class="mmenu-sec">
+            <h3 class="mmenu-title">${T["vdem-about-title"]}</h3>
             <p class="mmenu-note">${T["vdem-about-body"]}</p>
             <a class="mmenu-link mmenu-ext" href="https://v-dem.net" target="_blank" rel="noopener"
-                dir="ltr">v-dem.net ↗</a>
+                dir="ltr">v-dem.net ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>
           </div>
           <div class="mmenu-foot">
             <div class="mmenu-brand">
@@ -1750,16 +1868,64 @@
               <p class="colophon" dir="ltr">
                 <strong>${T["colophon-source"]}</strong><br />
                 <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a> (Nov 2026).
+                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a> (Nov 2026).
               </p>
             </div>
             <p class="mmenu-cr" dir="ltr">${T["cr-label"]} © Mahesh Shantaram /${" "}
-              <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
+              <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
               ${T["cr-report"]} © Human Rights Watch /${" "}
-              <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org</a></p>
+              <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
           </div>
         </div>
       </div>`;
+  }
+
+  function EventList(props) {
+    var groups = [], byYear = {};
+    props.events.forEach(function (ev) {
+      var year = ev._y || +ev.date.slice(0, 4);
+      if (!byYear[year]) {
+        byYear[year] = { year: year, events: [] };
+        groups.push(byYear[year]);
+      }
+      byYear[year].events.push(ev);
+    });
+    return html`<main id="event-list" class="event-list" aria-labelledby="event-list-title" ref=${props.listRef}>
+      <div class="event-list-inner">
+        <h2 class="event-list-title" id="event-list-title" tabIndex=${-1}>${T["register-title"]}</h2>
+        <p class="event-list-count">${fill(T["register-count"], { n: props.events.length })}</p>
+        <nav class="event-year-nav" aria-label=${T["event-year-nav"]}>
+          <ul role="list">
+            ${groups.map(function (group) {
+              return html`<li key=${group.year}><a href=${"#event-year-" + group.year}>${fmtYearNum(group.year)}</a></li>`;
+            })}
+          </ul>
+        </nav>
+        ${groups.map(function (group) {
+          return html`<section class="event-year" key=${group.year} data-year=${group.year}>
+            <h3 class="event-year-title" id=${"event-year-" + group.year} tabIndex=${-1}>${fmtYearNum(group.year)}</h3>
+            <ol role="list" class="event-items">
+              ${group.events.map(function (ev) {
+                var cat = CATMAP[ev.category] || { plain: ev.category, ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)", color: "var(--c-cites)" };
+                return html`<li class=${"event-item" + (props.selectedId === ev.id ? " selected" : "")} key=${ev.id}>
+                  <div class="event-meta">
+                    <time class="event-time" dateTime=${ev.date}>${ev._disp || ev.date}</time>
+                    <span class="badge" style=${{ color: cat.ink, background: cat.tint, borderColor: "color-mix(in srgb, " + cat.color + " 25%, transparent)" }}>${cat.plain}</span>
+                  </div>
+                  <h4 class="event-title">
+                    <button type="button" class="event-open" data-evid=${ev.id}
+                        aria-label=${T["event-open"] + " " + ev.title}
+                        aria-current=${props.selectedId === ev.id ? "true" : undefined}
+                        onClick=${function () { props.onSelect(ev); }}>${ev.title}</button>
+                  </h4>
+                  <p class="event-summary">${ev.summary || "—"}</p>
+                </li>`;
+              })}
+            </ol>
+          </section>`;
+        })}
+      </div>
+    </main>`;
   }
 
   /* ------------------------------------------------------------------ *
@@ -1771,7 +1937,7 @@
         <input class="search" type="search" dir="auto" value=${props.query} onChange=${props.onQuery}
                onKeyDown=${props.onQueryKey} onFocus=${props.onSearchFocus}
                placeholder=${T["search-placeholder"]} aria-label=${T["search-aria"]}
-               role="combobox" aria-expanded=${props.dropOpen} aria-controls=${listId}
+               role="combobox" aria-expanded=${props.dropOpen} aria-controls=${props.dropOpen ? listId : undefined}
                aria-activedescendant=${props.activeIdx >= 0 ? listId + "-opt-" + props.activeIdx : undefined} />
         ${props.dropOpen && props.query.trim() && html`
           <div class="search-drop" id=${listId} role="listbox" ref=${props.dropRef}>
@@ -1811,10 +1977,18 @@ function TopBar(props) {
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
-          ${props.overviewAvailable && (props.overview || !props.citeOpen) && html`<button class="reset-btn overview-btn"
-              onClick=${props.onToggleOverview} title=${props.overview ? T["timeline-tip"] : T["overview-tip"]}
-              aria-controls="timeline-overview" aria-expanded=${props.overview ? "true" : "false"}>
-            ${props.overview ? T["timeline-open"] : T["overview-open"]}</button>`}
+          <div class="view-switch" role="radiogroup" aria-label=${T["menu-view"]} onKeyDown=${radioGroupKey}>
+            <button class="reset-btn view-btn" role="radio" aria-checked=${props.view === "timeline" ? "true" : "false"}
+                onClick=${function () { props.onSetView("timeline"); }} title=${T["view-timeline-tip"]}>
+              ${T["timeline-open"]}</button>
+            ${props.overviewAvailable && html`<button class="reset-btn view-btn overview-btn"
+                role="radio" aria-checked=${props.view === "overview" ? "true" : "false"}
+                onClick=${function () { props.onSetView("overview"); }} title=${T["overview-tip"]}>
+              ${T["overview-open"]}</button>`}
+            <button class="reset-btn view-btn" role="radio" aria-checked=${props.view === "register" ? "true" : "false"}
+                onClick=${function () { props.onSetView("register"); }} title=${T["view-register-tip"]}>
+              ${T["view-register"]}</button>
+          </div>
           <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
               title=${T["theme-tip"]}>
             ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
@@ -1822,10 +1996,8 @@ function TopBar(props) {
               ariaLabel=${T["lang-aria"]}
               options=${LANGS.map(function (l) { return { v: l.code, label: l.name }; })}
               onPick=${function (v) { props.onLang({ target: { value: v } }); }} />
-          ${props.citeOpen && html`<button class="reset-btn cite-sort-btn" onClick=${props.onToggleCiteSort}
-              title=${T["sort-tip"]}>
-            ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}
-          ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
+
+          ${props.view === "timeline" && props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
           ${searchBox(props, "hdr")}
           <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label="Menu">
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
@@ -1904,15 +2076,72 @@ function TopBar(props) {
     var footRef = useRef(null);
     var coverRef = useRef(null);
     var closeTimer = useRef(null);
+    var sView = useState(function () {
+      try {
+        var saved = localStorage.getItem("hrw-view");
+        return saved === "list" || saved === "register" ? "register" : "timeline";
+      }
+      catch (e) { return "timeline"; }
+    });
+    var view = sView[0], setView = sView[1];
+    var viewRef = useRef(view);
+    viewRef.current = view;
+    var listRef = useRef(null);
+    var lastEventId = useRef(null);
+    var timelinePosition = useRef(null);
+    var listPosition = useRef(0);
+    var pendingViewFocus = useRef(null);
+    var pendingOverviewEntry = useRef(false);
+    var sPolite = useState(""); var politeMsg = sPolite[0], setPoliteMsg = sPolite[1];
+    var sAssertive = useState(""); var assertiveMsg = sAssertive[0], setAssertiveMsg = sAssertive[1];
+    var annSeq = useRef(0);
+    function announce(msg, assertive) {
+      if (!msg) return;
+      annSeq.current += 1;
+      var text = msg + (annSeq.current % 2 ? "​" : "");
+      if (assertive) setAssertiveMsg(text); else setPoliteMsg(text);
+    }
+    function clearBackgroundInert() {
+      [".skip-link", ".topbar", "main"].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el) el.inert = false;
+      });
+    }
+    function closeMenu() {
+      if (!selected) clearBackgroundInert();
+      setMenuOpen(false);
+    }
+
+    useEffect(function () {
+      document.documentElement.setAttribute("data-view", view);
+    }, [view]);
+
+    useEffect(function () {
+      var title = T["document-title"];
+      if (lang !== "en" && title === STR_EN["document-title"]) {
+        title = T["masthead-title"] + " — " + T["timeline-open"] + " | Human Rights Watch";
+      }
+      document.title = title;
+    }, [lang]);
+
+    useEffect(function () {
+      function onFocus(e) {
+        var item = e.target && e.target.closest && e.target.closest("[data-evid]");
+        if (item) lastEventId.current = item.getAttribute("data-evid");
+      }
+      document.addEventListener("focusin", onFocus);
+      return function () { document.removeEventListener("focusin", onFocus); };
+    }, []);
 
     /* ---- desktop overview ------------------------------------------- *
        the live timeline stays mounted underneath, untouched: its lanes,
        citations state, selection and scroll are the very things the
        overview promises to hand back. only the saved offsets and the
        focus origin travel, and only explicit dismissal spends them. */
-    var sOv = useState(false); var overview = sOv[0], setOverview = sOv[1];
+    var overview = view === "overview";
     var overviewRef = useRef(overview);
     overviewRef.current = overview;
+    function setOverview(on) { setView(on ? "overview" : "timeline"); }
     var ovSave = useRef(null);
     var ovRestore = useRef(null);
     var onPickRef = useRef(null);
@@ -1925,8 +2154,17 @@ function TopBar(props) {
       try { localStorage.setItem("hrw-view", v); } catch (e) {}
     }
 
+    var lastViewAnnounced = useRef(null);
+    useEffect(function () {
+      if (lastViewAnnounced.current === null) { lastViewAnnounced.current = view; return; }
+      if (lastViewAnnounced.current === view) return;
+      lastViewAnnounced.current = view;
+      var label = view === "overview" ? T["overview-open"] : view === "register" ? T["view-register"] : T["timeline-open"];
+      announce(fill(T["view-changed"], { view: label }));
+    }, [view]);
+
     function enterOverview() {
-      if (overviewRef.current || !layout) return;
+      if (viewRef.current !== "timeline" || overviewRef.current || !layout) return;
       var el = scrollRef.current;
       ovSave.current = {
         v: el ? vGet(el) : 0,
@@ -1937,7 +2175,7 @@ function TopBar(props) {
          list or options sheet would hang over the miniature */
       setDropOpen(false);
       setActiveIdx(-1);
-      setMenuOpen(false);
+      closeMenu();
       setOverview(true);
       saveView("overview");
     }
@@ -1964,11 +2202,6 @@ function TopBar(props) {
     }
     var dismissOverviewRef = useRef(dismissOverview);
     dismissOverviewRef.current = dismissOverview;
-
-    function toggleOverview() {
-      if (overviewRef.current) dismissOverview(true);
-      else enterOverview();
-    }
 
     /* a miniature card is a jump, not a dismissal: the old scroll snapshot
        is spent, and the search-pick flow takes the reader to that event.
@@ -2009,10 +2242,13 @@ function TopBar(props) {
             return n;
           });
           setCoverClosing(false);
+          announce(fill(T["category-collapsed"], { cat: (CATMAP[k] || { plain: k }).plain }));
         }, reduced ? 0 : 700);
         return;
       }
       if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; setCoverClosing(false); }
+      var willCollapse = !collapsed[k];
+      announce(fill(T[willCollapse ? "category-collapsed" : "category-expanded"], { cat: (CATMAP[k] || { plain: k }).plain }));
       setCollapsed(function (o) {
         var n = {};
         for (var c in o) if (Object.prototype.hasOwnProperty.call(o, c)) n[c] = o[c];
@@ -2138,7 +2374,7 @@ function TopBar(props) {
         window.removeEventListener("resize", onResize);
         if (ro) ro.disconnect();
       };
-    }, []);
+    }, [view]);
 
     /* shift+wheel -> horizontal pan; plain wheel is native in both axes */
     useEffect(function () {
@@ -2163,7 +2399,7 @@ function TopBar(props) {
       };
       el.addEventListener("wheel", onWheel, { passive: false });
       return function () { el.removeEventListener("wheel", onWheel); };
-    }, []);
+    }, [view]);
 
     useEffect(function () {
       document.documentElement.setAttribute("data-theme", theme);
@@ -2184,6 +2420,9 @@ function TopBar(props) {
     function setTimeDirection(dir) {
       var next = dir === "fwd" ? "fwd" : "back";
       if (next === timeDir) return;
+      if (viewRef.current === "register") {
+        pendingViewFocus.current = { id: selected ? selected.id : lastEventId.current, year: currentListYear() };
+      }
       var el = scrollRef.current;
       /* the overview can still be holding the screen — the header stays
          reachable above it, so a keyboard reader can turn the record around
@@ -2261,6 +2500,7 @@ function TopBar(props) {
         setLang("en");
         setLangLoading(false);
         try { localStorage.setItem("hrw-lang", code); } catch (e) {}
+        announce(fill(T["lang-loaded"], { lang: meta ? meta.name : "English" }));
         setAllEvents(function (a) { return a.slice(); });
         return;
       }
@@ -2269,6 +2509,7 @@ function TopBar(props) {
          never half one language and half another, and the preference is
          only remembered once it has actually applied */
       setLangLoading(true);
+      announce(fill(T["lang-loading"], { lang: meta ? meta.name : code }));
       var packSrc = EMBEDDED_PACKS[code]
         ? Promise.resolve(EMBEDDED_PACKS[code])
         : fetch("i18n/" + code + ".json?v=" + I18N_V)
@@ -2285,12 +2526,14 @@ function TopBar(props) {
           setLang(code);
           setLangLoading(false);
           try { localStorage.setItem("hrw-lang", code); } catch (e) {}
+          announce(fill(T["lang-loaded"], { lang: meta ? meta.name : code }));
           citeMapRef.current = null;   /* text direction changed — measure the columns afresh */
           setAllEvents(function (a) { return a.slice(); });
         })
         .catch(function (err) {
           if (seq !== langSeq.current) return;
           setLangLoading(false);
+          announce(fill(T["lang-failed"], { lang: meta ? meta.name : code }), true);
           if (window.console && console.warn) console.warn("language pack failed to load", err);
         });
     }, [allEvents]);
@@ -2434,6 +2677,10 @@ function TopBar(props) {
     var onMenuJump = useCallback(function (e) {
       var y = e && e.target ? String(e.target.value) : "";
       if (!y) return;
+      if (viewRef.current === "register") {
+        pendingViewFocus.current = { id: null, year: +y };
+        return;
+      }
       if (!overviewRef.current) { onJump(e); return; }
       ovJump.current = { target: { value: y } };
       dismissOverviewRef.current(false);
@@ -2446,6 +2693,15 @@ function TopBar(props) {
     var results = useMemo(function () {
       return layout ? rankResults(layout.events, query).slice(0, 40) : [];
     }, [query, layout]);
+
+    useEffect(function () {
+      var q = query.trim();
+      if (!q) return;
+      var timer = setTimeout(function () {
+        announce(results.length ? fill(T["search-results-count"], { n: results.length }) : fill(T["search-none"], { q: q }));
+      }, 350);
+      return function () { clearTimeout(timer); };
+    }, [query, results.length]);
 
     var onQuery = useCallback(function (e) { setQuery(e.target.value); setActiveIdx(-1); setDropOpen(true); }, []);
     var onSearchFocus = useCallback(function () { setDropOpen(true); }, []);
@@ -2474,6 +2730,7 @@ function TopBar(props) {
       }
       /* a result in a collapsed lane is not even mounted: open its lane
          first, then the post-render effect walks both axes to it */
+      lastEventId.current = ev.id;
       setCollapsed(function (o) {
         if (!o[ev.category]) return o;
         var n = {};
@@ -2513,6 +2770,11 @@ function TopBar(props) {
       var ev = pendingPick.current;
       if (!ev) return;
       pendingPick.current = null;
+      if (viewRef.current === "register") {
+        var listButton = listRef.current && listRef.current.querySelector('[data-evid="' + ev.id + '"]');
+        if (listButton) listButton.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        return;
+      }
       var el = scrollRef.current;
       if (!el) return;
       for (var i = 0; i < laneMeta.rows.length; i++) {
@@ -2546,6 +2808,14 @@ function TopBar(props) {
         if (el) el.inert = overview;
       });
     }, [overview, citeOpen, layout]);
+
+    useEffect(function () {
+      var modalOpen = menuOpen;
+      [".skip-link", ".topbar", "main"].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el) el.inert = modalOpen;
+      });
+    }, [menuOpen, selected, view, overview, citeOpen, layout]);
 
     /* the handover: once the miniature is gone and the live surface is
        interactive again, the search-pick flow runs on the chosen event.
@@ -2665,8 +2935,13 @@ function TopBar(props) {
       if (!layout) return [];
       return layout.events.filter(function (e) { return e.category !== "Citations"; })
         .slice()
-        .sort(function (a, b) { return (a._abs - b._abs) || (a._x - b._x); });
-    }, [layout]);
+        .sort(function (a, b) {
+          var cmp = (a._abs - b._abs) ||
+            (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
+            (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+          return timeDir === "fwd" ? cmp : -cmp;
+        });
+    }, [layout, timeDir]);
 
     /* citations link out instead of opening the detail panel */
     var onSelect = useCallback(function (e) {
@@ -2674,14 +2949,22 @@ function TopBar(props) {
         if (e.url) window.open(e.url, "_blank", "noopener");
         return;
       }
+      lastEventId.current = e.id;
       setSelected(e);
     }, []);
-    var onClose = useCallback(function () { setSelected(null); }, []);
+    var onClose = useCallback(function () {
+      [".skip-link", ".topbar", "main"].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el) el.inert = false;
+      });
+      setSelected(null);
+    }, []);
     var onStep = useCallback(function (dir) {
       setSelected(function (cur) {
         if (!cur) return cur;
         var idx = visible.indexOf(cur);
         var next = visible[idx + dir];
+        if (next) lastEventId.current = next.id;
         if (next && scrollRef.current) {
           var el = scrollRef.current;
           scrollToX(el, physToV(el, next._x + CARD_W / 2) - el.clientWidth / 2);
@@ -2689,6 +2972,108 @@ function TopBar(props) {
         return next || cur;
       });
     }, [visible]);
+
+    useEffect(function () {
+      if (view !== "register" || !selected || !listRef.current) return;
+      var item = listRef.current.querySelector('[data-evid="' + selected.id + '"]');
+      if (item) item.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }, [selected, view]);
+
+    function currentTimelineYear() {
+      var el = scrollRef.current;
+      if (!el || !layout) return null;
+      var x = el.scrollLeft + el.clientWidth / 2;
+      var nearest = null, distance = Infinity;
+      layout.years.forEach(function (yr) {
+        if (x >= yr.left && x <= yr.right) { nearest = yr.year; distance = 0; return; }
+        if (distance === 0) return;
+        var d = Math.abs(x - yr.mid);
+        if (d < distance) { distance = d; nearest = yr.year; }
+      });
+      return nearest;
+    }
+
+    function currentListYear() {
+      var root = listRef.current;
+      if (!root) return null;
+      var sections = root.querySelectorAll(".event-year[data-year]");
+      if (!sections.length) return null;
+      var current = +sections[0].getAttribute("data-year");
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].getBoundingClientRect().top > headH + 48) break;
+        current = +sections[i].getAttribute("data-year");
+      }
+      return current;
+    }
+
+    function prepareTimelineTarget(id) {
+      var targetEvent = null;
+      for (var i = 0; i < visible.length; i++) if (visible[i].id === id) targetEvent = visible[i];
+      if (!targetEvent) return null;
+      pendingPick.current = targetEvent;
+      setCollapsed(function (old) {
+        var nextCollapsed = {};
+        Object.keys(old).forEach(function (key) {
+          if (key !== targetEvent.category && key !== "Citations") nextCollapsed[key] = old[key];
+        });
+        return nextCollapsed;
+      });
+      return targetEvent;
+    }
+
+    function switchView(next) {
+      if (next !== "overview" && next !== "register") next = "timeline";
+      setDropOpen(false);
+      setActiveIdx(-1);
+      closeMenu();
+      var current = viewRef.current;
+      if (next === current) return;
+      var id = selected ? selected.id : lastEventId.current;
+      if (id && !visible.some(function (ev) { return ev.id === id; })) id = null;
+
+      if (next === "register") {
+        var el = scrollRef.current;
+        if (el) timelinePosition.current = { v: vGet(el), top: el.scrollTop };
+        pendingViewFocus.current = id ? { id: id, year: currentTimelineYear() } : { id: null, year: null };
+        setCollapsed(function (old) { var next = {}; for (var c in old) if (Object.prototype.hasOwnProperty.call(old, c)) next[c] = old[c]; next["Citations"] = true; return next; });
+        ovSave.current = null;
+        ovRestore.current = null;
+        ovPick.current = null;
+        ovJump.current = null;
+        viewRef.current = next;
+        setView(next);
+        saveView(next);
+        return;
+      }
+
+      if (next === "overview") {
+        if (!overviewAvailable) return;
+        if (current === "register") {
+          listPosition.current = window.scrollY || document.documentElement.scrollTop || 0;
+          var year = currentListYear();
+          if (!prepareTimelineTarget(id)) pendingViewFocus.current = { id: null, year: year };
+          pendingOverviewEntry.current = { id: id, year: year };
+          viewRef.current = "timeline";
+          setView("timeline");
+          return;
+        }
+        enterOverview();
+        return;
+      }
+
+      if (current === "overview") {
+        dismissOverviewRef.current(false);
+        return;
+      }
+      if (current === "register") {
+        listPosition.current = window.scrollY || document.documentElement.scrollTop || 0;
+        pendingViewFocus.current = { id: id, year: currentListYear() };
+        prepareTimelineTarget(id);
+      }
+      viewRef.current = next;
+      setView(next);
+      saveView(next);
+    }
 
     /* the ledger runs ahead of the writing: a few future years are printed
        in the jump lists, disabled, as a standing promise that the timeline
@@ -2702,8 +3087,8 @@ function TopBar(props) {
       FUTURE_YEARS.forEach(function (y) {
         if (y > maxYear) all.push({ y: y, future: true });
       });
-      return all.sort(function (a, b) { return b.y - a.y; });
-    }, [layout]);
+      return all.sort(function (a, b) { return timeDir === "fwd" ? a.y - b.y : b.y - a.y; });
+    }, [layout, timeDir]);
 
     /* the masthead names where the record starts and leaves the end open:
        the report keeps growing, and the axis already carries the last year */
@@ -2728,6 +3113,84 @@ function TopBar(props) {
     var coverMeta = null;
     var flowRows = [];
     laneMeta.rows.forEach(function (lm) { if (lm.cover) coverMeta = lm; else flowRows.push(lm); });
+
+    useEffect(function () {
+      var pending = pendingViewFocus.current;
+      if (!pending) return;
+      function focusOpenDrawer() {
+        var drawer = document.querySelector(".drawer.open");
+        if (!drawer) return;
+        var first = drawer.querySelector(".icon-btn");
+        (first || drawer).focus();
+      }
+      if (view === "register") {
+        var root = listRef.current;
+        if (!root) return;
+        pendingViewFocus.current = null;
+        var listTarget = pending.id ? root.querySelector('[data-evid="' + pending.id + '"]') : null;
+        if (!listTarget && pending.year) listTarget = document.getElementById("event-year-" + pending.year);
+        if (!listTarget && pending.id) listTarget = document.getElementById("event-list-title");
+        if (!pending.id) {
+          pendingViewFocus.current = null;
+          window.scrollTo(0, 0);
+          var title = document.getElementById("event-list-title");
+          if (title) title.focus({ preventScroll: true });
+          return;
+        }
+        if (listTarget) {
+          listTarget.scrollIntoView({ block: pending.id ? "center" : "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+          if (selected) focusOpenDrawer();
+          else listTarget.focus({ preventScroll: true });
+        } else {
+          window.scrollTo(0, listPosition.current || 0);
+        }
+        return;
+      }
+      var el = scrollRef.current;
+      if (!el) return;
+      pendingViewFocus.current = null;
+      if (!pending.id) {
+        var saved = timelinePosition.current;
+        if (saved) {
+          vSet(el, saved.v);
+          el.scrollTop = saved.top;
+        } else if (timeDir === "fwd") {
+          vSet(el, 0);
+        } else if (pending.year && layout) {
+          for (var i = 0; i < layout.years.length; i++) {
+            if (layout.years[i].year === pending.year) {
+              scrollToX(el, physToV(el, layout.years[i].mid) - el.clientWidth / 2);
+              break;
+            }
+          }
+        }
+      }
+      var card = pending.id ? el.querySelector('.card[data-evid="' + pending.id + '"]') : null;
+      if (selected) focusOpenDrawer();
+      else (card || el).focus({ preventScroll: true });
+    }, [view, timeDir, menuOpen]);
+
+    useEffect(function () {
+      var pending = pendingOverviewEntry.current;
+      if (!pending) return;
+      if (view !== "timeline" || !layout || !scrollRef.current) return;
+      pendingOverviewEntry.current = null;
+      var el = scrollRef.current;
+      var target = null;
+      for (var i = 0; i < visible.length; i++) if (visible[i].id === pending.id) target = visible[i];
+      if (target) {
+        vSet(el, physToV(el, target._x + CARD_W / 2) - el.clientWidth / 2);
+      } else if (!timelinePosition.current && pending.year) {
+        for (var j = 0; j < layout.years.length; j++) {
+          if (layout.years[j].year === pending.year) {
+            vSet(el, physToV(el, layout.years[j].mid) - el.clientWidth / 2);
+            break;
+          }
+        }
+      }
+      enterOverview();
+    }, [view, layout, visible]);
+
     var spacerH = layout ? laneMeta.bottom : 0;
     /* slack exists only when the lane stack overflows the fitted viewport:
        enough for the citations strip to scroll clear of the pinned axis band
@@ -2837,9 +3300,27 @@ function TopBar(props) {
     var citeLm = null;
     flowRows.forEach(function (lm) { if (lm.lane.cat === "Citations") citeLm = lm; });
 
+    var timelineCards = [];
+    flowRows.forEach(function (lm) {
+      if (lm.collapsed) return;
+      lm.lane.cards.forEach(function (ev) {
+        timelineCards.push({ ev: ev, y: lm.y + ev._row * lm.rowPitch, lm: lm });
+      });
+    });
+    timelineCards.sort(function (a, b) {
+      var cmp = (a.ev._abs - b.ev._abs) ||
+        (a.ev.date < b.ev.date ? -1 : a.ev.date > b.ev.date ? 1 : 0) ||
+        (a.ev.id < b.ev.id ? -1 : a.ev.id > b.ev.id ? 1 : 0);
+      return timeDir === "fwd" ? cmp : -cmp;
+    });
+
     return html`
+      <div class="sr-only" aria-live="polite" aria-atomic="true">${politeMsg}</div>
+      <div class="sr-only" aria-live="assertive" aria-atomic="true">${assertiveMsg}</div>
+      <a class="skip-link" href=${view === "register" ? "#event-list-title" : "#timeline-content"}>${view === "register" ? T["skip-to-events"] : T["skip-to-timeline"]}</a>
       ${html`<${TopBar}
         total=${layout ? layout.events.length : 0} span=${span}
+        view=${view} onSetView=${switchView}
         query=${query}
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
@@ -2848,38 +3329,44 @@ function TopBar(props) {
         lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${pickSearchResult}
-        overview=${overview} overviewAvailable=${overviewAvailable} onToggleOverview=${toggleOverview} />`}
+        overviewAvailable=${overviewAvailable} />`}
 
-      <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}
+      <${MobileMenu} open=${menuOpen} onClose=${closeMenu}
+        view=${view} onSetView=${switchView} overviewAvailable=${overviewAvailable}
         theme=${theme} onSetTheme=${setTheme} lang=${lang} onLang=${onLang}
         timeDir=${timeDir} onSetTime=${setTimeDirection}
         years=${yearList} onJump=${onMenuJump}
         query=${query} results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} onQuery=${onQuery}
         onSearchFocus=${onSearchFocus} onActive=${onActive}
-        onQueryKey=${function (e) { onQueryKey(e); if (e.key === "Enter") setMenuOpen(false); }}
-        onPick=${function (ev) { pickSearchResult(ev); setMenuOpen(false); }} />
+        onQueryKey=${function (e) { onQueryKey(e); if (e.key === "Enter") closeMenu(); }}
+        onPick=${function (ev) { pickSearchResult(ev); closeMenu(); }} />
 
+      ${view !== "register" && html`
+      <main class="timeline-main">
+      <h2 class="sr-only">${overview ? T["overview-region"] : T["timeline-open"]}</h2>
       <p class="copyright">${T["cr-label"]} © Mahesh Shantaram /${" "}
-        <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
+        <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
         <span class="cr-hrw">${T["cr-report"]} © Human Rights Watch /${" "}
-          <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org</a><br />
-          <a href=${REPORT_URL} target="_blank" rel="noopener">${T["colophon-source"]}</a></span></p>
+          <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org<span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
+          <a href=${REPORT_URL} target="_blank" rel="noopener">${T["colophon-source"]}<span class="sr-only"> ${T["opens-new-tab"]}</span></a></span></p>
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef} onMouseDown=${onMouseDown}
+          aria-label=${T["rail-nav-label"]}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
             <strong>${T["colophon-source"]}</strong><br />
             <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-            <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a><br />
+            <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
             (Nov 2026).
           </p>
         </div>
       </nav>
 
-      <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
+      <div class=${"scroller" + (drag ? " dragging" : "")} id="timeline-content" tabIndex=${-1}
+          ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
           ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px", height: (metrics.vh - metrics.footTop) + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
@@ -2897,15 +3384,13 @@ function TopBar(props) {
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
                 onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>
-              ${lm.collapsed
-                ? null
-                : lm.lane.cards.map(function (ev) {
-                    return html`<${Card} key=${ev.id} ev=${ev}
-                      x=${ev._x} y=${ev._row * lm.rowPitch}
-                      cardH=${lm.cardH} lines=${lm.lines} autoH=${true}
-                      onSelect=${onSelect} />`;
-                  })}
             </div>`;
+          })}
+          ${timelineCards.map(function (item) {
+            return html`<${Card} key=${item.ev.id} ev=${item.ev}
+              x=${item.ev._x} y=${item.y}
+              cardH=${item.lm.cardH} lines=${item.lm.lines} autoH=${true}
+              onSelect=${onSelect} />`;
           })}
           ${!layout && html`<div class="empty">
             <p class="empty-title">${T["empty-data-title"]}</p>
@@ -2920,6 +3405,7 @@ function TopBar(props) {
       </div>
 
       ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", height: coverMeta.h + "px", "--lane": (CATMAP.Citations || { color: "var(--c-cites)" }).color }}>
+        <h3 class="sr-only">${(CATMAP.Citations || { plain: "Citations" }).plain}</h3>
         <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
           onScroll=${onCoverScroll}
           onMouseDown=${onMouseDown}
@@ -2939,6 +3425,9 @@ function TopBar(props) {
               })}
           </div>
         </div>
+        <button class=${"reset-btn cite-sort-btn cite-sort-cover" + (coverClosing ? " closing" : "")}
+            title=${T["sort-tip"]} onClick=${function (e) { e.stopPropagation(); toggleCiteSort(); }}>
+          ${citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>
         <button class=${"cite-close" + (coverClosing ? " closing" : "")}
             title=${T["cite-close-tip"]} aria-expanded="true"
             onClick=${function () { toggleCollapse("Citations"); }}>
@@ -2951,9 +3440,14 @@ function TopBar(props) {
       ${overview && layout && html`<${TimelineOverview}
         layout=${layout} railW=${railW} headH=${headH} lang=${lang}
         onPick=${overviewPick} />`}
+      </main>
+      `}
+
+      ${view === "register" && html`<${EventList} events=${visible} selectedId=${selected && selected.id}
+        listRef=${listRef} onSelect=${onSelect} />`}
 
       <${Drawer} ev=${selected} open=${!!selected} pos=${pos} total=${visible.length}
-        suspended=${overview}
+        suspended=${overview || menuOpen}
         onClose=${onClose} onStep=${onStep} />
 
     `;
