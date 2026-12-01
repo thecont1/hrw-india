@@ -232,13 +232,13 @@
   /* ------------------------------------------------------------------ *
    * Configuration
    * ------------------------------------------------------------------ */
-  var MIN_DATE  = "2014-01-01";  // crop: only events from 2014 Jan onwards
+  var MIN_DATE  = "2014-04-01";  // crop: only events from April 2014 onwards
   var MONTH_W   = 380;           // exact, uniform pixel width of every month
   var CARD_W    = 232;           // card width
   var GAP_X     = 12;            // horizontal gap between different months
   var GROUP_GAP = 8;             // tighter gap between cards of the same month
   var RAIL_W    = 220;           // frozen category rail width (desktop)
-  var PAD_LEFT  = RAIL_W + 14;   // canvas inset for the rail
+  var PAD_LEFT  = RAIL_W;        // canvas zero point: the category rail's right edge
   var COLLAPSED_H = 22;          // height of a collapsed category row
   var HEADER_H  = 74;
   var OVERVIEW_MIN_W = 768;    // tablets and large phones turned sideways
@@ -471,12 +471,15 @@
     /* a crop with no ordinary event has no axis: -Infinity months would
        throw in new Array(). the empty-timeline path takes over instead */
     if (!isFinite(latestAbs) || !isFinite(earliestAbs) || latestAbs < earliestAbs) return null;
+    /* the record's opening edge is the crop month itself, not whichever later
+       month happens to hold its first card: April 2014 is the boundary in
+       both reading directions */
+    earliestAbs = +MIN_DATE.slice(0, 4) * 12 + (+MIN_DATE.slice(5, 7) - 1);
     var totalMonths = latestAbs - earliestAbs + 1;
-    /* both chronological ends reserve the frozen rail's clearance, before any
+    /* both chronological ends reserve the frozen rail's width before any
        mirroring: whichever end the reader opens on — newest or oldest, in
-       either reading direction — must begin clear of the category margin.
-       Mirroring swaps the ends but never the clearance, so a Forward canvas
-       can no longer slide its first cards under the rail. */
+       either reading direction — begins exactly at the category margin's
+       right edge. Mirroring swaps the ends but never the zero point. */
     var totalWidth  = PAD + totalMonths * MONTH_W + PAD;
 
     function monthX(abs) { return PAD + (latestAbs - abs) * MONTH_W; }
@@ -553,7 +556,7 @@
         if (cl.start + cl.w > maxEnd) maxEnd = cl.start + cl.w;
       });
       /* the canvas must be wide enough for a group that spills past the final
-         month, and the spill end keeps the same rail clearance as the other */
+         month, and the spill end keeps the same rail-width inset as the other */
       totalWidth = Math.max(totalWidth, maxEnd + PAD);
       return { cat: cat.key, cards: cards, subRows: subrows.length };
     });
@@ -1254,33 +1257,49 @@
       var lane = null, year = null;
       rows.forEach(function (lm) { if (cy >= lm.y && cy < lm.y + lm.h) lane = lm; });
       layout.years.forEach(function (yr) { if (cx >= yr.left && cx < yr.right) year = yr; });
-      if (!lane || !year || !VDEM_LANE[lane.lane.cat]) { setScrub(null); return; }
+      if (!lane || !year || !VDEM_LANE[lane.lane.cat]) {
+        setScrub(function (s) { return s && s.keyboard ? s : null; });
+        return;
+      }
       var mx = e.clientX, my = e.clientY;
       setScrub(function (s) {
+        if (s && s.keyboard) return s;
         if (s && s.year === year.year && s.cat === lane.lane.cat &&
             Math.abs(s.mx - mx) < 8 && Math.abs(s.my - my) < 8) return s;
-        return { year: year.year, cat: lane.lane.cat, mid: year.mid, mx: mx, my: my,
-                 sx: r.left + tx + (year.mid - cropL) * scale,
-                 top: r.top + ty, bottom: r.top + ty + contentH * scale };
+        return { year: year.year, cat: lane.lane.cat, mid: year.mid, mx: mx, my: my };
       });
     }
 
     /* the year scale is also the keyboard path into the same comparison:
-       activating a year pins the scrub state without disturbing the pointer
-       scrub, and activating it again releases the pin */
+       activating a year pins only its year and lane; the render below derives
+       fresh coordinates from the current layout, so turning time around cannot
+       leave the hairline on the mirrored position */
     function chooseYear(yr) {
-      var el = stageRef.current; if (!el) return;
       var cat = ovLanes[0] && ovLanes[0].cat;
       if (!cat) return;
-      var r = el.getBoundingClientRect();
-      var sx = r.left + tx + (yr.mid - cropL) * scale;
-      var my = r.top + ty + contentH * scale / 2;
       setScrub(function (s) {
         if (s && s.keyboard && s.year === yr.year) return null;
-        return { year: yr.year, cat: cat, mid: yr.mid, mx: sx, my: my,
-                 sx: sx, top: r.top + ty, bottom: r.top + ty + contentH * scale,
-                 keyboard: true };
+        return { year: yr.year, cat: cat, keyboard: true };
       });
+    }
+
+    /* keyboard selection owns a year, not a coordinate: derive its midpoint
+       and panel position from the live layout and stage geometry on every
+       render. a time-direction flip mirrors layout.years, so the hairline
+       follows the selected year instead of the stale canvas position */
+    var activeScrub = scrub;
+    if (scrub && scrub.keyboard) {
+      var selectedYear = null;
+      layout.years.forEach(function (yr) { if (yr.year === scrub.year) selectedYear = yr; });
+      var stageEl = stageRef.current;
+      if (!selectedYear || !stageEl) activeScrub = null;
+      else {
+        var stageRect = stageEl.getBoundingClientRect();
+        var yearX = stageRect.left + tx + (selectedYear.mid - cropL) * scale;
+        activeScrub = { year: scrub.year, cat: scrub.cat, keyboard: true,
+                        mid: selectedYear.mid, mx: yearX,
+                        my: stageRect.top + ty + contentH * scale / 2 };
+      }
     }
 
     /* one scrub, every lane: the score at the first plotted year against the
@@ -1288,8 +1307,8 @@
        need no new chrome copy; lane names already speak the reader's language */
     var scrubRows = [];
     var scrubScoreYear = null;
-    if (scrub) {
-      scrubScoreYear = Math.min(scrub.year, layout.vdemLast);
+    if (activeScrub) {
+      scrubScoreYear = Math.min(activeScrub.year, layout.vdemLast);
       ovLanes.forEach(function (lm) {
         var key = VDEM_LANE[lm.cat];
         var series = key ? VDEM.lanes[key] : null;
@@ -1303,11 +1322,11 @@
       });
     }
     var scrubLeft = 8, scrubTop = 8;
-    if (scrub) {
-      var rightRoom = scrub.mx + 14 + OV_SCORE_W + 8 <= window.innerWidth;
-      scrubLeft = rightRoom ? scrub.mx + 14 : scrub.mx - 14 - OV_SCORE_W;
+    if (activeScrub) {
+      var rightRoom = activeScrub.mx + 14 + OV_SCORE_W + 8 <= window.innerWidth;
+      scrubLeft = rightRoom ? activeScrub.mx + 14 : activeScrub.mx - 14 - OV_SCORE_W;
       scrubLeft = Math.max(8, Math.min(scrubLeft, window.innerWidth - OV_SCORE_W - 8));
-      scrubTop = Math.max(8, Math.min(scrub.my - OV_SCORE_H / 2,
+      scrubTop = Math.max(8, Math.min(activeScrub.my - OV_SCORE_H / 2,
                                       window.innerHeight - OV_SCORE_H - 8));
     }
 
@@ -1352,7 +1371,7 @@
             })}
           </div>
           <div class="ov-stage" ref=${stageRef} onPointerMove=${onScrub}
-               onPointerLeave=${function () { setScrub(null); }}>
+               onPointerLeave=${function () { setScrub(function (s) { return s && s.keyboard ? s : null; }); }}>
             <div class="ov-canvas" ref=${canvasRef}
                  style=${{ width: contentW + "px", height: contentH + "px",
                            "--ov-ring": (5 / scale) + "px",
@@ -1373,7 +1392,7 @@
                   <${VdemRibbon} layout=${layout} lm=${lm} scale=${scale}
                       curveMin=${curveMin} curveMax=${curveMax}
                       extendRight=${OV_EDGE_PAD_PX / scale}
-                      hover=${!!(scrub && scrub.cat === lm.lane.cat)} />
+                      hover=${!!(activeScrub && activeScrub.cat === lm.lane.cat)} />
                   ${lm.collapsed ? null : laneMarks[lm.lane.cat].map(function (mark) {
                     var ev = mark.ev;
                     return html`<${Card} key=${ev.id} ev=${ev}
@@ -1392,8 +1411,8 @@
                 return html`<span key=${lm.lane.cat} class="ov-rule" style=${{ top: (ty + lm.y * scale) + "px" }}></span>`;
               })}
               <span class="ov-rule base" style=${{ top: (ty + lanesBottom * scale) + "px" }}></span>
-              ${scrub && html`<span class="ov-hairline"
-                  style=${{ left: ((scrub.mid - cropL) * scale) + "px", top: ty + "px",
+              ${activeScrub && html`<span class="ov-hairline"
+                  style=${{ left: ((activeScrub.mid - cropL) * scale) + "px", top: ty + "px",
                             height: (contentH * scale) + "px" }}></span>`}
             </div>
             <div class="ov-years" style=${{ top: (ty + lanesBottom * scale) + "px" }}>
@@ -1425,7 +1444,7 @@
           </span>
           <span class="ovp-title">${prev.ev.title}</span>
         </div>`}
-        ${scrub && scrubRows.length && !prev && html`<div class="ov-scrub" role="status"
+        ${activeScrub && scrubRows.length && !prev && html`<div class="ov-scrub" role="status"
             style=${{ left: scrubLeft + "px", top: scrubTop + "px", width: OV_SCORE_W + "px" }}>
           <span class="ovs-year">${fmtYearNum(firstVdemYear) + "–" + fmtYearNum(scrubScoreYear)}</span>
           ${scrubRows.map(function (row) {
@@ -2020,7 +2039,7 @@ function TopBar(props) {
 
     var scrollRef = useRef(null);
 
-    var layout = useMemo(function () { return buildLayout(allEvents, railW + 14); }, [allEvents, railW]);
+    var layout = useMemo(function () { return buildLayout(allEvents, railW); }, [allEvents, railW]);
 
     /* open on the reader's saved view once the record exists to draw it.
        Timeline is the default; the overview returns only on a wide screen,
@@ -2504,8 +2523,13 @@ function TopBar(props) {
         if (el.scrollTop < target - 4 || el.scrollTop > cardTop + 40) el.scrollTop = target;
         break;
       }
-      var room = Math.max(240, el.clientWidth - 480);   /* keep clear of the detail pane */
-      scrollToX(el, physToV(el, ev._x + CARD_W / 2) - room / 2);
+      var drawerEl = document.querySelector(".drawer");
+      var paneW = drawerEl ? drawerEl.getBoundingClientRect().width : 480;
+      var room = Math.max(240, el.clientWidth - paneW);   /* keep clear of the detail pane */
+      var visibleMid = document.documentElement.getAttribute("dir") === "rtl"
+        ? paneW + room / 2     /* the pane enters from the left in RTL */
+        : room / 2;
+      scrollToX(el, physToV(el, ev._x + CARD_W / 2) - visibleMid);
     });
 
     /* ---- overview: suspension, dismissal, restoration ---------------- */
