@@ -1,0 +1,5 @@
+PASS register-citation-search-pick-opens-citation-surface
+PASS ordinary-register-search-pick-stays-in-register
+PASS register-event-return-keeps-citations-collapsed
+PASS singular-search-announcement
+SUMMARY 4/4 passed

@@ -1,0 +1,87 @@
+{
+  "phase": "2",
+  "created": "2026-12-01T18:17:47+05:30",
+  "branch": "accessibility-remediation",
+  "scope": "keyboard, focus, dialog semantics, ARIA state exposure, landmarks, announcements, three-view regressions",
+  "checks": [
+    {
+      "name": "timeline",
+      "status": "pass",
+      "details": {
+        "raw": "landmark/order {\"cards\":186,\"first\":[\"e3\",\"e5\",\"e6\",\"e9\"],\"orderOk\":true}"
+      }
+    },
+    {
+      "name": "timeline",
+      "status": "pass",
+      "details": {
+        "raw": "ARIA references []"
+      }
+    },
+    {
+      "name": "axe",
+      "status": "pass",
+      "details": {
+        "raw": "timeline {\"name\":\"timeline\",\"violations\":[{\"id\":\"color-contrast\",\"impact\":\"serious\",\"nodes\":3}]}"
+      }
+    },
+    {
+      "name": "drawer",
+      "status": "pass",
+      "details": {
+        "raw": "nonmodal/focus/restore {\"modal\":{\"main\":false,\"top\":false,\"skip\":false,\"drawer\":false,\"active\":true},\"restored\":{\"id\":\"e3\",\"inert\":false}}"
+      }
+    },
+    {
+      "name": "axe",
+      "status": "pass",
+      "details": {
+        "raw": "drawer {\"name\":\"drawer\",\"violations\":[{\"id\":\"color-contrast\",\"impact\":\"serious\",\"nodes\":3}]}"
+      }
+    },
+    {
+      "name": "mobile",
+      "status": "pass",
+      "details": {
+        "raw": "menu dialog/state/inert {\"menu\":{\"modal\":\"true\",\"label\":\"mmenu-title\",\"groups\":4,\"radios\":21,\"checked\":4,\"main\":true,\"top\":true,\"close\":\"Close menu\"},\"restore\":{\"cls\":\"reset-btn menu-btn\",\"inert\":false}}"
+      }
+    },
+    {
+      "name": "axe",
+      "status": "pass",
+      "details": {
+        "raw": "menu {\"name\":\"menu\",\"violations\":[]}"
+      }
+    },
+    {
+      "name": "three-view",
+      "status": "pass",
+      "details": {
+        "raw": "transitions/persistence {\"reg\":{\"view\":\"register\",\"items\":186,\"stored\":\"register\"},\"ov\":{\"view\":\"overview\",\"cards\":186,\"table\":true,\"rows\":13,\"cols\":8},\"tl\":{\"view\":\"timeline\",\"cards\":186,\"stored\":\"timeline\"},\"persisted\":{\"view\":\"register\",\"items\":186}}"
+      }
+    },
+    {
+      "name": "search",
+      "status": "pass",
+      "details": {
+        "raw": "state/live region {\"expanded\":\"true\",\"controls\":\"search-results-hdr\",\"live\":[\"11 search results​\",\"\"],\"options\":11}"
+      }
+    },
+    {
+      "name": "register",
+      "status": "pass",
+      "details": {
+        "raw": "mobile Urdu reflow {\"dir\":\"rtl\",\"lang\":\"ur\",\"items\":186,\"overflow\":false,\"title\":\"مودی کا دور — ٹائم لائن | Human Rights Watch\"}"
+      }
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "total": 10
+  },
+  "regressionSuites": {
+    "phase1": "13/13 passed after updating the harness for radio semantics and the non-modal drawer",
+    "audit15States": "no structural/ARIA violations; remaining violations are color-contrast and known Phase 3 overview target-size findings"
+  },
+  "evidenceBoundary": "Automated Chromium/axe and scripted keyboard checks. VoiceOver/Safari was not run. Color contrast and small overview targets remain Phase 3."
+}

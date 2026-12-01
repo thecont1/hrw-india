@@ -1,0 +1,18 @@
+{
+  "citations": {
+    ".lane.cover": "0s / 0s",
+    ".cite-close": "0s / 0s",
+    ".cite-sort-cover": "0s / 0s",
+    ".ov-frame": "absent",
+    ".card.flow.flash": "absent",
+    ".mmenu-backdrop": "absent"
+  },
+  "overview": {
+    ".lane.cover": "absent",
+    ".cite-close": "absent",
+    ".cite-sort-cover": "absent",
+    ".ov-frame": "0s / 0s",
+    ".card.flow.flash": "absent",
+    ".mmenu-backdrop": "absent"
+  }
+}

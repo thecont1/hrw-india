@@ -1,0 +1,40 @@
+{
+  "phase": 1,
+  "scope": "Synchronized semantic Event list and generated hosted/standalone HTML",
+  "scenarios": {
+    "desktop-list-structure-forward": "passed",
+    "card-list-drawer-focus-and-persistence": "passed",
+    "list-search-and-drawer-stepping": "passed",
+    "time-direction-and-urdu": "passed",
+    "mobile-320-reflow-and-menu-view": "passed",
+    "standalone-file-list": "passed",
+    "axe-list-light": "passed",
+    "axe-list-dark": "passed",
+    "axe-list-bw": "passed",
+    "axe-list-mobile": "passed"
+  },
+  "axe": {
+    "light": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 1
+      }
+    ],
+    "dark": [],
+    "bw": [],
+    "mobile": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "nodes": 1
+      }
+    ]
+  },
+  "notes": [
+    "All 186 non-citation events render with full summaries, dates, categories, native detail buttons and year navigation.",
+    "VoiceOver/Safari was not run in this phase.",
+    "The new view button retains the previously documented 4.48:1 light-theme contrast failure, scheduled for Phase 3.",
+    "Translation credentials were unavailable; new UI strings use the existing English fallback and pack metadata was not changed."
+  ]
+}

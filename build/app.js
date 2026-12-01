@@ -126,7 +126,7 @@
       }
       extra = raw.slice(u.length) + extra;
       if (m.index > last) out.push(html`<span key=${"t" + (seq++)}>${s.slice(last, m.index)}</span>`);
-      if (u) out.push(html`<a key=${"u" + (seq++)} class="cite-link" href=${u} target="_blank" rel="noopener noreferrer">${u}</a>`);
+      if (u) out.push(html`<a key=${"u" + (seq++)} class="cite-link" href=${u} target="_blank" rel="noopener noreferrer">${u}<span class="sr-only"> ${T["opens-new-tab"]}</span></a>`);
       if (extra) out.push(html`<span key=${"t" + (seq++)}>${extra}</span>`);
       last = m.index + m[0].length;
       if (m[0].length === 0) URL_RE.lastIndex++;
@@ -136,6 +136,23 @@
   }
 
   function isIbid(txt) { return /^\s*Ibid\.?\s*$/i.test(String(txt || "")); }
+
+  function radioGroupKey(e) {
+    if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].indexOf(e.key) < 0) return;
+    var radios = [].slice.call(e.currentTarget.querySelectorAll('[role="radio"]')).filter(function (el) { return !el.disabled; });
+    if (!radios.length) return;
+    var idx = radios.indexOf(document.activeElement);
+    if (idx < 0) idx = radios.findIndex(function (el) { return el.getAttribute("aria-checked") === "true"; });
+    if (idx < 0) idx = 0;
+    var next = idx;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (idx + 1) % radios.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (idx - 1 + radios.length) % radios.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = radios.length - 1;
+    e.preventDefault();
+    radios[next].focus();
+    radios[next].click();
+  }
 
   /* Break a verbatim endnote into typographic segments: quoted titles in
      italic serif, URLs and access dates quiet and small. The text itself is
@@ -233,7 +250,8 @@
    * Configuration
    * ------------------------------------------------------------------ */
   var MIN_DATE  = "2014-04-01";  // crop: only events from April 2014 onwards
-  var MONTH_W   = 380;           // exact, uniform pixel width of every month
+  var MONTH_W   = 380;           // exact pixel width of a month carrying events
+  var CLIP_RUN_W = 72;           // one clipped run of empty months, however long
   var CARD_W    = 232;           // card width
   var GAP_X     = 12;            // horizontal gap between different months
   var GROUP_GAP = 8;             // tighter gap between cards of the same month
@@ -437,8 +455,12 @@
   /* ------------------------------------------------------------------ *
    * Layout
    * ------------------------------------------------------------------ */
-  function buildLayout(all, padLeft) {
+  function buildLayout(all, padLeft, opts) {
     var PAD = padLeft || PAD_LEFT;
+    var clipEmpty = !opts || opts.clipEmpty !== false;
+    /* the reading canvas follows the reader's direction; the annual overview
+       opts out and is always drawn as chronological time moving left to right */
+    var mirror = opts && opts.forceForward ? true : mirrored();
     /* citations are exempt from the crop: the pane is the complete directory,
        reaching back before 2014 and holding the undated statutes too */
     var events = all.filter(function (e) { return e.date >= MIN_DATE || e.category === "Citations"; });
@@ -475,21 +497,76 @@
        month happens to hold its first card: April 2014 is the boundary in
        both reading directions */
     earliestAbs = +MIN_DATE.slice(0, 4) * 12 + (+MIN_DATE.slice(5, 7) - 1);
+    /* the annual overview owns whole calendar years, including the empty
+       shoulder months before the crop and after the newest event. That is
+       what makes every year column exactly the same width. */
+    if (opts && opts.fullYears) {
+      earliestAbs = Math.floor(earliestAbs / 12) * 12;
+      latestAbs = Math.floor(latestAbs / 12) * 12 + 11;
+    }
     var totalMonths = latestAbs - earliestAbs + 1;
+
+    /* empty time is clipped as a run, not month by month: seven silent
+       months become one narrow, marked seam rather than seven narrow and
+       illegible cells. occupied months keep the full month width, so the
+       cards themselves never change size or shape; the crop boundary also
+       stays full width so the record still begins flush with the rail. */
+    var occupied = {};
+    events.forEach(function (ev) {
+      if (ev.category !== "Citations" && ev._abs != null) occupied[ev._abs] = true;
+    });
+    occupied[earliestAbs] = true;
+    var emptyRun = {}, clips = [];
+    var a;
+    if (clipEmpty) {
+      for (a = earliestAbs; a <= latestAbs;) {
+        if (occupied[a]) { a++; continue; }
+        var runStart = a;
+        while (a <= latestAbs && !occupied[a]) a++;
+        var runEnd = a - 1, runLen = runEnd - runStart + 1;
+        var clipIdx = clips.length;
+        clips.push({ startAbs: runStart, endAbs: runEnd, months: runLen,
+                     startLabel: fmtMonthYear(runStart), endLabel: fmtMonthYear(runEnd) });
+        for (var b = runStart; b <= runEnd; b++) {
+          emptyRun[b] = { width: CLIP_RUN_W / runLen, clip: clipIdx };
+        }
+      }
+    }
+    var monthMeta = {}, recordW = 0;
+    for (a = earliestAbs; a <= latestAbs; a++) {
+      var mw = occupied[a] || !emptyRun[a] ? MONTH_W : emptyRun[a].width;
+      monthMeta[a] = { off: recordW, width: mw };
+      recordW += mw;
+    }
+
     /* both chronological ends reserve the frozen rail's width before any
        mirroring: whichever end the reader opens on — newest or oldest, in
        either reading direction — begins exactly at the category margin's
        right edge. Mirroring swaps the ends but never the zero point. */
-    var totalWidth  = PAD + totalMonths * MONTH_W + PAD;
+    var totalWidth  = PAD + recordW + PAD;
 
-    function monthX(abs) { return PAD + (latestAbs - abs) * MONTH_W; }
+    function monthW(abs) { return monthMeta[abs].width; }
+    function monthX(abs) {
+      var mm = monthMeta[abs];
+      return PAD + recordW - (mm.off + mm.width);
+    }
+    function monthCenter(abs) { return monthX(abs) + monthW(abs) / 2; }
+
+    clips.forEach(function (cl) {
+      cl.left = monthX(cl.endAbs);
+      cl.right = monthX(cl.startAbs) + monthW(cl.startAbs);
+      cl.mid = (cl.left + cl.right) / 2;
+    });
 
     /* month labels, dressed by the active locale */
     var monthLabels = new Array(totalMonths);
     for (i = 0; i < totalMonths; i++) {
-      var a = latestAbs - i;
+      a = latestAbs - i;
       var jan = a % 12 === 0;
-      monthLabels[i] = { jan: jan, year: fmtYearNum(Math.floor(a / 12)), label: fmtMonthYear(a) };
+      var mx = monthX(a), mw2 = monthW(a);
+      monthLabels[i] = { abs: a, jan: jan, year: fmtYearNum(Math.floor(a / 12)), label: fmtMonthYear(a),
+                         left: mx, width: mw2, center: mx + mw2 / 2,
+                         clip: emptyRun[a] ? emptyRun[a].clip : -1 };
     }
 
     /* group events by category, then by month */
@@ -514,7 +591,7 @@
       var clusters = {};
       evs.forEach(function (ev) {
         var k = ev._abs;
-        if (!clusters[k]) clusters[k] = { abs: k, cellX: monthX(k), items: [] };
+        if (!clusters[k]) clusters[k] = { abs: k, cellX: monthX(k), cellW: monthW(k), items: [] };
         clusters[k].items.push(ev);
       });
       var keys = Object.keys(clusters).map(Number).sort(function (a, b) { return a - b; });
@@ -524,7 +601,7 @@
         cl.items.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
         var k2 = cl.items.length;
         var gw = k2 * CARD_W + (k2 - 1) * GROUP_GAP;
-        var cands = [cl.cellX + (MONTH_W - gw) / 2, cl.cellX, cl.cellX + MONTH_W - gw];
+        var cands = [cl.cellX + (cl.cellW - gw) / 2, cl.cellX, cl.cellX + cl.cellW - gw];
         var placed = false;
         function tryRow(r) {
           for (var ci = 0; ci < cands.length; ci++) {
@@ -545,7 +622,7 @@
 
       /* final per-card x */
       var cards = [];
-      var maxEnd = PAD + totalMonths * MONTH_W;
+      var maxEnd = PAD + recordW;
       keys.forEach(function (k) {
         var cl = clusters[k];
         cl.items.forEach(function (ev, idx) {
@@ -563,24 +640,28 @@
 
     var totalSubRows = lanes.reduce(function (a, l) { return a + l.subRows; }, 0);
 
-    /* year bands (reverse: a year runs Dec on the left to Jan on the right) */
+    /* year bands follow the clipped month cells exactly: the comparison
+       hairline, the overview year buttons and the axis separators all use
+       these same bounds, so no control still believes in the unclipped scale */
     var years = [];
     var firstYear = Math.floor(earliestAbs / 12), lastYear = Math.floor(latestAbs / 12);
     for (var yy = firstYear; yy <= lastYear; yy++) {
-      var janAbs = yy * 12;
-      var jOff = latestAbs - janAbs;
-      var left  = Math.max(PAD, PAD + (jOff - 11) * MONTH_W);
-      var right = Math.min(totalWidth, PAD + (jOff + 1) * MONTH_W);
-      if (right - left < 60) continue;
+      var yStart = Math.max(yy * 12, earliestAbs), yEnd = Math.min(yy * 12 + 11, latestAbs);
+      var left = Infinity, right = -Infinity;
+      for (a = yStart; a <= yEnd; a++) {
+        left = Math.min(left, monthX(a));
+        right = Math.max(right, monthX(a) + monthW(a));
+      }
+      if (!isFinite(left) || right - left < 24) continue;
       years.push({ year: yy, left: left, right: right, mid: (left + right) / 2,
-                   boundary: PAD + (jOff + 1) * MONTH_W });
+                   boundary: right });
     }
 
     /* Forward asks for the opposite order: every physical x mirrors about
        the canvas. Script direction never joins that calculation. Scroll
        positions are unaffected here — the scroll abstraction handles those —
        this transform is purely geometric. */
-    if (mirrored()) {
+    if (mirror) {
       lanes.forEach(function (l) {
         l.cards.forEach(function (ev) {
           if (ev.category === "Citations") return;
@@ -591,6 +672,14 @@
         var nl = totalWidth - yr.right, nr = totalWidth - yr.left;
         yr.left = nl; yr.right = nr; yr.mid = (nl + nr) / 2;
         yr.boundary = totalWidth - yr.boundary;
+      });
+      monthLabels.forEach(function (m) {
+        m.left = totalWidth - (m.left + m.width);
+        m.center = m.left + m.width / 2;
+      });
+      clips.forEach(function (cl) {
+        var nl = totalWidth - cl.right, nr = totalWidth - cl.left;
+        cl.left = nl; cl.right = nr; cl.mid = (nl + nr) / 2;
       });
     }
 
@@ -605,22 +694,33 @@
         var y = +ys;
         if (y > vdLast) vdLast = y;
         if (Object.prototype.hasOwnProperty.call(vdemX, y)) return;
-        var x = PAD + (latestAbs - (y * 12 + 6)) * MONTH_W + MONTH_W / 2;
-        vdemX[y] = mirrored() ? totalWidth - x : x;
+        var abs = y * 12 + 6;
+        if (abs < earliestAbs || abs > latestAbs) return;
+        var x = monthCenter(abs);
+        vdemX[y] = mirror ? totalWidth - x : x;
       });
     });
     var vdemHead = null, vdemEnd = null;
     if (vdLast) {
-      var fy = Math.floor(earliestAbs / 12);
-      var xh = Math.min(PAD + (latestAbs - fy * 12 + 1) * MONTH_W,
-                        PAD + totalMonths * MONTH_W);
-      vdemHead = mirrored() ? totalWidth - xh : xh;
-      vdemEnd = mirrored() ? totalWidth - PAD : PAD;
+      var oldestEdge = PAD + recordW;
+      vdemHead = mirror ? totalWidth - oldestEdge : oldestEdge;
+      vdemEnd = mirror ? totalWidth - PAD : PAD;
+    }
+
+    function timePoint(absF) {
+      var clamped = Math.max(earliestAbs, Math.min(latestAbs + 0.999, absF));
+      var a0 = Math.floor(clamped), frac = clamped - a0;
+      if (!monthMeta[a0]) a0 = latestAbs;
+      var mm = monthMeta[a0];
+      var left = monthX(a0);
+      var unmirrored = left + mm.width - frac * mm.width;
+      return mirror ? totalWidth - unmirrored : unmirrored;
     }
 
     return { events: events, totalMonths: totalMonths, totalWidth: totalWidth, pad: PAD,
-             monthLabels: monthLabels, years: years, lanes: lanes,
+             monthLabels: monthLabels, years: years, lanes: lanes, clips: clips, recordW: recordW,
              totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs,
+             timePoint: timePoint,
              vdemX: vdemX, vdemLast: vdLast, vdemHead: vdemHead, vdemEnd: vdemEnd };
   }
 
@@ -705,13 +805,11 @@
 
   /* ------------------------------------------------------------------ *
    * Axis — the four calls d3 once supplied, written out plainly:
-   * a linear interpolation, a month-index range, and the tick groups
+   * measured positions on the clipped month scale and the tick groups
    * rendered in htm like everything else (no post-render mutation pass)
    * ------------------------------------------------------------------ */
   function Axis(props) {
     var L = props.layout;
-    var x0 = L.pad + MONTH_W / 2, x1 = L.pad + (L.totalMonths - 0.5) * MONTH_W;
-    var xAt = function (i) { return L.totalMonths > 1 ? x0 + (x1 - x0) * i / (L.totalMonths - 1) : x0; };
     var ticks = [];
     for (var i = 0; i < L.totalMonths; i++) ticks.push(i);
     /* the rule stops where the category margin begins, so the end is a
@@ -723,10 +821,22 @@
         <g transform=${"translate(0," + props.lineY + ")"}>
           ${ticks.map(function (i) {
             var m = L.monthLabels[i];
-            var x = mirrored() ? L.totalWidth - xAt(i) : xAt(i);
-            return html`<g class="tick" key=${i} transform=${"translate(" + x + ",0)"}>
+            if (m.clip > -1) return null;
+            return html`<g class="tick" key=${i} transform=${"translate(" + m.center + ",0)"}>
               <line class="month-tick" y2="4"></line>
               <text class=${m.jan ? "month-label year-label" : "month-label"} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
+            </g>`;
+          })}
+        </g>
+        <g>
+          ${L.clips.map(function (cl) {
+            var countKey = cl.months === 1 ? "clip-count-one" : "clip-count";
+            var titleKey = cl.months === 1 ? "clip-title-one" : "clip-title";
+            var count = fill(T[countKey], { n: FMT.num.format(cl.months) });
+            var title = fill(T[titleKey], { n: FMT.num.format(cl.months), start: cl.startLabel, end: cl.endLabel });
+            return html`<g key=${"clip-" + cl.startAbs} class="axis-clip" transform=${"translate(" + cl.mid + ",0)"}>
+              <title>${title}</title>
+              <text class="clip-axis-count" y=${props.lineY + 15}>${count + " " + T["clip-label"]}</text>
             </g>`;
           })}
         </g>
@@ -814,6 +924,7 @@
     var ev = props.ev, cat = CATMAP[ev.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", short: "Other", plain: "Other", tint: "var(--c-cites-tint)" };
     var isCite = ev.category === "Citations";
     var style = { borderColor: "color-mix(in srgb, " + cat.color + " 33%, transparent)", "--tint": cat.tint, "--edge": cat.color };
+    if (props.markW) style["--mark-w"] = props.markW + "px";
     if (props.flow) {
       /* a citation longer than the panel is tall degrades to a small in-card
          scroll rather than clipping its text or breaking the column rhythm */
@@ -822,18 +933,24 @@
       style.left = props.x + "px"; style.top = props.y + "px"; style.width = (props.width || CARD_W) + "px";
       style.height = props.autoH ? "auto" : props.cardH + "px";
     }
-    /* the overview passes preview handlers: the miniature is only a few
-       pixels wide, so hover and keyboard focus both raise the same
-       non-interactive sneak preview. the button, its label and its
-       activation are exactly the live card's — nothing here is a fake hit
-       target */
+    /* overview marks are static because a one-pixel button is not a usable
+       control. the stage owns hit-testing, preview and activation instead;
+       keyboard readers keep the full-sized Timeline, Register and search
+       paths rather than walking hundreds of unusably small tab stops. */
     var pv = props.onPreview;
+    if (props.static) {
+      return html`<span class="card" aria-hidden="true" data-evid=${ev.id} style=${style}
+          onMouseEnter=${pv ? function (e) { pv(ev, e.currentTarget); } : undefined}
+          onMouseLeave=${pv ? function () { props.onPreviewEnd(ev); } : undefined}>
+        <span class="bar" style=${{ background: cat.color }}></span>
+      </span>`;
+    }
     return html`
       <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "")}
-           aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title)}
+           aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title) + (isCite && ev.url ? ". " + T["opens-new-tab"] : "")}
            aria-describedby=${props.previewed ? "ov-preview" : undefined}
            data-abs=${props.flow ? ev._abs : undefined}
-           data-evid=${props.flow || pv ? ev.id : undefined}
+           data-evid=${ev.id}
            style=${style}
            onMouseEnter=${pv ? function (e) { pv(ev, e.currentTarget); } : undefined}
            onMouseLeave=${pv ? function () { props.onPreviewEnd(ev); } : undefined}
@@ -861,6 +978,7 @@
     var cat = e && (CATMAP[e.category] || { color: "var(--c-cites)", ink: "var(--c-cites-ink)", plain: e.category });
     var ref = useRef(null);
     var restoreTo = useRef(null);
+    var restoreId = useRef(null);
     /* the desktop overview suspends the whole live surface, drawer included.
        a ref, not a dep: suspension must never re-run the focus choreography,
        or the pane would pull focus out of the overview and hand it back to
@@ -880,12 +998,20 @@
       if (!d) return;
       if (props.open) {
         if (suspRef.current) return;
-        restoreTo.current = document.activeElement;
+        var origin = document.activeElement;
+        restoreTo.current = origin;
+        var item = origin && origin.closest && origin.closest("[data-evid]");
+        restoreId.current = item ? item.getAttribute("data-evid") : (props.ev && props.ev.id);
         var first = d.querySelector(".icon-btn");
         (first || d).focus();
-      } else if (restoreTo.current && document.contains(restoreTo.current)) {
-        restoreTo.current.focus();
+      } else {
+        var target = restoreTo.current;
+        if ((!target || !document.contains(target)) && restoreId.current) {
+          target = document.querySelector('[data-evid="' + restoreId.current + '"]');
+        }
+        if (target && document.contains(target)) target.focus();
         restoreTo.current = null;
+        restoreId.current = null;
       }
     }, [props.open]);
 
@@ -896,7 +1022,7 @@
         if (suspRef.current) return;   /* the overview owns the screen: its clicks are not dismissals */
         /* entering the overview is not a dismissal either — the pane must
            still be standing when the reader comes back */
-        if (e.target.closest && e.target.closest(".overview-btn")) return;
+        if (e.target.closest && e.target.closest(".overview-btn, .view-btn")) return;
         var d = ref.current;
         if (d && d.contains(e.target)) return;   /* inside the pane: keep it open */
         props.onClose();
@@ -905,21 +1031,13 @@
       return function () { document.removeEventListener("click", onOutside, true); };
     }, [props.open, props.onClose]);
 
-    /* keep Tab inside the dialog while it is open */
     function onKeyDown(ev) {
-      if (ev.key === "Escape") { ev.stopPropagation(); props.onClose(); return; }
-      if (ev.key !== "Tab") return;
-      var d = ref.current; if (!d) return;
-      var f = [].slice.call(d.querySelectorAll('button:not([disabled]), a[href], input, select, [tabindex]:not([tabindex="-1"])'));
-      if (!f.length) return;
-      var first = f[0], last = f[f.length - 1];
-      if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
-      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+      if (ev.key === "Escape") { ev.stopPropagation(); props.onClose(); }
     }
 
     return html`
       <aside class="drawer ${props.open ? "open" : ""}"
-             role="dialog" aria-modal="true" aria-labelledby="drawer-title"
+             role="dialog" aria-labelledby=${e ? "drawer-title" : undefined}
              tabIndex=${-1} ref=${ref} onKeyDown=${onKeyDown}>
         <div class="drawer-head">
           <div class="drawer-eyebrow">${T["drawer-eyebrow"]}</div>
@@ -951,9 +1069,11 @@
   /* ------------------------------------------------------------------ *
    * TimelineOverview — the whole record on one wide screen.
    *
-   * Not a second layout: the same canvas, the same lane rows, the same
-   * cards and the same axis, drawn once at natural size and shrunk by a
-   * single uniform scale until the entire span fits the window. Nothing
+   * The same lane rows and card sequence, but laid out on the unclipped
+   * month scale: the overview is an annual chart, so every month keeps the
+   * same width and empty time is never compressed away. It is drawn once at
+   * natural size and shrunk by a single uniform scale until the entire span
+   * fits the window. Nothing
    * here scrolls, in either axis, by any gesture. The cards are a few
    * pixels wide by construction, so hover and keyboard focus both raise
    * the same non-interactive preview, and activating one hands the reader
@@ -1197,6 +1317,47 @@
     function hide(ev) {
       setPrev(function (p) { return p && p.ev.id === ev.id ? null : p; });
     }
+    function showAtPoint(ev, x, y) {
+      var pad = 10;
+      var left = Math.max(pad, Math.min(x + 14, window.innerWidth - OV_PREVIEW_W - pad));
+      var above = y > 170;
+      setPrev({
+        ev: ev, left: left,
+        pos: above ? { bottom: (window.innerHeight - y + 12) + "px" }
+                   : { top: (y + 12) + "px" }
+      });
+    }
+    function stagePoint(e) {
+      var el = stageRef.current; if (!el) return null;
+      var r = el.getBoundingClientRect();
+      return {
+        cx: (e.clientX - r.left - tx) / scale + cropL,
+        cy: (e.clientY - r.top - ty) / scale,
+        x: e.clientX, y: e.clientY
+      };
+    }
+    function nearestLaneMark(cat, cx) {
+      var marks = laneMarks[cat] || [];
+      var best = null, bestD = Infinity;
+      for (var i = 0; i < marks.length; i++) {
+        var d = Math.abs((marks[i].x + markW / 2 - cx) * scale);
+        if (d < bestD) { bestD = d; best = marks[i]; }
+      }
+      return best ? { mark: best, distance: bestD } : null;
+    }
+    function laneAt(cy) {
+      for (var i = 0; i < rows.length; i++) {
+        if (cy >= rows[i].y && cy < rows[i].y + rows[i].h) return rows[i];
+      }
+      return null;
+    }
+    function onStageClick(e) {
+      if (e.target.closest && e.target.closest("button, a")) return;
+      var pt = stagePoint(e); if (!pt) return;
+      var lane = laneAt(pt.cy); if (!lane) return;
+      var hit = nearestLaneMark(lane.lane.cat, pt.cx);
+      if (hit && hit.distance <= 12) activate(hit.mark.ev);
+    }
     function activate(ev) {
       setPrev(null);
       props.onPick(ev);
@@ -1210,13 +1371,13 @@
       clearTimeout(tipTimer.current);
       tipTimer.current = null;
     }
-    function showTip(key, label, el) {
+    function showTip(key, label, el, change) {
       if (!el) return;
       cancelTipHide();
       var r = el.getBoundingClientRect();
       var left = Math.max(8, Math.min(r.right + 10, window.innerWidth - OV_TIP_W - 8));
       var above = r.top > 200;
-      setTip({ key: key, label: label, left: left,
+      setTip({ key: key, label: label, change: change || null, left: left,
                pos: above ? { bottom: (window.innerHeight - r.top + 4) + "px" }
                           : { top: (r.top - 4) + "px" } });
     }
@@ -1258,9 +1419,13 @@
       rows.forEach(function (lm) { if (cy >= lm.y && cy < lm.y + lm.h) lane = lm; });
       layout.years.forEach(function (yr) { if (cx >= yr.left && cx < yr.right) year = yr; });
       if (!lane || !year || !VDEM_LANE[lane.lane.cat]) {
+        setPrev(null);
         setScrub(function (s) { return s && s.keyboard ? s : null; });
         return;
       }
+      var previewHit = nearestLaneMark(lane.lane.cat, cx);
+      if (previewHit && previewHit.distance <= 12) showAtPoint(previewHit.mark.ev, e.clientX, e.clientY);
+      else setPrev(null);
       var mx = e.clientX, my = e.clientY;
       setScrub(function (s) {
         if (s && s.keyboard) return s;
@@ -1272,8 +1437,8 @@
 
     /* the year scale is also the keyboard path into the same comparison:
        activating a year pins only its year and lane; the render below derives
-       fresh coordinates from the current layout, so turning time around cannot
-       leave the hairline on the mirrored position */
+       fresh coordinates from the current layout, so resizing cannot leave the
+       hairline on a stale position */
     function chooseYear(yr) {
       var cat = ovLanes[0] && ovLanes[0].cat;
       if (!cat) return;
@@ -1285,8 +1450,8 @@
 
     /* keyboard selection owns a year, not a coordinate: derive its midpoint
        and panel position from the live layout and stage geometry on every
-       render. a time-direction flip mirrors layout.years, so the hairline
-       follows the selected year instead of the stale canvas position */
+       render. The overview itself never turns around with the reading canvas:
+       time always progresses left to right here */
     var activeScrub = scrub;
     if (scrub && scrub.keyboard) {
       var selectedYear = null;
@@ -1334,6 +1499,8 @@
     var vdemCaption = fill(T["vdem-overview-caption"], {
       y0: fmtYearNum(firstVdemYear), y1: fmtYearNum(layout.vdemLast),
       a: curveMin.toFixed(2), b: curveMax.toFixed(2) });
+    var vdemKeys = Object.keys(VDEM.lanes);
+    var vdemYears = vdemKeys.length ? Object.keys(VDEM.lanes[vdemKeys[0]].values).sort() : [];
 
     return html`
       <div class="ov-region" id="timeline-overview" role="region"
@@ -1351,6 +1518,9 @@
               var idxKey = VDEM_LANE[lm.lane.cat];
               var idxSeries = idxKey ? VDEM.lanes[idxKey] : null;
               var idxLabel = idxSeries ? (T["vdem-idx-" + idxKey] || idxSeries.label) : null;
+              var idxA = idxSeries ? idxSeries.values[String(firstVdemYear)] : null;
+              var idxB = idxSeries ? idxSeries.values[String(layout.vdemLast)] : null;
+              var idxChange = idxA != null && idxB != null ? { y0: firstVdemYear, y1: layout.vdemLast, a: idxA, b: idxB, d: idxB - idxA } : null;
               var compact = lm.h * scale < 56;
               return html`<div key=${lm.lane.cat} class=${"ov-cat" + (compact ? " compact" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                   style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}>
@@ -1359,9 +1529,9 @@
                   <span class="ov-cat-name">${compact ? cat.short : cat.plain}</span>
                   ${idxLabel && !compact && html`<span class="ov-cat-idx" tabindex="0"
                       aria-describedby=${tip && tip.key === idxKey ? "ov-idx-tip" : undefined}
-                      onMouseEnter=${function (e) { showTip(idxKey, idxLabel, e.currentTarget); }}
+                      onMouseEnter=${function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); }}
                       onMouseLeave=${function () { hideTip(idxKey, true); }}
-                      onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget); }}
+                      onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); }}
                       onBlur=${function () { hideTip(idxKey); }}>
                     <span class="ov-cat-idx-src">V-Dem</span>${" · " + idxLabel}
                   </span>`}
@@ -1371,7 +1541,8 @@
             })}
           </div>
           <div class="ov-stage" ref=${stageRef} onPointerMove=${onScrub}
-               onPointerLeave=${function () { setScrub(function (s) { return s && s.keyboard ? s : null; }); }}>
+               onPointerLeave=${function () { setPrev(null); setScrub(function (s) { return s && s.keyboard ? s : null; }); }}
+               onClick=${onStageClick}>
             <div class="ov-canvas" ref=${canvasRef}
                  style=${{ width: contentW + "px", height: contentH + "px",
                            "--ov-ring": (5 / scale) + "px",
@@ -1397,10 +1568,8 @@
                     var ev = mark.ev;
                     return html`<${Card} key=${ev.id} ev=${ev}
                       x=${mark.x} y=${0}
-                      width=${markW} cardH=${lm.h} lines=${lm.lines}
-                      previewed=${!!(prev && prev.ev.id === ev.id)}
-                      onPreview=${show} onPreviewEnd=${hide}
-                      onSelect=${activate} />`;
+                      width=${markW} markW=${markW} cardH=${lm.h} lines=${lm.lines} static=${true}
+                      previewed=${!!(prev && prev.ev.id === ev.id)} />`;
                   })}
                 </div>`;
               })}
@@ -1435,6 +1604,25 @@
             </div>
           </div>
         </div>
+        <table class="sr-only">
+          <caption>${T["vdem-data-caption"]}</caption>
+          <thead><tr>
+            <th scope="col">${T["vdem-year"]}</th>
+            ${vdemKeys.map(function (key) {
+              return html`<th key=${key} scope="col">${T["vdem-idx-" + key] || VDEM.lanes[key].label}</th>`;
+            })}
+          </tr></thead>
+          <tbody>
+            ${vdemYears.map(function (year) {
+              return html`<tr key=${year}>
+                <th scope="row">${fmtYearNum(+year)}</th>
+                ${vdemKeys.map(function (key) {
+                  return html`<td key=${key}>${VDEM.lanes[key].values[year].toFixed(3)}</td>`;
+                })}
+              </tr>`;
+            })}
+          </tbody>
+        </table>
         ${prev && html`<div class="ov-preview" id="ov-preview" role="tooltip"
             style=${Object.assign({ left: prev.left + "px", width: OV_PREVIEW_W + "px" }, prev.pos)}>
           <span class="ovp-say">${T["overview-preview"]}</span>
@@ -1444,7 +1632,7 @@
           </span>
           <span class="ovp-title">${prev.ev.title}</span>
         </div>`}
-        ${activeScrub && scrubRows.length && !prev && html`<div class="ov-scrub" role="status"
+        ${activeScrub && activeScrub.keyboard && scrubRows.length && html`<div class="ov-scrub" role="status"
             style=${{ left: scrubLeft + "px", top: scrubTop + "px", width: OV_SCORE_W + "px" }}>
           <span class="ovs-year">${fmtYearNum(firstVdemYear) + "–" + fmtYearNum(scrubScoreYear)}</span>
           ${scrubRows.map(function (row) {
@@ -1463,6 +1651,11 @@
             onMouseLeave=${function () { hideTip(tip.key, true); }}
             style=${Object.assign({ left: tip.left + "px", width: OV_TIP_W + "px" }, tip.pos)}>
           <span class="ovt-name">${tip.label}</span>
+          ${tip.change && html`<span class="ovt-change">
+            <span class="ovt-change-label">${fill(T["vdem-tip-change"], { y0: fmtYearNum(tip.change.y0), y1: fmtYearNum(tip.change.y1) })}</span>
+            <span class="ovt-change-delta">${(Math.abs(tip.change.d) < 0.005 ? "±0.00" : (tip.change.d < 0 ? "−" : "+") + Math.abs(tip.change.d).toFixed(2))}</span>
+            <span class="ovt-change-values">${tip.change.a.toFixed(2) + " → " + tip.change.b.toFixed(2)}</span>
+          </span>`}
           <span class="ovt-body">${T["vdem-tip-" + tip.key]}</span>
           <span class="ovt-scale">${T["vdem-tip-scale"]}</span>
         </div>`}
@@ -1693,11 +1886,12 @@
     var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
-      <div class="mmenu" role="dialog" aria-modal="true" onKeyDown=${onMenuKey}>
+      <div class="mmenu" role="dialog" aria-modal="true" aria-labelledby="mmenu-title" onKeyDown=${onMenuKey}>
+        <h2 class="sr-only" id="mmenu-title">${T["menu-title"]}</h2>
         <div class="masthead mmenu-masthead" ref=${mastRef} aria-hidden="true"></div>
         <div class="mmenu-search" ref=${searchPosRef}>${searchBox(props, "mm")}</div>
         <div class="mmenu-head" ref=${headRef}>
-          <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["drawer-close-aria"]}>
+          <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["menu-close"]}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <path d="M2 2 L10 10 M10 2 L2 10" /></svg>
@@ -1705,44 +1899,71 @@
         </div>
         <div class="mmenu-body">
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["menu-theme"]}</div>
-            ${flow(themes.map(function (th) {
-              return html`<button key=${th[0]} class=${"mmenu-link" + (props.theme === th[0] ? " active" : "")}
-                  onClick=${function () { props.onSetTheme(th[0]); props.onClose(); }}>
-                ${th[1]}${tick(props.theme === th[0])}</button>`;
-            }))}
+            <h3 class="mmenu-title" id="mmenu-view-title">${T["menu-view"]}</h3>
+            <ul role="radiogroup" aria-labelledby="mmenu-view-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
+              <li role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (props.view === "timeline" ? " active" : "")}
+                  role="radio" aria-checked=${props.view === "timeline" ? "true" : "false"}
+                  onClick=${function () { props.onSetView("timeline"); }}>
+                ${T["timeline-open"]}${tick(props.view === "timeline")}</button></li>
+              ${props.overviewAvailable && html`<li role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (props.view === "overview" ? " active" : "")}
+                  role="radio" aria-checked=${props.view === "overview" ? "true" : "false"}
+                  onClick=${function () { props.onSetView("overview"); }}>
+                ${T["overview-open"]}${tick(props.view === "overview")}</button></li>`}
+              <li role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (props.view === "register" ? " active" : "")}
+                  role="radio" aria-checked=${props.view === "register" ? "true" : "false"}
+                  onClick=${function () { props.onSetView("register"); }}>
+                ${T["view-register"]}${tick(props.view === "register")}</button></li>
+            </ul>
           </div>
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["lang-aria"]}</div>
-            ${flow(LANGS.map(function (l) {
-              return html`<button key=${l.code} class=${"mmenu-link" + (props.lang === l.code ? " active" : "")}
-                  onClick=${function () { props.onLang({ target: { value: l.code } }); props.onClose(); }}>
-                ${l.name}${tick(props.lang === l.code)}</button>`;
-            }))}
+            <h3 class="mmenu-title" id="mmenu-theme-title">${T["menu-theme"]}</h3>
+            <ul role="radiogroup" aria-labelledby="mmenu-theme-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
+              ${flow(themes.map(function (th) {
+                return html`<li key=${th[0]} role="presentation"><button class=${"mmenu-link" + (props.theme === th[0] ? " active" : "")}
+                    role="radio" aria-checked=${props.theme === th[0] ? "true" : "false"}
+                    onClick=${function () { props.onSetTheme(th[0]); props.onClose(); }}>
+                  ${th[1]}${tick(props.theme === th[0])}</button></li>`;
+              }))}
+            </ul>
           </div>
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["menu-time"]}</div>
-            ${flow([["back", T["time-back"]], ["fwd", T["time-fwd"]]].map(function (d) {
-              return html`<button key=${d[0]} class=${"mmenu-link" + (props.timeDir === d[0] ? " active" : "")}
-                  aria-pressed=${props.timeDir === d[0] ? "true" : "false"}
-                  onClick=${function () { props.onSetTime(d[0]); props.onClose(); }}>
-                ${d[1]}${tick(props.timeDir === d[0])}</button>`;
-            }))}
+            <h3 class="mmenu-title" id="mmenu-lang-title">${T["lang-aria"]}</h3>
+            <ul role="radiogroup" aria-labelledby="mmenu-lang-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
+              ${flow(LANGS.map(function (l) {
+                return html`<li key=${l.code} role="presentation"><button class=${"mmenu-link" + (props.lang === l.code ? " active" : "")}
+                    role="radio" aria-checked=${props.lang === l.code ? "true" : "false"}
+                    onClick=${function () { props.onLang({ target: { value: l.code } }); props.onClose(); }}>
+                  ${l.name}${tick(props.lang === l.code)}</button></li>`;
+              }))}
+            </ul>
           </div>
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["jump-tip"]}</div>
-            ${flow(props.years.map(function (y) {
-              return html`<button key=${y.y} class=${"mmenu-link mmenu-year" + (y.future ? " future" : "")}
-                  disabled=${y.future ? true : undefined}
-                  onClick=${function () { props.onJump({ target: { value: String(y.y) } }); props.onClose(); }}>
-                ${y.y}</button>`;
-            }))}
+            <h3 class="mmenu-title" id="mmenu-time-title">${T["menu-time"]}</h3>
+            <ul role="radiogroup" aria-labelledby="mmenu-time-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
+              ${flow([["back", T["time-back"]], ["fwd", T["time-fwd"]]].map(function (d) {
+                return html`<li key=${d[0]} role="presentation"><button class=${"mmenu-link" + (props.timeDir === d[0] ? " active" : "")}
+                    role="radio" aria-checked=${props.timeDir === d[0] ? "true" : "false"}
+                    onClick=${function () { props.onSetTime(d[0]); props.onClose(); }}>
+                  ${d[1]}${tick(props.timeDir === d[0])}</button></li>`;
+              }))}
+            </ul>
           </div>
           <div class="mmenu-sec">
-            <div class="mmenu-title">${T["vdem-about-title"]}</div>
+            <h3 class="mmenu-title">${T["jump-tip"]}</h3>
+            <ul role="list" class="mmenu-list">
+              ${flow(props.years.map(function (y) {
+                return html`<li key=${y.y} role="listitem"><button class=${"mmenu-link mmenu-year" + (y.future ? " future" : "")}
+                    disabled=${y.future ? true : undefined}
+                    onClick=${function () { props.onJump({ target: { value: String(y.y) } }); props.onClose(); }}>
+                  ${y.y}</button></li>`;
+              }))}
+            </ul>
+          </div>
+          <div class="mmenu-sec">
+            <h3 class="mmenu-title">${T["vdem-about-title"]}</h3>
             <p class="mmenu-note">${T["vdem-about-body"]}</p>
             <a class="mmenu-link mmenu-ext" href="https://v-dem.net" target="_blank" rel="noopener"
-                dir="ltr">v-dem.net ↗</a>
+                dir="ltr">v-dem.net ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>
           </div>
           <div class="mmenu-foot">
             <div class="mmenu-brand">
@@ -1750,16 +1971,64 @@
               <p class="colophon" dir="ltr">
                 <strong>${T["colophon-source"]}</strong><br />
                 <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a> (Nov 2026).
+                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a> (Nov 2026).
               </p>
             </div>
             <p class="mmenu-cr" dir="ltr">${T["cr-label"]} © Mahesh Shantaram /${" "}
-              <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
+              <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
               ${T["cr-report"]} © Human Rights Watch /${" "}
-              <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org</a></p>
+              <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
           </div>
         </div>
       </div>`;
+  }
+
+  function EventList(props) {
+    var groups = [], byYear = {};
+    props.events.forEach(function (ev) {
+      var year = ev._y || +ev.date.slice(0, 4);
+      if (!byYear[year]) {
+        byYear[year] = { year: year, events: [] };
+        groups.push(byYear[year]);
+      }
+      byYear[year].events.push(ev);
+    });
+    return html`<main id="event-list" class="event-list" aria-labelledby="event-list-title" ref=${props.listRef}>
+      <div class="event-list-inner">
+        <h2 class="event-list-title" id="event-list-title" tabIndex=${-1}>${T["register-title"]}</h2>
+        <p class="event-list-count">${fill(T["register-count"], { n: props.events.length })}</p>
+        <nav class="event-year-nav" aria-label=${T["event-year-nav"]}>
+          <ul role="list">
+            ${groups.map(function (group) {
+              return html`<li key=${group.year}><a href=${"#event-year-" + group.year}>${fmtYearNum(group.year)}</a></li>`;
+            })}
+          </ul>
+        </nav>
+        ${groups.map(function (group) {
+          return html`<section class="event-year" key=${group.year} data-year=${group.year}>
+            <h3 class="event-year-title" id=${"event-year-" + group.year} tabIndex=${-1}>${fmtYearNum(group.year)}</h3>
+            <ol role="list" class="event-items">
+              ${group.events.map(function (ev) {
+                var cat = CATMAP[ev.category] || { plain: ev.category, ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)", color: "var(--c-cites)" };
+                return html`<li class=${"event-item" + (props.selectedId === ev.id ? " selected" : "")} key=${ev.id}>
+                  <div class="event-meta">
+                    <time class="event-time" dateTime=${ev.date}>${ev._disp || ev.date}</time>
+                    <span class="badge" style=${{ color: cat.ink, background: cat.tint, borderColor: "color-mix(in srgb, " + cat.color + " 25%, transparent)" }}>${cat.plain}</span>
+                  </div>
+                  <h4 class="event-title">
+                    <button type="button" class="event-open" data-evid=${ev.id}
+                        aria-label=${T["event-open"] + " " + ev.title}
+                        aria-current=${props.selectedId === ev.id ? "true" : undefined}
+                        onClick=${function () { props.onSelect(ev); }}>${ev.title}</button>
+                  </h4>
+                  <p class="event-summary">${ev.summary || "—"}</p>
+                </li>`;
+              })}
+            </ol>
+          </section>`;
+        })}
+      </div>
+    </main>`;
   }
 
   /* ------------------------------------------------------------------ *
@@ -1771,7 +2040,7 @@
         <input class="search" type="search" dir="auto" value=${props.query} onChange=${props.onQuery}
                onKeyDown=${props.onQueryKey} onFocus=${props.onSearchFocus}
                placeholder=${T["search-placeholder"]} aria-label=${T["search-aria"]}
-               role="combobox" aria-expanded=${props.dropOpen} aria-controls=${listId}
+               role="combobox" aria-expanded=${props.dropOpen} aria-controls=${props.dropOpen ? listId : undefined}
                aria-activedescendant=${props.activeIdx >= 0 ? listId + "-opt-" + props.activeIdx : undefined} />
         ${props.dropOpen && props.query.trim() && html`
           <div class="search-drop" id=${listId} role="listbox" ref=${props.dropRef}>
@@ -1811,10 +2080,18 @@ function TopBar(props) {
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
-          ${props.overviewAvailable && (props.overview || !props.citeOpen) && html`<button class="reset-btn overview-btn"
-              onClick=${props.onToggleOverview} title=${props.overview ? T["timeline-tip"] : T["overview-tip"]}
-              aria-controls="timeline-overview" aria-expanded=${props.overview ? "true" : "false"}>
-            ${props.overview ? T["timeline-open"] : T["overview-open"]}</button>`}
+          <div class="view-switch" role="radiogroup" aria-label=${T["menu-view"]} onKeyDown=${radioGroupKey}>
+            <button class="reset-btn view-btn" role="radio" aria-checked=${props.view === "timeline" ? "true" : "false"}
+                onClick=${function () { props.onSetView("timeline"); }} title=${T["view-timeline-tip"]}>
+              ${T["timeline-open"]}</button>
+            ${props.overviewAvailable && html`<button class="reset-btn view-btn overview-btn"
+                role="radio" aria-checked=${props.view === "overview" ? "true" : "false"}
+                onClick=${function () { props.onSetView("overview"); }} title=${T["overview-tip"]}>
+              ${T["overview-open"]}</button>`}
+            <button class="reset-btn view-btn" role="radio" aria-checked=${props.view === "register" ? "true" : "false"}
+                onClick=${function () { props.onSetView("register"); }} title=${T["view-register-tip"]}>
+              ${T["view-register"]}</button>
+          </div>
           <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
               title=${T["theme-tip"]}>
             ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
@@ -1822,10 +2099,8 @@ function TopBar(props) {
               ariaLabel=${T["lang-aria"]}
               options=${LANGS.map(function (l) { return { v: l.code, label: l.name }; })}
               onPick=${function (v) { props.onLang({ target: { value: v } }); }} />
-          ${props.citeOpen && html`<button class="reset-btn cite-sort-btn" onClick=${props.onToggleCiteSort}
-              title=${T["sort-tip"]}>
-            ${props.citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>`}
-          ${props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
+
+          ${props.view === "timeline" && props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
           ${searchBox(props, "hdr")}
           <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label="Menu">
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
@@ -1904,15 +2179,72 @@ function TopBar(props) {
     var footRef = useRef(null);
     var coverRef = useRef(null);
     var closeTimer = useRef(null);
+    var sView = useState(function () {
+      try {
+        var saved = localStorage.getItem("hrw-view");
+        return saved === "list" || saved === "register" ? "register" : "timeline";
+      }
+      catch (e) { return "timeline"; }
+    });
+    var view = sView[0], setView = sView[1];
+    var viewRef = useRef(view);
+    viewRef.current = view;
+    var listRef = useRef(null);
+    var lastEventId = useRef(null);
+    var timelinePosition = useRef(null);
+    var listPosition = useRef(0);
+    var pendingViewFocus = useRef(null);
+    var pendingOverviewEntry = useRef(false);
+    var sPolite = useState(""); var politeMsg = sPolite[0], setPoliteMsg = sPolite[1];
+    var sAssertive = useState(""); var assertiveMsg = sAssertive[0], setAssertiveMsg = sAssertive[1];
+    var annSeq = useRef(0);
+    function announce(msg, assertive) {
+      if (!msg) return;
+      annSeq.current += 1;
+      var text = msg + (annSeq.current % 2 ? "​" : "");
+      if (assertive) setAssertiveMsg(text); else setPoliteMsg(text);
+    }
+    function clearBackgroundInert() {
+      [".skip-link", ".topbar", "main"].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el) el.inert = false;
+      });
+    }
+    function closeMenu() {
+      if (!selected) clearBackgroundInert();
+      setMenuOpen(false);
+    }
+
+    useEffect(function () {
+      document.documentElement.setAttribute("data-view", view);
+    }, [view]);
+
+    useEffect(function () {
+      var title = T["document-title"];
+      if (lang !== "en" && title === STR_EN["document-title"]) {
+        title = T["masthead-title"] + " — " + T["timeline-open"] + " | Human Rights Watch";
+      }
+      document.title = title;
+    }, [lang]);
+
+    useEffect(function () {
+      function onFocus(e) {
+        var item = e.target && e.target.closest && e.target.closest("[data-evid]");
+        if (item) lastEventId.current = item.getAttribute("data-evid");
+      }
+      document.addEventListener("focusin", onFocus);
+      return function () { document.removeEventListener("focusin", onFocus); };
+    }, []);
 
     /* ---- desktop overview ------------------------------------------- *
        the live timeline stays mounted underneath, untouched: its lanes,
        citations state, selection and scroll are the very things the
        overview promises to hand back. only the saved offsets and the
        focus origin travel, and only explicit dismissal spends them. */
-    var sOv = useState(false); var overview = sOv[0], setOverview = sOv[1];
+    var overview = view === "overview";
     var overviewRef = useRef(overview);
     overviewRef.current = overview;
+    function setOverview(on) { setView(on ? "overview" : "timeline"); }
     var ovSave = useRef(null);
     var ovRestore = useRef(null);
     var onPickRef = useRef(null);
@@ -1925,8 +2257,17 @@ function TopBar(props) {
       try { localStorage.setItem("hrw-view", v); } catch (e) {}
     }
 
+    var lastViewAnnounced = useRef(null);
+    useEffect(function () {
+      if (lastViewAnnounced.current === null) { lastViewAnnounced.current = view; return; }
+      if (lastViewAnnounced.current === view) return;
+      lastViewAnnounced.current = view;
+      var label = view === "overview" ? T["overview-open"] : view === "register" ? T["view-register"] : T["timeline-open"];
+      announce(fill(T["view-changed"], { view: label }));
+    }, [view]);
+
     function enterOverview() {
-      if (overviewRef.current || !layout) return;
+      if (viewRef.current !== "timeline" || overviewRef.current || !layout) return;
       var el = scrollRef.current;
       ovSave.current = {
         v: el ? vGet(el) : 0,
@@ -1937,7 +2278,7 @@ function TopBar(props) {
          list or options sheet would hang over the miniature */
       setDropOpen(false);
       setActiveIdx(-1);
-      setMenuOpen(false);
+      closeMenu();
       setOverview(true);
       saveView("overview");
     }
@@ -1965,11 +2306,6 @@ function TopBar(props) {
     var dismissOverviewRef = useRef(dismissOverview);
     dismissOverviewRef.current = dismissOverview;
 
-    function toggleOverview() {
-      if (overviewRef.current) dismissOverview(true);
-      else enterOverview();
-    }
-
     /* a miniature card is a jump, not a dismissal: the old scroll snapshot
        is spent, and the search-pick flow takes the reader to that event.
        the pick itself waits for the commit that releases the live surface's
@@ -1986,12 +2322,16 @@ function TopBar(props) {
     var pickNonce = sPickNonce[0], bumpPick = sPickNonce[1];
     var ovFocus = useRef(null);
     var overviewPick = useCallback(function (ev) {
+      var live = ev;
+      for (var i = 0; i < allEvents.length; i++) {
+        if (allEvents[i].id === ev.id) { live = allEvents[i]; break; }
+      }
       ovSave.current = null;
       ovRestore.current = null;
-      ovPick.current = ev;
+      ovPick.current = live;
       setOverview(false);
       try { localStorage.setItem("hrw-view", "timeline"); } catch (e) {}
-    }, []);
+    }, [allEvents]);
 
     /* closing the Citations cover is choreographed: the curtain slides back
        down first and only then do the lanes underneath reclaim their state,
@@ -2009,10 +2349,13 @@ function TopBar(props) {
             return n;
           });
           setCoverClosing(false);
+          announce(fill(T["category-collapsed"], { cat: (CATMAP[k] || { plain: k }).plain }));
         }, reduced ? 0 : 700);
         return;
       }
       if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; setCoverClosing(false); }
+      var willCollapse = !collapsed[k];
+      announce(fill(T[willCollapse ? "category-collapsed" : "category-expanded"], { cat: (CATMAP[k] || { plain: k }).plain }));
       setCollapsed(function (o) {
         var n = {};
         for (var c in o) if (Object.prototype.hasOwnProperty.call(o, c)) n[c] = o[c];
@@ -2040,6 +2383,16 @@ function TopBar(props) {
     var scrollRef = useRef(null);
 
     var layout = useMemo(function () { return buildLayout(allEvents, railW); }, [allEvents, railW]);
+    /* the overview is an annual chart, not a compressed reading canvas: it
+       keeps every month at the full scale so equal years keep equal widths.
+       It lays out copies because buildLayout writes card positions onto the
+       event objects it receives; the live timeline must keep its own. */
+    var overviewEvents = useMemo(function () {
+      return allEvents.map(function (ev) { return Object.assign({}, ev); });
+    }, [allEvents]);
+    var overviewLayout = useMemo(function () {
+      return buildLayout(overviewEvents, railW, { clipEmpty: false, fullYears: true, forceForward: true });
+    }, [overviewEvents, railW]);
 
     /* open on the reader's saved view once the record exists to draw it.
        Timeline is the default; the overview returns only on a wide screen,
@@ -2138,7 +2491,7 @@ function TopBar(props) {
         window.removeEventListener("resize", onResize);
         if (ro) ro.disconnect();
       };
-    }, []);
+    }, [view]);
 
     /* shift+wheel -> horizontal pan; plain wheel is native in both axes */
     useEffect(function () {
@@ -2163,7 +2516,7 @@ function TopBar(props) {
       };
       el.addEventListener("wheel", onWheel, { passive: false });
       return function () { el.removeEventListener("wheel", onWheel); };
-    }, []);
+    }, [view]);
 
     useEffect(function () {
       document.documentElement.setAttribute("data-theme", theme);
@@ -2184,6 +2537,9 @@ function TopBar(props) {
     function setTimeDirection(dir) {
       var next = dir === "fwd" ? "fwd" : "back";
       if (next === timeDir) return;
+      if (viewRef.current === "register") {
+        pendingViewFocus.current = { id: selected ? selected.id : lastEventId.current, year: currentListYear() };
+      }
       var el = scrollRef.current;
       /* the overview can still be holding the screen — the header stays
          reachable above it, so a keyboard reader can turn the record around
@@ -2261,6 +2617,7 @@ function TopBar(props) {
         setLang("en");
         setLangLoading(false);
         try { localStorage.setItem("hrw-lang", code); } catch (e) {}
+        announce(fill(T["lang-loaded"], { lang: meta ? meta.name : "English" }));
         setAllEvents(function (a) { return a.slice(); });
         return;
       }
@@ -2269,6 +2626,7 @@ function TopBar(props) {
          never half one language and half another, and the preference is
          only remembered once it has actually applied */
       setLangLoading(true);
+      announce(fill(T["lang-loading"], { lang: meta ? meta.name : code }));
       var packSrc = EMBEDDED_PACKS[code]
         ? Promise.resolve(EMBEDDED_PACKS[code])
         : fetch("i18n/" + code + ".json?v=" + I18N_V)
@@ -2285,12 +2643,14 @@ function TopBar(props) {
           setLang(code);
           setLangLoading(false);
           try { localStorage.setItem("hrw-lang", code); } catch (e) {}
+          announce(fill(T["lang-loaded"], { lang: meta ? meta.name : code }));
           citeMapRef.current = null;   /* text direction changed — measure the columns afresh */
           setAllEvents(function (a) { return a.slice(); });
         })
         .catch(function (err) {
           if (seq !== langSeq.current) return;
           setLangLoading(false);
+          announce(fill(T["lang-failed"], { lang: meta ? meta.name : code }), true);
           if (window.console && console.warn) console.warn("language pack failed to load", err);
         });
     }, [allEvents]);
@@ -2434,6 +2794,10 @@ function TopBar(props) {
     var onMenuJump = useCallback(function (e) {
       var y = e && e.target ? String(e.target.value) : "";
       if (!y) return;
+      if (viewRef.current === "register") {
+        pendingViewFocus.current = { id: null, year: +y };
+        return;
+      }
       if (!overviewRef.current) { onJump(e); return; }
       ovJump.current = { target: { value: y } };
       dismissOverviewRef.current(false);
@@ -2446,6 +2810,15 @@ function TopBar(props) {
     var results = useMemo(function () {
       return layout ? rankResults(layout.events, query).slice(0, 40) : [];
     }, [query, layout]);
+
+    useEffect(function () {
+      var q = query.trim();
+      if (!q) return;
+      var timer = setTimeout(function () {
+        announce(results.length ? fill(T[results.length === 1 ? "search-results-count-one" : "search-results-count"], { n: results.length }) : fill(T["search-none"], { q: q }));
+      }, 350);
+      return function () { clearTimeout(timer); };
+    }, [query, results.length]);
 
     var onQuery = useCallback(function (e) { setQuery(e.target.value); setActiveIdx(-1); setDropOpen(true); }, []);
     var onSearchFocus = useCallback(function () { setDropOpen(true); }, []);
@@ -2474,6 +2847,7 @@ function TopBar(props) {
       }
       /* a result in a collapsed lane is not even mounted: open its lane
          first, then the post-render effect walks both axes to it */
+      lastEventId.current = ev.id;
       setCollapsed(function (o) {
         if (!o[ev.category]) return o;
         var n = {};
@@ -2501,6 +2875,15 @@ function TopBar(props) {
        belongs to the live timeline. if the miniature still holds the screen,
        route through its pick handover; otherwise pick in place */
     var pickSearchResult = useCallback(function (ev) {
+      if (ev.category === "Citations" && viewRef.current === "register") {
+        listPosition.current = window.scrollY || document.documentElement.scrollTop || 0;
+        pendingViewFocus.current = null;
+        viewRef.current = "timeline";
+        setView("timeline");
+        saveView("timeline");
+        onPick(ev);
+        return;
+      }
       if (overviewRef.current) overviewPick(ev);
       else onPick(ev);
     }, [overviewPick, onPick]);
@@ -2513,6 +2896,11 @@ function TopBar(props) {
       var ev = pendingPick.current;
       if (!ev) return;
       pendingPick.current = null;
+      if (viewRef.current === "register") {
+        var listButton = listRef.current && listRef.current.querySelector('[data-evid="' + ev.id + '"]');
+        if (listButton) listButton.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        return;
+      }
       var el = scrollRef.current;
       if (!el) return;
       for (var i = 0; i < laneMeta.rows.length; i++) {
@@ -2546,6 +2934,14 @@ function TopBar(props) {
         if (el) el.inert = overview;
       });
     }, [overview, citeOpen, layout]);
+
+    useEffect(function () {
+      var modalOpen = menuOpen;
+      [".skip-link", ".topbar", "main"].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el) el.inert = modalOpen;
+      });
+    }, [menuOpen, selected, view, overview, citeOpen, layout]);
 
     /* the handover: once the miniature is gone and the live surface is
        interactive again, the search-pick flow runs on the chosen event.
@@ -2665,8 +3061,13 @@ function TopBar(props) {
       if (!layout) return [];
       return layout.events.filter(function (e) { return e.category !== "Citations"; })
         .slice()
-        .sort(function (a, b) { return (a._abs - b._abs) || (a._x - b._x); });
-    }, [layout]);
+        .sort(function (a, b) {
+          var cmp = (a._abs - b._abs) ||
+            (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
+            (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+          return timeDir === "fwd" ? cmp : -cmp;
+        });
+    }, [layout, timeDir]);
 
     /* citations link out instead of opening the detail panel */
     var onSelect = useCallback(function (e) {
@@ -2674,14 +3075,22 @@ function TopBar(props) {
         if (e.url) window.open(e.url, "_blank", "noopener");
         return;
       }
+      lastEventId.current = e.id;
       setSelected(e);
     }, []);
-    var onClose = useCallback(function () { setSelected(null); }, []);
+    var onClose = useCallback(function () {
+      [".skip-link", ".topbar", "main"].forEach(function (sel) {
+        var el = document.querySelector(sel);
+        if (el) el.inert = false;
+      });
+      setSelected(null);
+    }, []);
     var onStep = useCallback(function (dir) {
       setSelected(function (cur) {
         if (!cur) return cur;
         var idx = visible.indexOf(cur);
         var next = visible[idx + dir];
+        if (next) lastEventId.current = next.id;
         if (next && scrollRef.current) {
           var el = scrollRef.current;
           scrollToX(el, physToV(el, next._x + CARD_W / 2) - el.clientWidth / 2);
@@ -2689,6 +3098,109 @@ function TopBar(props) {
         return next || cur;
       });
     }, [visible]);
+
+    useEffect(function () {
+      if (view !== "register" || !selected || !listRef.current) return;
+      var item = listRef.current.querySelector('[data-evid="' + selected.id + '"]');
+      if (item) item.scrollIntoView({ block: "center", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }, [selected, view]);
+
+    function currentTimelineYear() {
+      var el = scrollRef.current;
+      if (!el || !layout) return null;
+      var x = el.scrollLeft + el.clientWidth / 2;
+      var nearest = null, distance = Infinity;
+      layout.years.forEach(function (yr) {
+        if (x >= yr.left && x <= yr.right) { nearest = yr.year; distance = 0; return; }
+        if (distance === 0) return;
+        var d = Math.abs(x - yr.mid);
+        if (d < distance) { distance = d; nearest = yr.year; }
+      });
+      return nearest;
+    }
+
+    function currentListYear() {
+      var root = listRef.current;
+      if (!root) return null;
+      var sections = root.querySelectorAll(".event-year[data-year]");
+      if (!sections.length) return null;
+      var current = +sections[0].getAttribute("data-year");
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].getBoundingClientRect().top > headH + 48) break;
+        current = +sections[i].getAttribute("data-year");
+      }
+      return current;
+    }
+
+    function prepareTimelineTarget(id) {
+      var targetEvent = null;
+      for (var i = 0; i < visible.length; i++) if (visible[i].id === id) targetEvent = visible[i];
+      if (!targetEvent) return null;
+      pendingPick.current = targetEvent;
+      setCollapsed(function (old) {
+        var nextCollapsed = {};
+        Object.keys(old).forEach(function (key) {
+          if (key !== targetEvent.category) nextCollapsed[key] = old[key];
+        });
+        nextCollapsed["Citations"] = true;
+        return nextCollapsed;
+      });
+      return targetEvent;
+    }
+
+    function switchView(next) {
+      if (next !== "overview" && next !== "register") next = "timeline";
+      setDropOpen(false);
+      setActiveIdx(-1);
+      closeMenu();
+      var current = viewRef.current;
+      if (next === current) return;
+      var id = selected ? selected.id : lastEventId.current;
+      if (id && !visible.some(function (ev) { return ev.id === id; })) id = null;
+
+      if (next === "register") {
+        var el = scrollRef.current;
+        if (el) timelinePosition.current = { v: vGet(el), top: el.scrollTop };
+        pendingViewFocus.current = id ? { id: id, year: currentTimelineYear() } : { id: null, year: null };
+        setCollapsed(function (old) { var next = {}; for (var c in old) if (Object.prototype.hasOwnProperty.call(old, c)) next[c] = old[c]; next["Citations"] = true; return next; });
+        ovSave.current = null;
+        ovRestore.current = null;
+        ovPick.current = null;
+        ovJump.current = null;
+        viewRef.current = next;
+        setView(next);
+        saveView(next);
+        return;
+      }
+
+      if (next === "overview") {
+        if (!overviewAvailable) return;
+        if (current === "register") {
+          listPosition.current = window.scrollY || document.documentElement.scrollTop || 0;
+          var year = currentListYear();
+          if (!prepareTimelineTarget(id)) pendingViewFocus.current = { id: null, year: year };
+          pendingOverviewEntry.current = { id: id, year: year };
+          viewRef.current = "timeline";
+          setView("timeline");
+          return;
+        }
+        enterOverview();
+        return;
+      }
+
+      if (current === "overview") {
+        dismissOverviewRef.current(false);
+        return;
+      }
+      if (current === "register") {
+        listPosition.current = window.scrollY || document.documentElement.scrollTop || 0;
+        pendingViewFocus.current = { id: id, year: currentListYear() };
+        prepareTimelineTarget(id);
+      }
+      viewRef.current = next;
+      setView(next);
+      saveView(next);
+    }
 
     /* the ledger runs ahead of the writing: a few future years are printed
        in the jump lists, disabled, as a standing promise that the timeline
@@ -2702,8 +3214,8 @@ function TopBar(props) {
       FUTURE_YEARS.forEach(function (y) {
         if (y > maxYear) all.push({ y: y, future: true });
       });
-      return all.sort(function (a, b) { return b.y - a.y; });
-    }, [layout]);
+      return all.sort(function (a, b) { return timeDir === "fwd" ? a.y - b.y : b.y - a.y; });
+    }, [layout, timeDir]);
 
     /* the masthead names where the record starts and leaves the end open:
        the report keeps growing, and the axis already carries the last year */
@@ -2728,6 +3240,86 @@ function TopBar(props) {
     var coverMeta = null;
     var flowRows = [];
     laneMeta.rows.forEach(function (lm) { if (lm.cover) coverMeta = lm; else flowRows.push(lm); });
+    var clipTop = flowRows.length ? flowRows.reduce(function (a, lm) { return Math.min(a, lm.y); }, Infinity) : 0;
+    var clipBottom = flowRows.length ? flowRows.reduce(function (a, lm) { return Math.max(a, lm.y + lm.h); }, 0) : 0;
+
+    useEffect(function () {
+      var pending = pendingViewFocus.current;
+      if (!pending) return;
+      function focusOpenDrawer() {
+        var drawer = document.querySelector(".drawer.open");
+        if (!drawer) return;
+        var first = drawer.querySelector(".icon-btn");
+        (first || drawer).focus();
+      }
+      if (view === "register") {
+        var root = listRef.current;
+        if (!root) return;
+        pendingViewFocus.current = null;
+        var listTarget = pending.id ? root.querySelector('[data-evid="' + pending.id + '"]') : null;
+        if (!listTarget && pending.year) listTarget = document.getElementById("event-year-" + pending.year);
+        if (!listTarget && pending.id) listTarget = document.getElementById("event-list-title");
+        if (!pending.id && !pending.year) {
+          pendingViewFocus.current = null;
+          window.scrollTo(0, 0);
+          var title = document.getElementById("event-list-title");
+          if (title) title.focus({ preventScroll: true });
+          return;
+        }
+        if (listTarget) {
+          listTarget.scrollIntoView({ block: pending.id ? "center" : "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+          if (selected) focusOpenDrawer();
+          else listTarget.focus({ preventScroll: true });
+        } else {
+          window.scrollTo(0, listPosition.current || 0);
+        }
+        return;
+      }
+      var el = scrollRef.current;
+      if (!el) return;
+      pendingViewFocus.current = null;
+      if (!pending.id) {
+        var saved = timelinePosition.current;
+        if (saved) {
+          vSet(el, saved.v);
+          el.scrollTop = saved.top;
+        } else if (timeDir === "fwd") {
+          vSet(el, 0);
+        } else if (pending.year && layout) {
+          for (var i = 0; i < layout.years.length; i++) {
+            if (layout.years[i].year === pending.year) {
+              scrollToX(el, physToV(el, layout.years[i].mid) - el.clientWidth / 2);
+              break;
+            }
+          }
+        }
+      }
+      var card = pending.id ? el.querySelector('.card[data-evid="' + pending.id + '"]') : null;
+      if (selected) focusOpenDrawer();
+      else (card || el).focus({ preventScroll: true });
+    }, [view, timeDir, menuOpen]);
+
+    useEffect(function () {
+      var pending = pendingOverviewEntry.current;
+      if (!pending) return;
+      if (view !== "timeline" || !layout || !scrollRef.current) return;
+      pendingOverviewEntry.current = null;
+      var el = scrollRef.current;
+      var target = null;
+      for (var i = 0; i < visible.length; i++) if (visible[i].id === pending.id) target = visible[i];
+      if (target) {
+        vSet(el, physToV(el, target._x + CARD_W / 2) - el.clientWidth / 2);
+      } else if (!timelinePosition.current && pending.year) {
+        for (var j = 0; j < layout.years.length; j++) {
+          if (layout.years[j].year === pending.year) {
+            vSet(el, physToV(el, layout.years[j].mid) - el.clientWidth / 2);
+            break;
+          }
+        }
+      }
+      enterOverview();
+    }, [view, layout, visible]);
+
     var spacerH = layout ? laneMeta.bottom : 0;
     /* slack exists only when the lane stack overflows the fitted viewport:
        enough for the citations strip to scroll clear of the pinned axis band
@@ -2798,16 +3390,10 @@ function TopBar(props) {
         var frac = b.x > a.x ? (edge - a.x) / (b.x - a.x) : 0;
         absF = a.abs + (b.abs - a.abs) * frac;
       }
-      /* positions on the main canvas are mirrored only for a Forward
-         reading order — the same left-origin formula then places the month
-         at the leading edge either way */
-      var mxLtr = layout.pad + (layout.latestAbs - absF) * MONTH_W;
-      /* the month cell's physical leading edge. Mirroring swaps the cell's
-         edges — totalWidth - mxLtr is its RIGHT edge in a mirrored canvas —
-         so translate the cell first and then use its left edge in every
-         language. */
-      var cellLeft = mirrored() ? layout.totalWidth - mxLtr - MONTH_W : mxLtr;
-      var mxPhys = cellLeft;
+      /* positions on the main canvas follow the clipped month scale and are
+         mirrored only for a Forward reading order — the same left-origin
+         formula then places the month at the leading edge either way */
+      var mxPhys = layout.timePoint ? layout.timePoint(absF) : layout.pad;
       var maxV = el.scrollWidth - el.clientWidth;
       var v = Math.max(0, Math.min(maxV, physToV(el, mxPhys) - inset));
       vSet(el, v);
@@ -2837,9 +3423,27 @@ function TopBar(props) {
     var citeLm = null;
     flowRows.forEach(function (lm) { if (lm.lane.cat === "Citations") citeLm = lm; });
 
+    var timelineCards = [];
+    flowRows.forEach(function (lm) {
+      if (lm.collapsed) return;
+      lm.lane.cards.forEach(function (ev) {
+        timelineCards.push({ ev: ev, y: lm.y + ev._row * lm.rowPitch, lm: lm });
+      });
+    });
+    timelineCards.sort(function (a, b) {
+      var cmp = (a.ev._abs - b.ev._abs) ||
+        (a.ev.date < b.ev.date ? -1 : a.ev.date > b.ev.date ? 1 : 0) ||
+        (a.ev.id < b.ev.id ? -1 : a.ev.id > b.ev.id ? 1 : 0);
+      return timeDir === "fwd" ? cmp : -cmp;
+    });
+
     return html`
+      <div class="sr-only" aria-live="polite" aria-atomic="true">${politeMsg}</div>
+      <div class="sr-only" aria-live="assertive" aria-atomic="true">${assertiveMsg}</div>
+      <a class="skip-link" href=${view === "register" ? "#event-list-title" : "#timeline-content"}>${view === "register" ? T["skip-to-events"] : T["skip-to-timeline"]}</a>
       ${html`<${TopBar}
         total=${layout ? layout.events.length : 0} span=${span}
+        view=${view} onSetView=${switchView}
         query=${query}
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
@@ -2848,38 +3452,44 @@ function TopBar(props) {
         lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${pickSearchResult}
-        overview=${overview} overviewAvailable=${overviewAvailable} onToggleOverview=${toggleOverview} />`}
+        overviewAvailable=${overviewAvailable} />`}
 
-      <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}
+      <${MobileMenu} open=${menuOpen} onClose=${closeMenu}
+        view=${view} onSetView=${switchView} overviewAvailable=${overviewAvailable}
         theme=${theme} onSetTheme=${setTheme} lang=${lang} onLang=${onLang}
         timeDir=${timeDir} onSetTime=${setTimeDirection}
         years=${yearList} onJump=${onMenuJump}
         query=${query} results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} onQuery=${onQuery}
         onSearchFocus=${onSearchFocus} onActive=${onActive}
-        onQueryKey=${function (e) { onQueryKey(e); if (e.key === "Enter") setMenuOpen(false); }}
-        onPick=${function (ev) { pickSearchResult(ev); setMenuOpen(false); }} />
+        onQueryKey=${function (e) { onQueryKey(e); if (e.key === "Enter") closeMenu(); }}
+        onPick=${function (ev) { pickSearchResult(ev); closeMenu(); }} />
 
+      ${view !== "register" && html`
+      <main class="timeline-main">
+      <h2 class="sr-only">${overview ? T["overview-region"] : T["timeline-open"]}</h2>
       <p class="copyright">${T["cr-label"]} © Mahesh Shantaram /${" "}
-        <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in</a><br />
+        <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
         <span class="cr-hrw">${T["cr-report"]} © Human Rights Watch /${" "}
-          <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org</a><br />
-          <a href=${REPORT_URL} target="_blank" rel="noopener">${T["colophon-source"]}</a></span></p>
+          <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org<span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
+          <a href=${REPORT_URL} target="_blank" rel="noopener">${T["colophon-source"]}<span class="sr-only"> ${T["opens-new-tab"]}</span></a></span></p>
 
       <nav class=${"rail" + (railRetracted ? " retracted" : "")} ref=${railRef} onMouseDown=${onMouseDown}
+          aria-label=${T["rail-nav-label"]}
           onClick=${railRetracted ? function () { setRailRetracted(false); } : undefined}>
         <div class="rail-foot" ref=${footRef}>
           <div class="rail-logo"><${HrwMark} size=${84} /></div>
           <p class="colophon">
             <strong>${T["colophon-source"]}</strong><br />
             <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-            <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em></a><br />
+            <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
             (Nov 2026).
           </p>
         </div>
       </nav>
 
-      <div class=${"scroller" + (drag ? " dragging" : "")} ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
+      <div class=${"scroller" + (drag ? " dragging" : "")} id="timeline-content" tabIndex=${-1}
+          ref=${scrollRef} onMouseDown=${onMouseDown} onScroll=${onScroll}>
         <div class="canvas" style=${{ width: layout ? layout.totalWidth + "px" : "100%" }}>
           ${layout && html`<div class="stick-axis" style=${{ top: metrics.footTop + "px", height: (metrics.vh - metrics.footTop) + "px" }}>
             <${Axis} layout=${layout} bandH=${AXIS_BAND} left=${railW} top=${0} lineY=${0} />
@@ -2897,15 +3507,20 @@ function TopBar(props) {
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
                 onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>
-              ${lm.collapsed
-                ? null
-                : lm.lane.cards.map(function (ev) {
-                    return html`<${Card} key=${ev.id} ev=${ev}
-                      x=${ev._x} y=${ev._row * lm.rowPitch}
-                      cardH=${lm.cardH} lines=${lm.lines} autoH=${true}
-                      onSelect=${onSelect} />`;
-                  })}
             </div>`;
+          })}
+          ${layout && flowRows.length > 0 && html`<div class="clip-bands" aria-hidden="true"
+              style=${{ top: clipTop + "px", width: layout.totalWidth + "px", height: (clipBottom - clipTop) + "px" }}>
+            ${layout.clips.map(function (cl) {
+              return html`<span key=${"clip-" + cl.startAbs} class="clip-band"
+                  style=${{ left: cl.left + "px", width: (cl.right - cl.left) + "px" }}></span>`;
+            })}
+          </div>`}
+          ${timelineCards.map(function (item) {
+            return html`<${Card} key=${item.ev.id} ev=${item.ev}
+              x=${item.ev._x} y=${item.y}
+              cardH=${item.lm.cardH} lines=${item.lm.lines} autoH=${true}
+              onSelect=${onSelect} />`;
           })}
           ${!layout && html`<div class="empty">
             <p class="empty-title">${T["empty-data-title"]}</p>
@@ -2920,6 +3535,7 @@ function TopBar(props) {
       </div>
 
       ${coverMeta && html`<div class="cover-clip" style=${{ top: metrics.stackTop + "px", height: coverMeta.h + "px", "--lane": (CATMAP.Citations || { color: "var(--c-cites)" }).color }}>
+        <h3 class="sr-only">${(CATMAP.Citations || { plain: "Citations" }).plain}</h3>
         <div class=${"lane cover" + (coverClosing ? " closing" : "")} ref=${coverRef}
           onScroll=${onCoverScroll}
           onMouseDown=${onMouseDown}
@@ -2939,6 +3555,9 @@ function TopBar(props) {
               })}
           </div>
         </div>
+        <button class=${"reset-btn cite-sort-btn cite-sort-cover" + (coverClosing ? " closing" : "")}
+            title=${T["sort-tip"]} onClick=${function (e) { e.stopPropagation(); toggleCiteSort(); }}>
+          ${citeSort === "num" ? T["sort-by-date"] : T["sort-by-number"]}</button>
         <button class=${"cite-close" + (coverClosing ? " closing" : "")}
             title=${T["cite-close-tip"]} aria-expanded="true"
             onClick=${function () { toggleCollapse("Citations"); }}>
@@ -2948,12 +3567,17 @@ function TopBar(props) {
         </button>
       </div>`}
 
-      ${overview && layout && html`<${TimelineOverview}
-        layout=${layout} railW=${railW} headH=${headH} lang=${lang}
+      ${overview && overviewLayout && html`<${TimelineOverview}
+        layout=${overviewLayout} railW=${railW} headH=${headH} lang=${lang}
         onPick=${overviewPick} />`}
+      </main>
+      `}
+
+      ${view === "register" && html`<${EventList} events=${visible} selectedId=${selected && selected.id}
+        listRef=${listRef} onSelect=${onSelect} />`}
 
       <${Drawer} ev=${selected} open=${!!selected} pos=${pos} total=${visible.length}
-        suspended=${overview}
+        suspended=${overview || menuOpen}
         onClose=${onClose} onStep=${onStep} />
 
     `;

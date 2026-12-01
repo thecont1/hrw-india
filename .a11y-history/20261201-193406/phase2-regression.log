@@ -1,0 +1,11 @@
+PASS timeline landmark/order {"cards":186,"first":["e3","e5","e6","e9"],"orderOk":true}
+PASS timeline ARIA references []
+PASS axe timeline {"name":"timeline","violations":[]}
+PASS drawer nonmodal/focus/restore {"modal":{"main":false,"top":false,"skip":false,"drawer":false,"active":true},"restored":{"id":"e3","inert":false}}
+PASS axe drawer {"name":"drawer","violations":[]}
+PASS mobile menu dialog/state/inert {"menu":{"modal":"true","label":"mmenu-title","groups":4,"radios":21,"checked":4,"main":true,"top":true,"close":"Close menu"},"restore":{"cls":"reset-btn menu-btn","inert":false}}
+PASS axe menu {"name":"menu","violations":[]}
+PASS three-view transitions/persistence {"reg":{"view":"register","items":186,"stored":"register"},"ov":{"view":"overview","cards":186,"table":true,"rows":13,"cols":8},"tl":{"view":"timeline","cards":186,"stored":"timeline"},"persisted":{"view":"register","items":186}}
+PASS search state/live region {"expanded":"true","controls":"search-results-hdr","live":["11 search results​",""],"options":11}
+PASS register mobile Urdu reflow {"dir":"rtl","lang":"ur","items":186,"overflow":false,"title":"مودی کا دور — ٹائم لائن | Human Rights Watch"}
+SUMMARY 10/10 passed

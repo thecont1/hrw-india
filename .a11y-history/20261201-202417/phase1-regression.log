@@ -1,0 +1,13 @@
+PASS desktop-register-structure-forward
+PASS card-register-drawer-focus-and-persistence
+PASS register-search-and-drawer-stepping
+PASS time-direction-and-urdu
+PASS mobile-320-reflow-and-menu-view
+PASS standalone-file-register
+PASS three-view-switching
+PASS three-view-drawer-and-position-handoff
+PASS tablet-menu-includes-three-views
+PASS axe-register-light
+PASS axe-register-dark
+PASS axe-register-bw
+PASS axe-register-mobile
