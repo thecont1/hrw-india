@@ -523,7 +523,7 @@ __FONTS__
   [data-overview="on"] .topbar{z-index:103}
   .ov-region{position:fixed;inset:0;z-index:102;background:var(--paper);
     --ov-margin:176px;
-    padding:calc(var(--header-h) + var(--s-4)) var(--s-5) var(--s-5) 0;
+    padding:var(--header-h) 0 var(--s-5) 0;
     overflow:hidden;overscroll-behavior:none;touch-action:none}
   .ov-frame{position:relative;height:100%;animation:ov-rise .28s var(--ease)}
   @keyframes ov-rise{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
@@ -647,7 +647,7 @@ __FONTS__
   /* the overview's margin is a desktop luxury. on tablets and large phones
      turned sideways it narrows, but the label column never disappears */
   @media (min-width:768px) and (max-width:1024px){
-    .ov-region{--ov-margin:132px;padding:calc(var(--header-h) + 10px) var(--s-4) var(--s-4) 0}
+    .ov-region{--ov-margin:132px;padding:var(--header-h) 0 var(--s-4) 0}
   }
 
   /* ---------- wide band (>1024px) ----------

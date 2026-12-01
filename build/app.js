@@ -975,6 +975,7 @@
   var OV_CURVE_BOTTOM_PX = 7;
   var OV_CURVE_TOP_MIN_PX = 18;
   var OV_YEARS_PX = 42;     /* the year scale band below the record (.ov-years) */
+  var OV_EDGE_PAD_PX = 12;
 
   /* one horizon ribbon per lane: the lane's own hue as a soft area wash and
      a hairline stroke, drawn beneath the event marks and never taking a
@@ -997,17 +998,27 @@
       var maxV = props.curveMax || 1;
       var span = Math.max(1, (zeroY - crestY) / maxV);
       var yFor = function (v) { return zeroY - v * span; };
-      var out = vdemPaths(series.values, layout, yFor, lm.h);
-      if (out && baseValue != null) out.baseY = yFor(baseValue);
+      var head = layout.vdemHead, end = layout.vdemEnd;
+      var ex = props.extendRight || 0;
+      var vlayout = layout;
+      if (ex && head != null && end != null) {
+        if (head >= end) head += ex; else end += ex;
+        vlayout = Object.assign({}, layout, { vdemHead: head, vdemEnd: end });
+      }
+      var out = vdemPaths(series.values, vlayout, yFor, lm.h);
+      if (out) {
+        out.head = head; out.end = end;
+        if (baseValue != null) out.baseY = yFor(baseValue);
+      }
       return out;
-    }, [layout, lm.h, series, scale, props.curveTopPx, props.curveMax]);
+    }, [layout, lm.h, series, scale, props.curveTopPx, props.curveMax, props.extendRight]);
     if (!paths) return null;
     var uid = "vd-ov-" + laneKey;
-    var x0 = layout.vdemHead == null || layout.vdemEnd == null ? 0 : Math.min(layout.vdemHead, layout.vdemEnd);
-    var x1 = layout.vdemHead == null || layout.vdemEnd == null ? layout.totalWidth : Math.max(layout.vdemHead, layout.vdemEnd);
+    var x0 = paths.head == null || paths.end == null ? 0 : Math.min(paths.head, paths.end);
+    var x1 = paths.head == null || paths.end == null ? layout.totalWidth : Math.max(paths.head, paths.end);
     return html`
-      <svg class="vdem-ribbon" width=${layout.totalWidth} height=${lm.h}
-           viewBox=${"0 0 " + layout.totalWidth + " " + lm.h} aria-hidden="true">
+      <svg class="vdem-ribbon" width=${layout.totalWidth + (props.extendRight || 0)} height=${lm.h}
+           viewBox=${"0 0 " + (layout.totalWidth + (props.extendRight || 0)) + " " + lm.h} aria-hidden="true">
         <defs>
           <linearGradient id=${uid + "-f"} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="var(--lane)" stop-opacity="0.16"></stop>
@@ -1041,8 +1052,8 @@
     }, []);
     var sb = useState(function () {
       var tablet = window.innerWidth <= 1024;
-      return { w: Math.max(320, window.innerWidth - (tablet ? 16 : 24) - (tablet ? 132 : 176)),
-               h: Math.max(200, window.innerHeight - (props.headH || HEADER_H) - 40) };
+      return { w: Math.max(320, window.innerWidth - (tablet ? 132 : 176)),
+               h: Math.max(200, window.innerHeight - (props.headH || HEADER_H) - (tablet ? 16 : 24)) };
     });
     var box = sb[0], setBox = sb[1];
     var sp = useState(null); var prev = sp[0], setPrev = sp[1];
@@ -1101,7 +1112,7 @@
     var cropL = layout.pad;
     var cropW = layout.totalWidth - 2 * layout.pad;
     var contentW = layout.totalWidth;
-    var scaleW = box.w / cropW;
+    var scaleW = Math.max(1, box.w - OV_EDGE_PAD_PX) / cropW;
     /* the year scale is part of the plate, not an overflow: its 42px band is
        reserved out of the stage before the lane height, the scale and the
        vertical centring are derived, so the whole record AND its year scale
@@ -1146,11 +1157,12 @@
       };
     }, []);
 
-    var scale = Math.max(0.0001, Math.min(box.w / cropW, stageH / contentH));
-    var tx = (box.w - cropW * scale) / 2;
-    /* centre the record in the space above the reserved year band, so the
-       band's own 42px always lands inside the stage below it */
-    var ty = (stageH - contentH * scale) / 2;
+    var scale = Math.max(0.0001, Math.min(scaleW, stageH / contentH));
+    /* the record pins to the top and the category margin; only the right-hand
+       linger is reserved beyond its final month */
+    var tx = 0;
+    var ty = 0;
+    contentW = layout.totalWidth + OV_EDGE_PAD_PX / scale;
 
     /* one preview, positioned from the card's transformed rect. anchoring
        by `bottom` when it sits above the card means its own height never
@@ -1310,6 +1322,7 @@
                               "--lane": cat.color }}>
                   <${VdemRibbon} layout=${layout} lm=${lm} scale=${scale}
                       curveTopPx=${curveTopPx} curveMax=${curveMax}
+                      extendRight=${OV_EDGE_PAD_PX / scale}
                       hover=${!!(scrub && scrub.cat === lm.lane.cat)} />
                   ${lm.collapsed ? null : lm.lane.cards.map(function (ev) {
                     /* x remains the event's true month; y carries no data.
@@ -1323,8 +1336,9 @@
                     var jitter = (seed % 1000) / 1000;
                     var span = Math.max(0, lm.h - cell - 2 * pad);
                     var scatterY = pad + span * jitter;
+                    var scatterX = Math.max(cropL, Math.min(ev._x, cropL + cropW - cell));
                     return html`<${Card} key=${ev.id} ev=${ev}
-                      x=${ev._x} y=${scatterY}
+                      x=${scatterX} y=${scatterY}
                       width=${cell} cardH=${cell} lines=${lm.lines}
                       previewed=${!!(prev && prev.ev.id === ev.id)}
                       onPreview=${show} onPreviewEnd=${hide}
@@ -1334,8 +1348,8 @@
               })}
             </div>
             <div class="ov-grid" aria-hidden="true"
-                 style=${{ left: tx + "px", width: (cropW * scale) + "px" }}>
-              ${rows.map(function (lm) {
+                 style=${{ left: tx + "px", width: (cropW * scale + OV_EDGE_PAD_PX) + "px" }}>
+              ${rows.slice(1).map(function (lm) {
                 return html`<span key=${lm.lane.cat} class="ov-rule" style=${{ top: (ty + lm.y * scale) + "px" }}></span>`;
               })}
               <span class="ov-rule base" style=${{ top: (ty + lanesBottom * scale) + "px" }}></span>
