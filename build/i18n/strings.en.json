@@ -79,6 +79,7 @@
  "menu-close": "Close menu",
  "skip-to-timeline": "Skip to timeline — use arrow keys to pan",
  "rail-nav-label": "Event categories",
+ "search-results-count-one": "{n} search result",
  "search-results-count": "{n} search results",
  "lang-loading": "Loading {lang}",
  "lang-loaded": "{lang} loaded",

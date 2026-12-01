@@ -2807,7 +2807,7 @@ function TopBar(props) {
       var q = query.trim();
       if (!q) return;
       var timer = setTimeout(function () {
-        announce(results.length ? fill(T["search-results-count"], { n: results.length }) : fill(T["search-none"], { q: q }));
+        announce(results.length ? fill(T[results.length === 1 ? "search-results-count-one" : "search-results-count"], { n: results.length }) : fill(T["search-none"], { q: q }));
       }, 350);
       return function () { clearTimeout(timer); };
     }, [query, results.length]);
@@ -2867,6 +2867,15 @@ function TopBar(props) {
        belongs to the live timeline. if the miniature still holds the screen,
        route through its pick handover; otherwise pick in place */
     var pickSearchResult = useCallback(function (ev) {
+      if (ev.category === "Citations" && viewRef.current === "register") {
+        listPosition.current = window.scrollY || document.documentElement.scrollTop || 0;
+        pendingViewFocus.current = null;
+        viewRef.current = "timeline";
+        setView("timeline");
+        saveView("timeline");
+        onPick(ev);
+        return;
+      }
       if (overviewRef.current) overviewPick(ev);
       else onPick(ev);
     }, [overviewPick, onPick]);
@@ -3123,8 +3132,9 @@ function TopBar(props) {
       setCollapsed(function (old) {
         var nextCollapsed = {};
         Object.keys(old).forEach(function (key) {
-          if (key !== targetEvent.category && key !== "Citations") nextCollapsed[key] = old[key];
+          if (key !== targetEvent.category) nextCollapsed[key] = old[key];
         });
+        nextCollapsed["Citations"] = true;
         return nextCollapsed;
       });
       return targetEvent;
@@ -3241,7 +3251,7 @@ function TopBar(props) {
         var listTarget = pending.id ? root.querySelector('[data-evid="' + pending.id + '"]') : null;
         if (!listTarget && pending.year) listTarget = document.getElementById("event-year-" + pending.year);
         if (!listTarget && pending.id) listTarget = document.getElementById("event-list-title");
-        if (!pending.id) {
+        if (!pending.id && !pending.year) {
           pendingViewFocus.current = null;
           window.scrollTo(0, 0);
           var title = document.getElementById("event-list-title");
