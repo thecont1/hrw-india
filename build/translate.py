@@ -54,6 +54,27 @@ LANGS = {
     "ur": ("ur-IN", "اردو", "rtl"),
 }
 
+# Curated chrome translations that must remain idiomatic rather than literal.
+# The masthead is a title, not a noun phrase: machine translation can flatten
+# "The Modi Years" into an ambiguous possessive ("Modi's year(s)"), so each
+# language uses its natural "Modi era" form instead.
+UI_OVERRIDES = {
+    "masthead-title": {
+        "as": "মোদীৰ যুগ",
+        "bn": "মোদী যুগ",
+        "gu": "મોદી યુગ",
+        "hi": "मोदी युग",
+        "kn": "ಮೋದಿ ಯುಗ",
+        "ml": "മോദി യുഗം",
+        "mr": "मोदी युग",
+        "or": "ମୋଦୀ ଯୁଗ",
+        "pa": "ਮੋਦੀ ਯੁੱਗ",
+        "ta": "மோடி யுகம்",
+        "te": "మోదీ యుగం",
+        "ur": "مودی کا دور",
+    }
+}
+
 CATS = [
     "Parliament & Legislation", "Investigative Agencies", "Judiciary",
     "Election Commission", "Human Rights & Civil Society", "Media & Speech",
@@ -256,6 +277,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--normalize", action="store_true", help="run only the abbreviation normalisation pass, no api calls")
     args = ap.parse_args()
+    if args.ui_only and args.normalize:
+        ap.error("--ui-only and --normalize cannot be used together")
 
     key = os.environ.get("SARVAM_API_KEY", "").strip()
     if not key and not args.check and not args.normalize:
@@ -397,6 +420,10 @@ def main():
 
         if not args.ui_only:
             normalize_pack(pack, code)
+        for ui_key, by_lang in UI_OVERRIDES.items():
+            if code in by_lang and ui_key in ui_src:
+                pack["ui"][ui_key] = by_lang[code]
+                pack["_meta"]["ui"][ui_key] = srchash(ui_src[ui_key])
         tmp = path + ".tmp"
         with io.open(tmp, "w", encoding="utf-8") as f:
             json.dump(pack, f, ensure_ascii=False, indent=1, sort_keys=True)
