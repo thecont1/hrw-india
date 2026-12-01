@@ -1240,6 +1240,20 @@
       tipTimer.current = setTimeout(check, 180);
     }
 
+    /* Escape is a local dismissal for the index gloss alone: focus stays
+       where it is, the overview stays open, and an open options sheet keeps
+       its own first claim on the key */
+    useEffect(function () {
+      if (!tip) return undefined;
+      function onTipEscape(e) {
+        if (e.key !== "Escape" || document.querySelector(".mmenu")) return;
+        cancelTipHide();
+        setTip(null);
+      }
+      document.addEventListener("keydown", onTipEscape);
+      return function () { document.removeEventListener("keydown", onTipEscape); };
+    }, [tip]);
+
     function onScrub(e) {
       var el = stageRef.current; if (!el) return;
       var r = el.getBoundingClientRect();
@@ -1256,6 +1270,24 @@
         return { year: year.year, cat: lane.lane.cat, mid: year.mid, mx: mx, my: my,
                  sx: r.left + tx + (year.mid - cropL) * scale,
                  top: r.top + ty, bottom: r.top + ty + contentH * scale };
+      });
+    }
+
+    /* the year scale is also the keyboard path into the same comparison:
+       activating a year pins the scrub state without disturbing the pointer
+       scrub, and activating it again releases the pin */
+    function chooseYear(yr) {
+      var el = stageRef.current; if (!el) return;
+      var cat = ovLanes[0] && ovLanes[0].cat;
+      if (!cat) return;
+      var r = el.getBoundingClientRect();
+      var sx = r.left + tx + (yr.mid - cropL) * scale;
+      var my = r.top + ty + contentH * scale / 2;
+      setScrub(function (s) {
+        if (s && s.keyboard && s.year === yr.year) return null;
+        return { year: yr.year, cat: cat, mid: yr.mid, mx: sx, my: my,
+                 sx: sx, top: r.top + ty, bottom: r.top + ty + contentH * scale,
+                 keyboard: true };
       });
     }
 
@@ -1374,9 +1406,15 @@
             </div>
             <div class="ov-years" style=${{ top: (ty + lanesBottom * scale) + "px" }}>
               ${layout.years.map(function (yr) {
-                return html`<span key=${yr.year} class="ov-year" aria-hidden="true"
+                var pressed = !!(scrub && scrub.keyboard && scrub.year === yr.year);
+                var label = fill(T["overview-compare-year"] || "Show V-Dem score changes from {y0} to {a}",
+                                 { y0: fmtYearNum(firstVdemYear),
+                                   a: fmtYearNum(Math.min(yr.year, layout.vdemLast)) });
+                return html`<button key=${yr.year} type="button" class="ov-year ov-year-choice"
+                    aria-pressed=${pressed ? "true" : "false"} aria-label=${label} title=${label}
+                    onClick=${function () { chooseYear(yr); }}
                     style=${{ left: (tx + (yr.left - cropL) * scale) + "px", width: ((yr.right - yr.left) * scale) + "px" }}>
-                  ${fmtYearNum(yr.year)}</span>`;
+                  ${fmtYearNum(yr.year)}</button>`;
               })}
               ${layout.years.map(function (yr) {
                 return html`<span key=${"t" + yr.year} class="ov-year-tick" aria-hidden="true"
@@ -2797,7 +2835,7 @@ function TopBar(props) {
         theme=${theme} onCycleTheme=${cycleTheme} onOpenMenu=${function () { setMenuOpen(true); }}
         lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
-        onActive=${onActive} onPick=${onPick}
+        onActive=${onActive} onPick=${pickSearchResult}
         overview=${overview} overviewAvailable=${overviewAvailable} onToggleOverview=${toggleOverview} />`}
 
       <${MobileMenu} open=${menuOpen} onClose=${function () { setMenuOpen(false); }}

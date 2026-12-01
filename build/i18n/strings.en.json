@@ -14,6 +14,7 @@
  "overview-tip": "See the whole timeline at once",
  "overview-region": "Timeline overview",
  "overview-preview": "Event preview",
+ "overview-compare-year": "Show V-Dem score changes from {y0} to {a}",
  "menu-time": "Time direction",
  "time-back": "Backward",
  "time-fwd": "Forward",

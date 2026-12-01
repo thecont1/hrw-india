@@ -553,7 +553,7 @@ __FONTS__
     line-height:1.3}
   .ov-cat.compact{align-items:center}
   .ov-cat.compact .ov-cat-text{padding-top:0}
-  .ov-cat.compact .ov-cat-name{font-size:10px;letter-spacing:.05em;line-height:1.1}
+  .ov-cat.compact .ov-cat-name{font-size:var(--t-micro);letter-spacing:.05em;line-height:1.1}
   /* the index the lane's curve plots: a separate reading from the event
      record, attributed to V-Dem and underlined as a tooltip affordance */
   .ov-cat-idx{align-self:flex-start;font-family:var(--label);font-size:var(--t-micro);font-weight:500;
@@ -573,6 +573,11 @@ __FONTS__
   .ov-year{position:absolute;top:7px;text-align:center;font-family:var(--mono);
     font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
     font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;overflow:hidden}
+  .ov-year-choice{appearance:none;border:0;background:transparent;top:0;height:26px;
+    padding:7px 0 0;cursor:pointer;pointer-events:auto;line-height:1.2}
+  .ov-year-choice:hover{color:var(--ink)}
+  .ov-year-choice:focus-visible{outline:none;box-shadow:var(--focus);border-radius:2px}
+  .ov-year-choice[aria-pressed="true"]{color:var(--ink);font-weight:700}
   .ov-year-tick{position:absolute;top:0;width:1px;height:5px;background:var(--rule-2)}
   /* the one-line reading key: quiet enough not to become chart furniture,
      but present before the first hover so the curves never read as density */
@@ -610,7 +615,7 @@ __FONTS__
      a pointer event, so marks stay clickable and drag-scrolling passes
      straight through */
   .vdem-ribbon{position:absolute;left:0;top:0;display:block;pointer-events:none}
-  .vdem-base,.vdem-line{transition:stroke-opacity .18s ease-out}
+  .vdem-base,.vdem-line{transition:stroke-opacity var(--fast) var(--ease)}
   .ov-hairline{position:absolute;width:1px;background:var(--ink);opacity:.3;pointer-events:none}
   .ov-scrub{position:fixed;z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:6px;
     background:var(--surface);border:1px solid var(--ink);

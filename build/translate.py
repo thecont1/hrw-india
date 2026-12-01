@@ -395,7 +395,8 @@ def main():
                 if done % 25 == 0:
                     print("  %s: %d/%d" % (code, done, len(tasks)))
 
-        normalize_pack(pack, code)
+        if not args.ui_only:
+            normalize_pack(pack, code)
         tmp = path + ".tmp"
         with io.open(tmp, "w", encoding="utf-8") as f:
             json.dump(pack, f, ensure_ascii=False, indent=1, sort_keys=True)
