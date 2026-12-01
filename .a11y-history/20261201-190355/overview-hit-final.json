@@ -1,0 +1,22 @@
+{
+  "info": {
+    "id": "e1",
+    "x": 188.43692016601562,
+    "y": 134.99984741210938,
+    "w": 0.99993896484375,
+    "h": 121.99969482421875,
+    "count": 186,
+    "focusables": 13
+  },
+  "preview": {
+    "shown": true,
+    "text": "Event preview26 May 2014Laws & ParliamentModi government takes office with full Lok Sabha majority"
+  },
+  "after": {
+    "view": "timeline",
+    "drawer": true,
+    "active": "icon-btn",
+    "evid": ""
+  },
+  "errors": []
+}

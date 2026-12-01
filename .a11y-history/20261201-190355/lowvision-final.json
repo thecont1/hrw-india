@@ -1,0 +1,100 @@
+{
+  "reflow-timeline-320": {
+    "overflow": false,
+    "sw": 320,
+    "cw": 320
+  },
+  "reflow-register-320": {
+    "overflow": false,
+    "sw": 320,
+    "cw": 320
+  },
+  "reflow-timeline-360": {
+    "overflow": false,
+    "sw": 360,
+    "cw": 360
+  },
+  "reflow-register-360": {
+    "overflow": false,
+    "sw": 360,
+    "cw": 360
+  },
+  "reflow-timeline-768": {
+    "overflow": false,
+    "sw": 768,
+    "cw": 768
+  },
+  "reflow-register-768": {
+    "overflow": false,
+    "sw": 768,
+    "cw": 768
+  },
+  "zoom200": {
+    "overflow": false,
+    "sw": 640,
+    "cw": 640
+  },
+  "forcedColors": {
+    "card": {
+      "color": "rgb(0, 0, 0)",
+      "bg": "rgb(255, 255, 255)",
+      "border": "rgb(0, 0, 0)",
+      "outline": "rgb(0, 0, 0)",
+      "w": 232,
+      "h": 86.140625,
+      "opacity": "1",
+      "visible": "visible"
+    },
+    "view": {
+      "color": "rgb(255, 255, 255)",
+      "bg": "rgba(5, 0, 73, 0.8)",
+      "border": "rgb(0, 0, 0)",
+      "outline": "rgb(255, 255, 255)",
+      "w": 70.84375,
+      "h": 44,
+      "opacity": "1",
+      "visible": "visible"
+    },
+    "rail": {
+      "color": "rgb(0, 0, 0)",
+      "bg": "rgba(255, 255, 255, 0)",
+      "border": "rgb(0, 0, 0)",
+      "outline": "rgb(0, 0, 0)",
+      "w": 219,
+      "h": 96.65625,
+      "opacity": "1",
+      "visible": "visible"
+    },
+    "search": {
+      "color": "rgb(0, 0, 0)",
+      "bg": "rgb(255, 255, 255)",
+      "border": "rgb(0, 0, 0)",
+      "outline": "rgb(0, 0, 0)",
+      "w": 260,
+      "h": 44,
+      "opacity": "1",
+      "visible": "visible"
+    },
+    "link": {
+      "color": "rgb(0, 0, 159)",
+      "bg": "rgba(255, 255, 255, 0)",
+      "border": "rgb(0, 0, 159)",
+      "outline": "rgb(0, 0, 159)",
+      "w": 0,
+      "h": 0,
+      "opacity": "1",
+      "visible": "visible"
+    }
+  },
+  "forcedFocus": {
+    "outline": "2px solid rgba(5, 0, 73, 0.8)",
+    "shadow": "none"
+  },
+  "reducedMotion": {
+    ".lane.cover": "absent",
+    ".cite-close": "absent",
+    ".ov-frame": "absent",
+    ".card": "0s / 0s",
+    ".mmenu-backdrop": "absent"
+  }
+}

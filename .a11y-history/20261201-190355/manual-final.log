@@ -1,0 +1,91 @@
+{
+  "tabsToFirstCard": 15,
+  "firstCardTab": {
+    "i": 15,
+    "tag": "BUTTON",
+    "cls": "card",
+    "text": "May 2014MinoritiesCow protection vigilantes attack Muslim cattle herders",
+    "label": "May 2014. Religious Minorities. Cow protection vigilantes attack Muslim cattle herders",
+    "role": null,
+    "id": ""
+  },
+  "search": {
+    "expanded": "true",
+    "controlsTargetExists": true,
+    "optionCount": 40,
+    "liveRegionCount": 2,
+    "afterArrowDown": {
+      "tag": "INPUT",
+      "cls": "search",
+      "text": "",
+      "label": "Search events",
+      "role": "combobox",
+      "id": ""
+    },
+    "activeDescendant": "search-results-hdr-opt-0",
+    "afterEnter": {
+      "tag": "BUTTON",
+      "cls": "icon-btn",
+      "text": "",
+      "label": "Close detail panel",
+      "role": null,
+      "id": ""
+    },
+    "drawerOpen": true,
+    "afterEscape": {
+      "tag": "INPUT",
+      "cls": "search",
+      "text": "",
+      "label": "Search events",
+      "role": "combobox",
+      "id": ""
+    }
+  },
+  "drawerBackgroundInert": {
+    "scroller": false,
+    "rail": false,
+    "topbar": false
+  },
+  "menuName": "Menu",
+  "menuBackgroundInert": {
+    "scroller": false,
+    "rail": false,
+    "topbar": true
+  },
+  "overviewTiny": [
+    186,
+    186
+  ],
+  "citations": {
+    "focusables": 661,
+    "newTabLinks": 4,
+    "newTabLinksWithNotice": 4
+  },
+  "reflow320": {
+    "viewport": 320,
+    "bodyOverflowX": false,
+    "rootOverflowX": false,
+    "clippedControls": [],
+    "visibleControlCount": 4,
+    "hiddenControlCount": 2,
+    "fontSizeRoot": "17.6px"
+  },
+  "urdu": {
+    "lang": "ur",
+    "dir": "rtl",
+    "title": "مودی کا دور — ٹائم لائن | Human Rights Watch",
+    "h1": "مودی کا دور · 2014–",
+    "firstCardLabel": "مئی 2014. مذہبی اقلیتیں. گائے کے تحفظ کے نام پر گشت کرنے والی خواتین نے مسلمان گلہ بانی کرنے والوں پر حملہ کیا۔",
+    "firstCardText": "مئی 2014اقلیتیںگائے کے تحفظ کے نام پر گشت کرنے والی خواتین نے مسلمان گلہ بانی کرنے والوں پر حملہ کیا۔",
+    "translatedUiCount": 202
+  },
+  "axCounts": {
+    "link": 1,
+    "banner": 1,
+    "main": 1,
+    "heading": 2,
+    "button": 195,
+    "navigation": 1,
+    "combobox": 1
+  }
+}

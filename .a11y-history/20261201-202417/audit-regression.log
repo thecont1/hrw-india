@@ -1,0 +1,15 @@
+desktop-light-initial {"violations":[],"incomplete":1,"focusables":200,"smallTargets":0,"invalidRefs":0}
+desktop-dark-initial {"violations":[],"incomplete":1,"focusables":200,"smallTargets":0,"invalidRefs":0}
+desktop-bw-initial {"violations":[],"incomplete":1,"focusables":200,"smallTargets":0,"invalidRefs":0}
+desktop-search {"violations":[],"incomplete":1,"focusables":240,"smallTargets":0,"invalidRefs":0}
+desktop-drawer {"violations":[],"incomplete":1,"focusables":205,"smallTargets":0,"invalidRefs":0}
+desktop-menu {"violations":[],"incomplete":1,"focusables":40,"smallTargets":3,"invalidRefs":0}
+desktop-citations {"violations":[],"incomplete":1,"focusables":660,"smallTargets":0,"invalidRefs":0}
+desktop-overview {"violations":[],"incomplete":0,"focusables":26,"smallTargets":0,"invalidRefs":0}
+desktop-hindi {"violations":[],"incomplete":1,"focusables":200,"smallTargets":0,"invalidRefs":0}
+desktop-urdu {"violations":[],"incomplete":1,"focusables":200,"smallTargets":0,"invalidRefs":0}
+mobile-light-initial {"violations":[],"incomplete":1,"focusables":199,"smallTargets":0,"invalidRefs":0}
+mobile-menu {"violations":[],"incomplete":1,"focusables":39,"smallTargets":2,"invalidRefs":0}
+mobile-drawer {"violations":[],"incomplete":1,"focusables":204,"smallTargets":0,"invalidRefs":0}
+standalone-initial {"violations":[],"incomplete":1,"focusables":200,"smallTargets":0,"invalidRefs":0}
+standalone-urdu {"violations":[],"incomplete":1,"focusables":200,"smallTargets":0,"invalidRefs":0}

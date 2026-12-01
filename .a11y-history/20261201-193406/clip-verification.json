@@ -1,0 +1,37 @@
+{
+  "fwd": {
+    "width": 38320,
+    "scrollLeft": 0,
+    "cards": 186,
+    "clips": 30,
+    "labels": 94,
+    "aprilCenter": 410,
+    "firstClipX": 1396,
+    "lastClipX": 37684,
+    "citeSync": {
+      "before": 0,
+      "after": 36880,
+      "moved": true
+    }
+  },
+  "back": {
+    "width": 38320,
+    "scrollLeft": 0,
+    "cards": 186,
+    "clips": 30,
+    "labels": 94,
+    "aprilCenter": 37910,
+    "firstClipX": 36924,
+    "lastClipX": 636,
+    "citeSync": {
+      "before": 0,
+      "after": 711,
+      "moved": true
+    }
+  },
+  "overview": {
+    "clips": 30,
+    "cards": 186,
+    "table": false
+  }
+}

@@ -1,0 +1,308 @@
+{
+  "phase": "3",
+  "generated": "20261201-190355",
+  "build": {
+    "check": "passed: 202 events, 458 endnotes, 255 cited",
+    "nodeSyntax": "passed",
+    "gitDiffCheck": "passed"
+  },
+  "axeStates": [
+    {
+      "state": "desktop-light-initial",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 200,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "desktop-dark-initial",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 200,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "desktop-bw-initial",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 200,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "desktop-search",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 240,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "desktop-drawer",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 205,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "desktop-menu",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 40,
+      "smallTargets": 3,
+      "invalidRefs": 0
+    },
+    {
+      "state": "desktop-citations",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 660,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "desktop-overview",
+      "violations": [],
+      "incomplete": 0,
+      "focusables": 26,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "desktop-hindi",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 200,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "desktop-urdu",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 200,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "mobile-light-initial",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 199,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "mobile-menu",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 39,
+      "smallTargets": 2,
+      "invalidRefs": 0
+    },
+    {
+      "state": "mobile-drawer",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 204,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "standalone-initial",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 200,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    },
+    {
+      "state": "standalone-urdu",
+      "violations": [],
+      "incomplete": 1,
+      "focusables": 200,
+      "smallTargets": 0,
+      "invalidRefs": 0
+    }
+  ],
+  "axeResult": "0 violations in all 15 tested states; color-contrast incomplete items manually evaluated",
+  "manualContrastRatios": {
+    "light ink-3 on citations": "4.52:1",
+    "dark ink-3 on citations": "4.63:1",
+    "light focus/paper": "5.21:1",
+    "dark focus/paper": "6.77:1",
+    "bw ink-3/paper": "9.59:1"
+  },
+  "regressionSuites": {
+    "phase1": "13/13 passed",
+    "phase2": "10/10 passed",
+    "interactionFixes": "5/5 passed"
+  },
+  "lowVision": {
+    "reflow": {
+      "reflow-timeline-320": {
+        "overflow": false,
+        "sw": 320,
+        "cw": 320
+      },
+      "reflow-register-320": {
+        "overflow": false,
+        "sw": 320,
+        "cw": 320
+      },
+      "reflow-timeline-360": {
+        "overflow": false,
+        "sw": 360,
+        "cw": 360
+      },
+      "reflow-register-360": {
+        "overflow": false,
+        "sw": 360,
+        "cw": 360
+      },
+      "reflow-timeline-768": {
+        "overflow": false,
+        "sw": 768,
+        "cw": 768
+      },
+      "reflow-register-768": {
+        "overflow": false,
+        "sw": 768,
+        "cw": 768
+      }
+    },
+    "zoom200Proxy": {
+      "overflow": false,
+      "sw": 640,
+      "cw": 640
+    },
+    "forcedColors": {
+      "card": {
+        "color": "rgb(0, 0, 0)",
+        "bg": "rgb(255, 255, 255)",
+        "border": "rgb(0, 0, 0)",
+        "outline": "rgb(0, 0, 0)",
+        "w": 232,
+        "h": 86.140625,
+        "opacity": "1",
+        "visible": "visible"
+      },
+      "view": {
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgba(5, 0, 73, 0.8)",
+        "border": "rgb(0, 0, 0)",
+        "outline": "rgb(255, 255, 255)",
+        "w": 70.84375,
+        "h": 44,
+        "opacity": "1",
+        "visible": "visible"
+      },
+      "rail": {
+        "color": "rgb(0, 0, 0)",
+        "bg": "rgba(255, 255, 255, 0)",
+        "border": "rgb(0, 0, 0)",
+        "outline": "rgb(0, 0, 0)",
+        "w": 219,
+        "h": 96.65625,
+        "opacity": "1",
+        "visible": "visible"
+      },
+      "search": {
+        "color": "rgb(0, 0, 0)",
+        "bg": "rgb(255, 255, 255)",
+        "border": "rgb(0, 0, 0)",
+        "outline": "rgb(0, 0, 0)",
+        "w": 260,
+        "h": 44,
+        "opacity": "1",
+        "visible": "visible"
+      },
+      "link": {
+        "color": "rgb(0, 0, 159)",
+        "bg": "rgba(255, 255, 255, 0)",
+        "border": "rgb(0, 0, 159)",
+        "outline": "rgb(0, 0, 159)",
+        "w": 0,
+        "h": 0,
+        "opacity": "1",
+        "visible": "visible"
+      }
+    },
+    "forcedFocus": {
+      "outline": "2px solid rgba(5, 0, 73, 0.8)",
+      "shadow": "none"
+    },
+    "reducedMotionStates": {
+      "citations": {
+        ".lane.cover": "0s / 0s",
+        ".cite-close": "0s / 0s",
+        ".cite-sort-cover": "0s / 0s",
+        ".ov-frame": "absent",
+        ".card.flow.flash": "absent",
+        ".mmenu-backdrop": "absent"
+      },
+      "overview": {
+        ".lane.cover": "absent",
+        ".cite-close": "absent",
+        ".cite-sort-cover": "absent",
+        ".ov-frame": "0s / 0s",
+        ".card.flow.flash": "absent",
+        ".mmenu-backdrop": "absent"
+      }
+    },
+    "note": "320/360/768px widths show no document horizontal overflow in Timeline or Register. Overview is intentionally unavailable below its wide-screen minimum and falls back to Timeline."
+  },
+  "keyboard": {
+    "skipFirst": {
+      "cls": "skip-link",
+      "text": "Skip to timeline — use arrow keys to pan"
+    },
+    "skipTarget": {
+      "id": "timeline-content",
+      "cls": "scroller"
+    },
+    "timelineArrows": {
+      "x0": 0,
+      "x1": 460,
+      "x2": 0,
+      "rightMoves": true,
+      "leftMoves": true
+    },
+    "overviewYearKeyboard": {
+      "hairline": true,
+      "active": "2014"
+    }
+  },
+  "overviewPointerEquivalence": {
+    "info": {
+      "id": "e1",
+      "x": 188.43692016601562,
+      "y": 134.99984741210938,
+      "w": 0.99993896484375,
+      "h": 121.99969482421875,
+      "count": 186,
+      "focusables": 13
+    },
+    "preview": {
+      "shown": true,
+      "text": "Event preview26 May 2014Laws & ParliamentModi government takes office with full Lok Sabha majority"
+    },
+    "after": {
+      "view": "timeline",
+      "drawer": true,
+      "active": "icon-btn",
+      "evid": ""
+    },
+    "errors": []
+  },
+  "evidenceBoundary": [
+    "Chromium/Playwright automation only; VoiceOver/Safari and NVDA were not run.",
+    "Axe incomplete contrast entries were SVG month labels and non-text carets; token measurements exceed 4.5:1 for text and 3:1 for focus indication.",
+    "The two or three custom small-target entries in menu scans are inline text links, which are excepted from WCAG 2.5.8.",
+    "Some newly introduced UI strings use English fallback because translation credentials are unavailable.",
+    "Overview miniature events are visual marks rather than 186 tiny tab stops; event access is provided by Timeline, Register, search, and large-stage pointer hit-testing."
+  ]
+}
