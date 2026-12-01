@@ -1371,13 +1371,13 @@
       clearTimeout(tipTimer.current);
       tipTimer.current = null;
     }
-    function showTip(key, label, el) {
+    function showTip(key, label, el, change) {
       if (!el) return;
       cancelTipHide();
       var r = el.getBoundingClientRect();
       var left = Math.max(8, Math.min(r.right + 10, window.innerWidth - OV_TIP_W - 8));
       var above = r.top > 200;
-      setTip({ key: key, label: label, left: left,
+      setTip({ key: key, label: label, change: change || null, left: left,
                pos: above ? { bottom: (window.innerHeight - r.top + 4) + "px" }
                           : { top: (r.top - 4) + "px" } });
     }
@@ -1518,6 +1518,9 @@
               var idxKey = VDEM_LANE[lm.lane.cat];
               var idxSeries = idxKey ? VDEM.lanes[idxKey] : null;
               var idxLabel = idxSeries ? (T["vdem-idx-" + idxKey] || idxSeries.label) : null;
+              var idxA = idxSeries ? idxSeries.values[String(firstVdemYear)] : null;
+              var idxB = idxSeries ? idxSeries.values[String(layout.vdemLast)] : null;
+              var idxChange = idxA != null && idxB != null ? { y0: firstVdemYear, y1: layout.vdemLast, a: idxA, b: idxB, d: idxB - idxA } : null;
               var compact = lm.h * scale < 56;
               return html`<div key=${lm.lane.cat} class=${"ov-cat" + (compact ? " compact" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                   style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}>
@@ -1526,9 +1529,9 @@
                   <span class="ov-cat-name">${compact ? cat.short : cat.plain}</span>
                   ${idxLabel && !compact && html`<span class="ov-cat-idx" tabindex="0"
                       aria-describedby=${tip && tip.key === idxKey ? "ov-idx-tip" : undefined}
-                      onMouseEnter=${function (e) { showTip(idxKey, idxLabel, e.currentTarget); }}
+                      onMouseEnter=${function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); }}
                       onMouseLeave=${function () { hideTip(idxKey, true); }}
-                      onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget); }}
+                      onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); }}
                       onBlur=${function () { hideTip(idxKey); }}>
                     <span class="ov-cat-idx-src">V-Dem</span>${" · " + idxLabel}
                   </span>`}
@@ -1629,7 +1632,7 @@
           </span>
           <span class="ovp-title">${prev.ev.title}</span>
         </div>`}
-        ${activeScrub && scrubRows.length && !prev && html`<div class="ov-scrub" role="status"
+        ${activeScrub && activeScrub.keyboard && scrubRows.length && !prev && html`<div class="ov-scrub" role="status"
             style=${{ left: scrubLeft + "px", top: scrubTop + "px", width: OV_SCORE_W + "px" }}>
           <span class="ovs-year">${fmtYearNum(firstVdemYear) + "–" + fmtYearNum(scrubScoreYear)}</span>
           ${scrubRows.map(function (row) {
@@ -1648,6 +1651,11 @@
             onMouseLeave=${function () { hideTip(tip.key, true); }}
             style=${Object.assign({ left: tip.left + "px", width: OV_TIP_W + "px" }, tip.pos)}>
           <span class="ovt-name">${tip.label}</span>
+          ${tip.change && html`<span class="ovt-change">
+            <span class="ovt-change-label">${fill(T["vdem-tip-change"], { y0: fmtYearNum(tip.change.y0), y1: fmtYearNum(tip.change.y1) })}</span>
+            <span class="ovt-change-delta">${(Math.abs(tip.change.d) < 0.005 ? "±0.00" : (tip.change.d < 0 ? "−" : "+") + Math.abs(tip.change.d).toFixed(2))}</span>
+            <span class="ovt-change-values">${tip.change.a.toFixed(2) + " → " + tip.change.b.toFixed(2)}</span>
+          </span>`}
           <span class="ovt-body">${T["vdem-tip-" + tip.key]}</span>
           <span class="ovt-scale">${T["vdem-tip-scale"]}</span>
         </div>`}

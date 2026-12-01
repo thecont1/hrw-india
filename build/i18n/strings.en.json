@@ -71,6 +71,7 @@
  "vdem-tip-media-speech": "How free speech, media and alternative sources of information are.",
  "vdem-tip-religious-minorities": "How equally social groups enjoy civil liberties and access to power.",
  "vdem-tip-scale": "V-Dem v16 · expert-coded · 0–1, higher is stronger",
+ "vdem-tip-change": "Change {y0}–{y1}",
  "view-register": "Register",
  "view-register-tip": "Read events as a chronological register",
  "register-title": "Register",
