@@ -570,9 +570,6 @@ try {
   .ov-canvas .lane.collapsed.cite:hover{background:var(--cite-ground)}
   .ov-year-bands{position:absolute;left:0;top:0;bottom:0;pointer-events:none}
   .ov-year-band{position:absolute;top:0;bottom:0;background:var(--ink);opacity:.035}
-  .ov-clips{position:absolute;left:0;top:0;bottom:0;pointer-events:none}
-  .ov-clip{position:absolute;top:0;border-left:1px dashed var(--ink-3);border-right:1px dashed var(--ink-3);
-    background:var(--ink);opacity:.12}
   /* the category margin is set at reading size, outside the scale: the
      miniature is a picture of the record, not a second set of controls.
      like the live rail it stays physical left in every direction, so the
@@ -1937,8 +1934,9 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   /* ------------------------------------------------------------------ *
    * Layout
    * ------------------------------------------------------------------ */
-  function buildLayout(all, padLeft) {
+  function buildLayout(all, padLeft, opts) {
     var PAD = padLeft || PAD_LEFT;
+    var clipEmpty = !opts || opts.clipEmpty !== false;
     /* citations are exempt from the crop: the pane is the complete directory,
        reaching back before 2014 and holding the undated statutes too */
     var events = all.filter(function (e) { return e.date >= MIN_DATE || e.category === "Citations"; });
@@ -1975,6 +1973,13 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
        month happens to hold its first card: April 2014 is the boundary in
        both reading directions */
     earliestAbs = +MIN_DATE.slice(0, 4) * 12 + (+MIN_DATE.slice(5, 7) - 1);
+    /* the annual overview owns whole calendar years, including the empty
+       shoulder months before the crop and after the newest event. That is
+       what makes every year column exactly the same width. */
+    if (opts && opts.fullYears) {
+      earliestAbs = Math.floor(earliestAbs / 12) * 12;
+      latestAbs = Math.floor(latestAbs / 12) * 12 + 11;
+    }
     var totalMonths = latestAbs - earliestAbs + 1;
 
     /* empty time is clipped as a run, not month by month: seven silent
@@ -1989,16 +1994,18 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     occupied[earliestAbs] = true;
     var emptyRun = {}, clips = [];
     var a;
-    for (a = earliestAbs; a <= latestAbs;) {
-      if (occupied[a]) { a++; continue; }
-      var runStart = a;
-      while (a <= latestAbs && !occupied[a]) a++;
-      var runEnd = a - 1, runLen = runEnd - runStart + 1;
-      var clipIdx = clips.length;
-      clips.push({ startAbs: runStart, endAbs: runEnd, months: runLen,
-                   startLabel: fmtMonthYear(runStart), endLabel: fmtMonthYear(runEnd) });
-      for (var b = runStart; b <= runEnd; b++) {
-        emptyRun[b] = { width: CLIP_RUN_W / runLen, clip: clipIdx };
+    if (clipEmpty) {
+      for (a = earliestAbs; a <= latestAbs;) {
+        if (occupied[a]) { a++; continue; }
+        var runStart = a;
+        while (a <= latestAbs && !occupied[a]) a++;
+        var runEnd = a - 1, runLen = runEnd - runStart + 1;
+        var clipIdx = clips.length;
+        clips.push({ startAbs: runStart, endAbs: runEnd, months: runLen,
+                     startLabel: fmtMonthYear(runStart), endLabel: fmtMonthYear(runEnd) });
+        for (var b = runStart; b <= runEnd; b++) {
+          emptyRun[b] = { width: CLIP_RUN_W / runLen, clip: clipIdx };
+        }
       }
     }
     var monthMeta = {}, recordW = 0;
@@ -2539,9 +2546,11 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   /* ------------------------------------------------------------------ *
    * TimelineOverview — the whole record on one wide screen.
    *
-   * Not a second layout: the same canvas, the same lane rows, the same
-   * cards and the same axis, drawn once at natural size and shrunk by a
-   * single uniform scale until the entire span fits the window. Nothing
+   * The same lane rows and card sequence, but laid out on the unclipped
+   * month scale: the overview is an annual chart, so every month keeps the
+   * same width and empty time is never compressed away. It is drawn once at
+   * natural size and shrunk by a single uniform scale until the entire span
+   * fits the window. Nothing
    * here scrolls, in either axis, by any gesture. The cards are a few
    * pixels wide by construction, so hover and keyboard focus both raise
    * the same non-interactive preview, and activating one hands the reader
@@ -3017,13 +3026,6 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
                   if (yr.year % 2) return null;
                   return html`<span key=${yr.year} class="ov-year-band"
                       style=${{ left: yr.left + "px", width: (yr.right - yr.left) + "px" }}></span>`;
-                })}
-              </div>
-              <div class="ov-clips" aria-hidden="true">
-                ${layout.clips.map(function (cl) {
-                  return html`<span key=${"ov-clip-" + cl.startAbs} class="ov-clip"
-                      style=${{ left: cl.left + "px", width: Math.max(cl.right - cl.left, 1 / scale) + "px",
-                                height: contentH + "px" }}></span>`;
                 })}
               </div>
               ${rows.map(function (lm) {
@@ -3789,12 +3791,16 @@ function TopBar(props) {
     var pickNonce = sPickNonce[0], bumpPick = sPickNonce[1];
     var ovFocus = useRef(null);
     var overviewPick = useCallback(function (ev) {
+      var live = ev;
+      for (var i = 0; i < allEvents.length; i++) {
+        if (allEvents[i].id === ev.id) { live = allEvents[i]; break; }
+      }
       ovSave.current = null;
       ovRestore.current = null;
-      ovPick.current = ev;
+      ovPick.current = live;
       setOverview(false);
       try { localStorage.setItem("hrw-view", "timeline"); } catch (e) {}
-    }, []);
+    }, [allEvents]);
 
     /* closing the Citations cover is choreographed: the curtain slides back
        down first and only then do the lanes underneath reclaim their state,
@@ -3846,6 +3852,16 @@ function TopBar(props) {
     var scrollRef = useRef(null);
 
     var layout = useMemo(function () { return buildLayout(allEvents, railW); }, [allEvents, railW]);
+    /* the overview is an annual chart, not a compressed reading canvas: it
+       keeps every month at the full scale so equal years keep equal widths.
+       It lays out copies because buildLayout writes card positions onto the
+       event objects it receives; the live timeline must keep its own. */
+    var overviewEvents = useMemo(function () {
+      return allEvents.map(function (ev) { return Object.assign({}, ev); });
+    }, [allEvents]);
+    var overviewLayout = useMemo(function () {
+      return buildLayout(overviewEvents, railW, { clipEmpty: false, fullYears: true });
+    }, [overviewEvents, railW]);
 
     /* open on the reader's saved view once the record exists to draw it.
        Timeline is the default; the overview returns only on a wide screen,
@@ -5005,8 +5021,8 @@ function TopBar(props) {
         </button>
       </div>`}
 
-      ${overview && layout && html`<${TimelineOverview}
-        layout=${layout} railW=${railW} headH=${headH} lang=${lang}
+      ${overview && overviewLayout && html`<${TimelineOverview}
+        layout=${overviewLayout} railW=${railW} headH=${headH} lang=${lang}
         onPick=${overviewPick} />`}
       </main>
       `}
