@@ -33,8 +33,8 @@ try {
   /* the reader's chosen direction of time is settled before the first
      layout, so a returning reader never watches the record turn around */
   var d = localStorage.getItem("hrw-time");
-  document.documentElement.setAttribute("data-time", d === "fwd" ? "fwd" : "back");
-} catch (e) { document.documentElement.setAttribute("data-time", "back"); }
+  document.documentElement.setAttribute("data-time", d === "back" ? "back" : "fwd");
+} catch (e) { document.documentElement.setAttribute("data-time", "fwd"); }
 </script>
 <link rel="preload" href="/fraunces.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
@@ -295,7 +295,7 @@ __FONTS__
   .copyright a:hover{color:var(--hrw);border-bottom-color:var(--hrw)}
 
   /* ---------- scroller ---------- */
-  .scroller{position:absolute;inset:0;z-index:10;overflow:auto;cursor:grab;
+  .scroller{position:absolute;inset:0;z-index:10;overflow:auto;cursor:grab;direction:ltr;
     scrollbar-color:var(--rule-2) var(--paper-2)}
   .scroller.dragging{cursor:grabbing}
   .scroller::-webkit-scrollbar{width:10px;height:10px}
@@ -316,10 +316,9 @@ __FONTS__
      compositor moves rows and lanes as one surface and a fast fling can never
      tear them apart. they pin beneath the fixed rail chrome, above the lanes,
      below the axis band */
-  /* the anchor spans the canvas width in an LTR context of its own, so the
-     sticky column physically starts at the canvas's left edge even when the
-     page runs right-to-left — without it the column would flow from the
-     canvas's right end in RTL and the pin could never engage */
+  /* the anchor spans the canvas width in an LTR context of its own, keeping
+     the sticky category column physically at the canvas's left edge in every
+     language */
   .rail-rows-anchor{direction:ltr;pointer-events:none}
   .rail-rows-inner{position:sticky;left:0;z-index:7;width:var(--rail-w);
     background:var(--paper);border-right:1px solid var(--rule);
@@ -371,7 +370,7 @@ __FONTS__
   /* the open Citations panel is a fixed reading surface: endnotes flow down
      newspaper columns and the columns run sideways, newest first — there is
      no vertical scroll because every column is exactly the panel's height */
-  .lane.cover{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--cite-ground);overflow-x:auto;overflow-y:hidden;
+  .lane.cover{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--cite-ground);overflow-x:auto;overflow-y:hidden;direction:ltr;
     border-top:3px solid var(--lane);border-bottom:2px solid var(--lane);
     box-shadow:0 -14px 34px var(--sh-md);scrollbar-width:thin;
     scrollbar-color:var(--rule-2) transparent;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
@@ -804,17 +803,16 @@ __FONTS__
   }
 
   /* ---------- rtl (Urdu) ---------------------------------------------
-     the timeline geometry mirrors in the layout itself; here the chrome
-     follows: the rail moves to the right — exactly where the mirrored
-     canvas padding leaves it room — the drawer enters from the left,
-     and the copyright line takes the opposite corner */
-  [dir="rtl"] .rail{left:auto;right:0}
-    [dir="rtl"] .copyright{right:auto;left:var(--s-4);text-align:left}
+     the chronology and its category rail stay put; only loose chrome
+     follows the script here: the drawer enters from the left and the
+     copyright line takes the opposite corner */
+  [dir="rtl"] .copyright{right:auto;left:var(--s-4);text-align:left}
   [dir="rtl"] .drawer{right:auto;left:0;border-left:none;border-right:1px solid var(--rule);
     box-shadow:18px 0 42px var(--sh-md);transform:translateX(-102%)}
   [dir="rtl"] .drawer.open{transform:translateX(0)}
   [dir="rtl"] .rail-count{margin-left:0;margin-inline-start:auto}
   [dir="rtl"] .card-cat{order:-1;margin-left:auto}
+  [dir="rtl"] .scroller .card,[dir="rtl"] .lane.cover .card{direction:rtl}
 
   /* ---------- script-aware typography ----------
      Latin metrics don't fit the Indic scripts: vowel signs and conjuncts

@@ -250,38 +250,31 @@
   }
 
   /* ---- direction --------------------------------------------------- *
-     Urdu mirrors the timeline: the newest month stands at the right and
-     time flows leftward, the way the reader reads. Positions are mirrored
-     arithmetically in buildLayout; scrolling is handled in virtual units —
-     v is the distance travelled from the opening end, positive into the
-     record, whichever direction the page reads. In RTL browsers scrollLeft
-     runs negative, so v is simply its negation. */
-  var IS_RTL = false;
-  /* which way time runs is the reader's to choose, and independent of the
-     way the page reads. Backward — the default — opens on the newest month
-     and travels into the past; Forward opens on the oldest and travels
-     toward today. Both are mirrored again for a right-to-left script, so
-     the two flips cancel: what matters is which end holds the older years,
-     and that is `mirrored()`, never IS_RTL alone. */
+     Time direction is the reader's choice, never the script's. Forward —
+     the default — opens on the oldest month and travels toward today;
+     Backward opens on the newest and travels into the past. The timeline and
+     citations cover are LTR data surfaces in every language, so scrolling
+     uses ordinary left-origin coordinates everywhere; script direction
+     belongs to the text inside them, not to the chronology beneath them. */
   var TIME_FWD = false;
   try {
     TIME_FWD = document.documentElement.getAttribute("data-time") === "fwd";
   } catch (e) {}
-  function mirrored() { return IS_RTL !== TIME_FWD; }
+  function mirrored() { return TIME_FWD; }
   /* px per title line, for line-count fitting: Indic scripts stack vowel
      signs and conjuncts far above and below the line, so their line-height
      is taller (see the script-aware typography rules in the stylesheet);
      Nastaliq Urdu is deepest of all. Mutated by the language loader. */
   var TITLE_LH = 21.5;
   function titleLHFor(code) { return code === "ur" ? 34.5 : (code === "en" ? 21.5 : 24.5); }
-  function vGet(el) { return IS_RTL ? -el.scrollLeft : el.scrollLeft; }
-  function vSet(el, v) { el.scrollLeft = IS_RTL ? -v : v; }
-  function physToV(el, x) { return IS_RTL ? el.scrollWidth - x : x; }
+  function vGet(el) { return el.scrollLeft; }
+  function vSet(el, v) { el.scrollLeft = v; }
+  function physToV(el, x) { return x; }
 
-  /* scroll so that virtual position v lands at the viewport's edge —
+  /* scroll so that canvas position v lands at the viewport's edge —
      callers compute v from physical x through physToV, one formula both ways */
   function scrollToX(el, v) {
-    el.scrollTo({ left: IS_RTL ? -Math.max(0, v) : Math.max(0, v), behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    el.scrollTo({ left: Math.max(0, v), behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }
 
   /* `color` paints fills (card rules, lane stripes); `ink` is the >=4.5:1 text variant.
@@ -580,11 +573,10 @@
                    boundary: PAD + (jOff + 1) * MONTH_W });
     }
 
-    /* Urdu reads right to left, so time does too; a reader who chose Forward
-       has asked for the opposite order again. Either flip mirrors every
-       physical x about the canvas, and the two together cancel. Scroll
-       positions are unaffected here — the virtual scroll abstraction handles
-       those — this transform is purely geometric. */
+    /* Forward asks for the opposite order: every physical x mirrors about
+       the canvas. Script direction never joins that calculation. Scroll
+       positions are unaffected here — the scroll abstraction handles those —
+       this transform is purely geometric. */
     if (mirrored()) {
       lanes.forEach(function (l) {
         l.cards.forEach(function (ev) {
@@ -719,8 +711,8 @@
     var xAt = function (i) { return L.totalMonths > 1 ? x0 + (x1 - x0) * i / (L.totalMonths - 1) : x0; };
     var ticks = [];
     for (var i = 0; i < L.totalMonths; i++) ticks.push(i);
-    /* the rule stops where the category margin begins; the overview mirrors
-       that margin to the far end in RTL, so the end is a parameter too */
+    /* the rule stops where the category margin begins, so the end is a
+       parameter too */
     var xEnd = props.right != null ? props.right : L.totalWidth;
     return html`
       <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
@@ -2148,7 +2140,7 @@ function TopBar(props) {
         if (e.deltaMode === 1) d *= 18;
         else if (e.deltaMode === 2) d *= el.clientWidth;
         var horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-        vSet(el, vGet(el) + (horiz ? (IS_RTL ? -e.deltaX : e.deltaX) : d));
+        vSet(el, vGet(el) + (horiz ? e.deltaX : d));
       };
       el.addEventListener("wheel", onWheel, { passive: false });
       return function () { el.removeEventListener("wheel", onWheel); };
@@ -2177,8 +2169,8 @@ function TopBar(props) {
       /* the overview can still be holding the screen — the header stays
          reachable above it, so a keyboard reader can turn the record around
          from inside the miniature. its saved return position is in the same
-         virtual units and must turn with everything else, or exiting the
-         overview would set the reader down on the mirrored month */
+         scroll coordinates and must turn with everything else, or exiting
+         the overview would set the reader down on the mirrored month */
       timeFlip.current = {
         v: el ? vGet(el) : 0,
         ov: ovSave.current ? ovSave.current.v : null
@@ -2246,7 +2238,6 @@ function TopBar(props) {
         appliedPack.current = null;
         document.documentElement.setAttribute("lang", "en");
         document.documentElement.setAttribute("dir", "ltr");
-        IS_RTL = false;
         TITLE_LH = titleLHFor("en");
         setLang("en");
         setLangLoading(false);
@@ -2254,9 +2245,9 @@ function TopBar(props) {
         setAllEvents(function (a) { return a.slice(); });
         return;
       }
-      /* the current locale stays fully active while the pack travels: text,
-         direction and geometry commit together when it arrives — the page
-         is never half one language and half another, and the preference is
+      /* the current locale stays fully active while the pack travels: text
+         and script direction commit together when it arrives — the page is
+         never half one language and half another, and the preference is
          only remembered once it has actually applied */
       setLangLoading(true);
       var packSrc = EMBEDDED_PACKS[code]
@@ -2268,7 +2259,6 @@ function TopBar(props) {
           if (seq !== langSeq.current) return;
           document.documentElement.setAttribute("lang", code);
           document.documentElement.setAttribute("dir", meta ? meta.dir : "ltr");
-          IS_RTL = !!(meta && meta.dir === "rtl");
           TITLE_LH = titleLHFor(code);
           applyPack(pack);
           applyEventText(allEvents, pack);
@@ -2276,7 +2266,7 @@ function TopBar(props) {
           setLang(code);
           setLangLoading(false);
           try { localStorage.setItem("hrw-lang", code); } catch (e) {}
-          citeMapRef.current = null;   /* direction flipped — the column coordinates mean nothing */
+          citeMapRef.current = null;   /* text direction changed — measure the columns afresh */
           setAllEvents(function (a) { return a.slice(); });
         })
         .catch(function (err) {
@@ -2319,7 +2309,7 @@ function TopBar(props) {
         if (e.deltaMode === 1) d *= 18;
         else if (e.deltaMode === 2) d *= cover.clientWidth;
         var horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
-        vSet(cover, vGet(cover) + (horiz ? (IS_RTL ? -e.deltaX : e.deltaX) : d));
+        vSet(cover, vGet(cover) + (horiz ? e.deltaX : d));
       };
       cover.addEventListener("wheel", onCoverWheel, { passive: false });
       return function () { cover.removeEventListener("wheel", onCoverWheel); };
@@ -2564,9 +2554,9 @@ function TopBar(props) {
     }, [selected, pickNonce]);
 
     /* explicit dismissal puts the reader back exactly where they stood:
-       both axes, in virtual units so RTL returns to the same month, and
-       focus home to the toggle. runs after the live surface has rendered
-       and released its inert flags */
+       both axes in ordinary left-origin scroll coordinates, and focus home
+       to the toggle. runs after the live surface has rendered and released
+       its inert flags */
     useEffect(function () {
       var r = ovRestore.current;
       if (!r) return;
@@ -2771,14 +2761,9 @@ function TopBar(props) {
       if (!map || !map.length) return;
       var inset = 30;              /* judge the month a little inside the panel's leading edge */
       /* the window's leading edge in the map's own coordinates. the map is
-         measured from the flow's left edge and does not move with scroll;
-         in RTL the flow anchors at the reading-start (right) edge and the
-         record runs negative, so the window's right edge sits at
-         clientWidth + scrollLeft (scrollLeft runs negative) — never at
-         scrollWidth + scrollLeft, which is a left-origin coordinate the
-         map does not speak */
-      var edge = IS_RTL ? cover.clientWidth + cover.scrollLeft - inset
-                        : cover.scrollLeft + inset;
+         measured from the flow's left edge and does not move with scroll,
+         so the leading edge is simply the scroll offset plus the inset */
+      var edge = cover.scrollLeft + inset;
       var absF;
       if (edge <= map[0].x) absF = map[0].abs;
       else if (edge >= map[map.length - 1].x) absF = map[map.length - 1].abs;
@@ -2789,18 +2774,16 @@ function TopBar(props) {
         var frac = b.x > a.x ? (edge - a.x) / (b.x - a.x) : 0;
         absF = a.abs + (b.abs - a.abs) * frac;
       }
-      /* positions on the main canvas are mirrored for RTL and for a Forward
-         reading order — the same virtual formula then places the month at the
-         leading edge either way */
+      /* positions on the main canvas are mirrored only for a Forward
+         reading order — the same left-origin formula then places the month
+         at the leading edge either way */
       var mxLtr = layout.pad + (layout.latestAbs - absF) * MONTH_W;
       /* the month cell's physical leading edge. Mirroring swaps the cell's
          edges — totalWidth - mxLtr is its RIGHT edge in a mirrored canvas —
-         and an RTL eye enters from the right whatever the time order. Take
-         the left edge in LTR and the right edge in RTL, so the month under
-         the panel's leading edge is the month the axis shows, in all four
-         IS_RTL × TIME_FWD combinations. */
+         so translate the cell first and then use its left edge in every
+         language. */
       var cellLeft = mirrored() ? layout.totalWidth - mxLtr - MONTH_W : mxLtr;
-      var mxPhys = IS_RTL ? cellLeft + MONTH_W : cellLeft;
+      var mxPhys = cellLeft;
       var maxV = el.scrollWidth - el.clientWidth;
       var v = Math.max(0, Math.min(maxV, physToV(el, mxPhys) - inset));
       vSet(el, v);
