@@ -15,9 +15,9 @@ pattern — the sheer accumulation of it, year after year — lands all at once.
 ## What you can do with it
 
 - **Take in the whole shape at a glance** — twelve years of democratic
-  backsliding as one continuous canvas, newest first by default
-- **Read it in your own order** — turn time around in the options menu and walk
-  from 2014 toward today; the timeline keeps your place and remembers the choice
+  backsliding as one continuous canvas, chronological by default
+- **Read it in your own order** — start in 2014 by default, or turn time
+  around in the options menu; the timeline keeps your place and remembers the choice
 - **Read closely** — 202 events, each with its date, the institutions involved,
   and a summary drawn from the report
 - **Follow the evidence** — every claim carries the report's own endnotes:

@@ -33,8 +33,8 @@ try {
   /* the reader's chosen direction of time is settled before the first
      layout, so a returning reader never watches the record turn around */
   var d = localStorage.getItem("hrw-time");
-  document.documentElement.setAttribute("data-time", d === "fwd" ? "fwd" : "back");
-} catch (e) { document.documentElement.setAttribute("data-time", "back"); }
+  document.documentElement.setAttribute("data-time", d === "back" ? "back" : "fwd");
+} catch (e) { document.documentElement.setAttribute("data-time", "fwd"); }
 </script>
 <link rel="preload" href="/fraunces.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
@@ -149,6 +149,7 @@ __FONTS__
   /* the root keeps the browser's 16px so every rem token resolves against it —
      putting a rem font-size on html would compound the scale */
   html{font-size:110%;-webkit-text-size-adjust:100%}
+  html:lang(ur){font-size:135%}
   body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--paper);
     color:var(--ink);font-family:var(--sans);font-size:var(--t-small);line-height:1.5;
     -webkit-font-smoothing:antialiased;font-kerning:normal;font-optical-sizing:auto;
@@ -162,13 +163,13 @@ __FONTS__
 
   /* ---------- masthead ---------- */
   .topbar{position:fixed;top:0;left:0;right:0;height:74px;z-index:40;display:flex;align-items:center;
-    gap:var(--s-4);padding:0 var(--s-4) 12px;background:var(--glass);backdrop-filter:blur(14px);
+    direction:ltr;gap:var(--s-4);padding:0 var(--s-4) 12px;background:var(--glass);backdrop-filter:blur(14px);
     -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
   .masthead{min-width:0;flex:1 1 auto;display:flex;align-items:center}
   .masthead-title{margin:-.16em 0;font-family:var(--serif);font-weight:600;font-size:1.68rem;line-height:1.3;
     letter-spacing:-.018em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     padding:.16em 0}
-  .masthead-span{font-weight:400;color:var(--ink-3);letter-spacing:-.01em}
+  .masthead-span{font-weight:400;color:var(--ink-3);letter-spacing:-.01em;direction:ltr;unicode-bidi:isolate}
   .tools{flex:0 0 auto;display:flex;align-items:center;gap:var(--s-2)}
 
   /* ---------- custom dropdowns ----------
@@ -273,7 +274,8 @@ __FONTS__
   .colophon{margin:0;flex:1 1 auto;min-width:0;font-family:var(--label);font-size:var(--t-micro);
     font-weight:400;line-height:1.45;color:var(--ink-2)}
   .colophon em{font-style:italic}
-  .reset-btn{background:var(--hrw-veil);border:1px solid var(--hrw-edge);color:var(--hrw);cursor:pointer;
+  .reset-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+    background:var(--hrw-veil);border:1px solid var(--hrw-edge);color:var(--hrw);cursor:pointer;
     font-family:var(--label);font-size:var(--t-small);font-weight:700;letter-spacing:.04em;
     padding:8px 10px;border-radius:6px;white-space:nowrap;transition:background var(--fast) var(--ease)}
   /* fixed width sized to the longest localized label — tamil கருப்பு-வெள்ளை
@@ -294,7 +296,7 @@ __FONTS__
   .copyright a:hover{color:var(--hrw);border-bottom-color:var(--hrw)}
 
   /* ---------- scroller ---------- */
-  .scroller{position:absolute;inset:0;z-index:10;overflow:auto;cursor:grab;
+  .scroller{position:absolute;inset:0;z-index:10;overflow:auto;cursor:grab;direction:ltr;
     scrollbar-color:var(--rule-2) var(--paper-2)}
   .scroller.dragging{cursor:grabbing}
   .scroller::-webkit-scrollbar{width:10px;height:10px}
@@ -307,7 +309,7 @@ __FONTS__
   /* sticky bars inside the canvas: the Citations cover hangs under the header,
      the axis band is pinned to the top of the footer zone — both scroll
      horizontally with the months but never move vertically */
-  .stick-axis{position:sticky;z-index:4;height:0;overflow:hidden;background:var(--paper)}
+  .stick-axis{position:sticky;z-index:8;height:0;overflow:hidden;background:var(--paper)}
   .flow-space{width:100%}
 
   /* the category rail labels ride the same vertical scroll as the lanes —
@@ -315,10 +317,9 @@ __FONTS__
      compositor moves rows and lanes as one surface and a fast fling can never
      tear them apart. they pin beneath the fixed rail chrome, above the lanes,
      below the axis band */
-  /* the anchor spans the canvas width in an LTR context of its own, so the
-     sticky column physically starts at the canvas's left edge even when the
-     page runs right-to-left — without it the column would flow from the
-     canvas's right end in RTL and the pin could never engage */
+  /* the anchor spans the canvas width in an LTR context of its own, keeping
+     the sticky category column physically at the canvas's left edge in every
+     language */
   .rail-rows-anchor{direction:ltr;pointer-events:none}
   .rail-rows-inner{position:sticky;left:0;z-index:7;width:var(--rail-w);
     background:var(--paper);border-right:1px solid var(--rule);
@@ -370,7 +371,7 @@ __FONTS__
   /* the open Citations panel is a fixed reading surface: endnotes flow down
      newspaper columns and the columns run sideways, newest first — there is
      no vertical scroll because every column is exactly the panel's height */
-  .lane.cover{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--cite-ground);overflow-x:auto;overflow-y:hidden;
+  .lane.cover{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--cite-ground);overflow-x:auto;overflow-y:hidden;direction:ltr;
     border-top:3px solid var(--lane);border-bottom:2px solid var(--lane);
     box-shadow:0 -14px 34px var(--sh-md);scrollbar-width:thin;
     scrollbar-color:var(--rule-2) transparent;animation:cover-in .7s cubic-bezier(.5,0,.75,0)}
@@ -435,7 +436,7 @@ __FONTS__
 
   /* ---------- search ---------- */
   .search-wrap{position:relative;flex:0 1 auto;display:flex;align-items:center;min-width:0}
-  .search{width:260px;max-width:26vw;background:var(--surface);border:1px solid var(--rule-2);color:var(--ink);
+  .search{width:260px;max-width:26vw;min-height:44px;background:var(--surface);border:1px solid var(--rule-2);color:var(--ink);
     font-family:var(--sans);font-size:var(--t-small);line-height:1;padding:8px 10px;border-radius:6px;
     -webkit-appearance:none;appearance:none}
   .search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
@@ -492,7 +493,6 @@ __FONTS__
   .d-text{font-family:var(--sans);font-weight:400;font-size:var(--t-read);line-height:1.7;color:var(--ink-2);
     max-width:58ch}
   .cite-block{border-top:1px solid var(--rule);padding-top:16px;margin-top:2px}
-  .cite-note{font-family:var(--sans);font-size:var(--t-small);line-height:1.5;color:var(--ink-3);margin-bottom:12px}
   .cite-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
   .cite-item{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;
     background:var(--paper);border:1px solid var(--rule-2);border-left:3px solid var(--hrw);
@@ -516,7 +516,7 @@ __FONTS__
   .pos{font-family:var(--mono);font-size:var(--t-cap);line-height:1;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
 
-  /* ---------- desktop overview (>1024px) ----------
+  /* ---------- overview (768px and wider) ----------
      one uniform scale of the real canvas, centred, with nothing that
      scrolls. the region sits above the whole live surface — drawer
      included — and the masthead is lifted above it so the reader can
@@ -524,11 +524,11 @@ __FONTS__
   [data-overview="on"] .topbar{z-index:103}
   .ov-region{position:fixed;inset:0;z-index:102;background:var(--paper);
     --ov-margin:176px;
-    padding:calc(var(--header-h) + var(--s-4)) var(--s-5) var(--s-5);
+    padding:var(--header-h) 0 var(--s-5) 0;
     overflow:hidden;overscroll-behavior:none;touch-action:none}
-  .ov-frame{display:flex;height:100%;animation:ov-rise .28s var(--ease)}
+  .ov-frame{position:relative;height:100%;animation:ov-rise .28s var(--ease)}
   @keyframes ov-rise{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
-  .ov-stage{position:relative;flex:1 1 auto;min-width:0;height:100%;overflow:hidden;
+  .ov-stage{position:absolute;left:var(--ov-margin);top:0;right:0;bottom:0;overflow:hidden;
     overscroll-behavior:none;touch-action:none}
   .ov-canvas{position:absolute;left:0;top:0;transform-origin:0 0;
     background:var(--paper);overflow:hidden}
@@ -537,20 +537,31 @@ __FONTS__
   .ov-canvas .lane.collapsed.cite{background:var(--cite-ground)}
   .ov-canvas .lane.collapsed:hover{background:var(--paper-2)}
   .ov-canvas .lane.collapsed.cite:hover{background:var(--cite-ground)}
+  .ov-year-bands{position:absolute;left:0;top:0;bottom:0;pointer-events:none}
+  .ov-year-band{position:absolute;top:0;bottom:0;background:var(--ink);opacity:.035}
   /* the category margin is set at reading size, outside the scale: the
-     miniature is a picture of the record, not a second set of controls */
-  .ov-margin{position:relative;flex:0 0 var(--ov-margin);height:100%}
-  .ov-margin-rule{position:absolute;inset-inline-end:0;width:1px;background:var(--rule)}
-  .ov-cat{position:absolute;left:0;right:0;display:flex;align-items:flex-start;gap:7px;
+     miniature is a picture of the record, not a second set of controls.
+     like the live rail it stays physical left in every direction, so the
+     colour spine does not jump when the views change */
+  .ov-margin{position:absolute;left:0;top:0;bottom:0;width:var(--ov-margin);direction:ltr}
+  .ov-margin-rule{position:absolute;right:0;width:1px;background:var(--rule)}
+  .ov-cat{position:absolute;left:0;right:0;display:flex;align-items:center;gap:7px;
     padding-inline-end:var(--s-3);overflow:hidden}
-  .ov-cat-stripe{flex:0 0 3px;align-self:stretch;border-radius:2px;opacity:.9}
-  .ov-cat-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:1px}
+  .ov-cat-stripe{flex:0 0 4px;align-self:stretch}
+  .ov-cat-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
   .ov-cat-name{font-family:var(--label);font-size:var(--t-cap);
     font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);
     line-height:1.3}
-  /* the index the lane's curve plots, at rest below the category name */
-  .ov-cat-idx{font-family:var(--label);font-size:var(--t-micro);font-weight:500;
-    color:var(--ink-3);line-height:1.3}
+  .ov-cat.compact{align-items:center}
+  .ov-cat.compact .ov-cat-text{padding-top:0}
+  .ov-cat.compact .ov-cat-name{font-size:var(--t-micro);letter-spacing:.05em;line-height:1.1}
+  /* the index the lane's curve plots: a separate reading from the event
+     record, attributed to V-Dem and underlined as a tooltip affordance */
+  .ov-cat-idx{align-self:flex-start;font-family:var(--label);font-size:var(--t-micro);font-weight:500;
+    color:var(--ink-3);line-height:1.3;cursor:help;
+    text-decoration:underline dotted;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+  .ov-cat-idx:hover,.ov-cat-idx:focus-visible{color:var(--ink-2)}
+  .ov-cat-idx-src{font-family:var(--mono);font-weight:600}
   .ov-cat-count{flex:0 0 auto;font-family:var(--mono);font-size:var(--t-micro);font-weight:500;
     color:var(--ink-3);font-variant-numeric:tabular-nums;line-height:1.6}
   /* lane rules, drawn unscaled so a hairline stays a hairline */
@@ -559,17 +570,27 @@ __FONTS__
   .ov-rule.base{background:var(--rule-2)}
   /* the year scale, set at reading size directly under the record and
      aligned to the same x geometry the marks use */
-  .ov-years{position:absolute;left:0;right:0;height:42px;pointer-events:none}
+  .ov-years{position:absolute;left:0;right:0;height:48px;pointer-events:none}
   .ov-year{position:absolute;top:7px;text-align:center;font-family:var(--mono);
     font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
     font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;overflow:hidden}
+  .ov-year-choice{appearance:none;border:0;background:transparent;top:0;height:26px;
+    padding:7px 0 0;cursor:pointer;pointer-events:auto;line-height:1.2}
+  .ov-year-choice:hover{color:var(--ink)}
+  .ov-year-choice:focus-visible{outline:none;box-shadow:var(--focus);border-radius:2px}
+  .ov-year-choice[aria-pressed="true"]{color:var(--ink);font-weight:700}
   .ov-year-tick{position:absolute;top:0;width:1px;height:5px;background:var(--rule-2)}
+  /* the one-line reading key: quiet enough not to become chart furniture,
+     but present before the first hover so the curves never read as density */
+  .ov-vdem-caption{position:absolute;inset-inline-end:2px;top:27px;max-width:min(68ch,72%);
+    font-family:var(--sans);font-size:var(--t-micro);font-weight:500;line-height:1.2;
+    color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* a miniature card is a few pixels wide. its ring is drawn in canvas
      units so the same scale that shrinks the card keeps the ring visible.
      the mark carries the category hue as a fill: at this scale the live
      card's hairline border and 3px bar would both round away to nothing */
   .ov-canvas .card{background:var(--edge);border-color:var(--edge);box-shadow:none;
-    border-radius:1px;min-height:0}
+    border-radius:0;min-height:0}
   .ov-canvas .card .bar,.ov-canvas .card .card-meta,.ov-canvas .card .card-title{visibility:hidden}
   .ov-canvas .card:hover{background:var(--edge);box-shadow:0 0 0 var(--ov-ring) var(--edge);z-index:8}
   .ov-canvas .card:focus-visible{outline:none;background:var(--hrw);
@@ -595,13 +616,32 @@ __FONTS__
      a pointer event, so marks stay clickable and drag-scrolling passes
      straight through */
   .vdem-ribbon{position:absolute;left:0;top:0;display:block;pointer-events:none}
+  .vdem-base,.vdem-line{transition:stroke-opacity var(--fast) var(--ease)}
   .ov-hairline{position:absolute;width:1px;background:var(--ink);opacity:.3;pointer-events:none}
-  .ov-scrub{position:fixed;z-index:3;pointer-events:none;display:flex;align-items:baseline;gap:8px;
-    background:var(--surface);border:1px solid var(--rule-2);border-left:3px solid var(--hrw);
-    border-radius:8px;box-shadow:0 18px 48px var(--sh-lg);padding:8px 12px}
+  .ov-scrub{position:fixed;z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:6px;
+    background:var(--surface);border:1px solid var(--ink);
+    border-radius:0;box-shadow:0 18px 48px var(--sh-lg);padding:10px 12px}
   .ovs-year{font-family:var(--mono);font-size:var(--t-micro);font-weight:700;color:var(--ink-3);
-    font-variant-numeric:tabular-nums;flex:0 0 auto}
-  .ovs-say{font-family:var(--sans);font-size:var(--t-small);line-height:1.35;color:var(--ink)}
+    font-variant-numeric:tabular-nums;flex:0 0 auto;padding-bottom:2px}
+  .ovs-row{display:grid;grid-template-columns:7px minmax(0,1fr) auto auto;align-items:baseline;gap:7px}
+  .ovs-dot{width:7px;height:7px;border-radius:1.5px;align-self:center}
+  .ovs-lane{font-family:var(--sans);font-size:var(--t-small);line-height:1.25;color:var(--ink);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ovs-delta,.ovs-values{font-family:var(--mono);font-size:var(--t-micro);font-weight:650;
+    color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ovs-values{font-weight:500;color:var(--ink-3)}
+  /* the index tooltip: what one V-Dem reading measures. unlike the transient
+     card preview, it accepts the pointer so its text can be read closely and
+     the hover bridge can reach it without the tooltip vanishing underhand */
+  .ov-tip{position:fixed;z-index:3;pointer-events:auto;display:flex;flex-direction:column;gap:4px;
+    background:var(--surface);border:1px solid var(--rule-2);
+    border-radius:8px;box-shadow:0 18px 48px var(--sh-lg);padding:10px 12px}
+  .ov-tip::before{content:"";position:absolute;inset:-8px -12px}
+  .ovt-name{font-family:var(--label);font-size:var(--t-cap);font-weight:700;
+    letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);line-height:1.3}
+  .ovt-body{font-family:var(--sans);font-size:var(--t-small);line-height:1.4;color:var(--ink)}
+  .ovt-scale{font-family:var(--mono);font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
+    font-variant-numeric:tabular-nums}
 
   /* ---------- empty / error states ---------- */
   .empty{position:absolute;left:var(--rail-w);right:0;top:var(--header-h);bottom:0;z-index:12;display:flex;
@@ -611,6 +651,12 @@ __FONTS__
     letter-spacing:-.01em}
   .empty-body{font-family:var(--sans);font-size:var(--t-body);line-height:1.65;margin:0;max-width:52ch;color:var(--ink-2)}
   .empty-body code{font-family:var(--mono);font-size:var(--t-small);background:var(--paper-2);padding:1px 4px;border-radius:3px}
+
+  /* the overview's margin is a desktop luxury. on tablets and large phones
+     turned sideways it narrows, but the label column never disappears */
+  @media (min-width:768px) and (max-width:1024px){
+    .ov-region{--ov-margin:132px;padding:var(--header-h) 0 var(--s-4) 0}
+  }
 
   /* ---------- wide band (>1024px) ----------
      the hamburger carries the options at every width, so the desktop
@@ -751,24 +797,23 @@ __FONTS__
     .rail-row{min-height:44px}
   }
   @media (prefers-reduced-motion:reduce){
-    .card,.drawer,.rail-row,.reset-btn,.search{transition:none}
+    .card,.drawer,.rail-row,.reset-btn,.search,.vdem-base,.vdem-line{transition:none}
     .lane.cover,.cite-close{animation:none}
     .ov-frame{animation:none}
     .rail,.rail::before,.rail .rail-text,.rail .rail-caret,.rail .rail-foot{transition:none}
   }
 
   /* ---------- rtl (Urdu) ---------------------------------------------
-     the timeline geometry mirrors in the layout itself; here the chrome
-     follows: the rail moves to the right — exactly where the mirrored
-     canvas padding leaves it room — the drawer enters from the left,
-     and the copyright line takes the opposite corner */
-  [dir="rtl"] .rail{left:auto;right:0}
-    [dir="rtl"] .copyright{right:auto;left:var(--s-4);text-align:left}
+     the chronology and its category rail stay put; only loose chrome
+     follows the script here: the drawer enters from the left and the
+     copyright line takes the opposite corner */
+  [dir="rtl"] .copyright{right:auto;left:var(--s-4);text-align:left}
   [dir="rtl"] .drawer{right:auto;left:0;border-left:none;border-right:1px solid var(--rule);
     box-shadow:18px 0 42px var(--sh-md);transform:translateX(-102%)}
   [dir="rtl"] .drawer.open{transform:translateX(0)}
   [dir="rtl"] .rail-count{margin-left:0;margin-inline-start:auto}
   [dir="rtl"] .card-cat{order:-1;margin-left:auto}
+  [dir="rtl"] .scroller .card,[dir="rtl"] .lane.cover .card{direction:rtl}
 
   /* ---------- script-aware typography ----------
      Latin metrics don't fit the Indic scripts: vowel signs and conjuncts
@@ -837,7 +882,11 @@ __FONTS__
   :lang(hi) .ov-cat-name,:lang(bn) .ov-cat-name,:lang(mr) .ov-cat-name,
   :lang(te) .ov-cat-name,:lang(ta) .ov-cat-name,:lang(gu) .ov-cat-name,
   :lang(ur) .ov-cat-name,:lang(kn) .ov-cat-name,:lang(or) .ov-cat-name,
-  :lang(ml) .ov-cat-name,:lang(pa) .ov-cat-name,:lang(as) .ov-cat-name{
+  :lang(ml) .ov-cat-name,:lang(pa) .ov-cat-name,:lang(as) .ov-cat-name,
+  :lang(hi) .ovt-name,:lang(bn) .ovt-name,:lang(mr) .ovt-name,
+  :lang(te) .ovt-name,:lang(ta) .ovt-name,:lang(gu) .ovt-name,
+  :lang(ur) .ovt-name,:lang(kn) .ovt-name,:lang(or) .ovt-name,
+  :lang(ml) .ovt-name,:lang(pa) .ovt-name,:lang(as) .ovt-name{
     letter-spacing:0;text-transform:none;font-weight:700}
 
   /* masthead + axis display type: the negative Latin tracking cramps

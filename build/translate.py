@@ -54,6 +54,27 @@ LANGS = {
     "ur": ("ur-IN", "اردو", "rtl"),
 }
 
+# Curated chrome translations that must remain idiomatic rather than literal.
+# The masthead is a title, not a noun phrase: machine translation can flatten
+# "The Modi Years" into an ambiguous possessive ("Modi's year(s)"), so each
+# language uses its natural "Modi era" form instead.
+UI_OVERRIDES = {
+    "masthead-title": {
+        "as": "মোদীৰ যুগ",
+        "bn": "মোদী যুগ",
+        "gu": "મોદી યુગ",
+        "hi": "मोदी युग",
+        "kn": "ಮೋದಿ ಯುಗ",
+        "ml": "മോദി യുഗം",
+        "mr": "मोदी युग",
+        "or": "ମୋଦୀ ଯୁଗ",
+        "pa": "ਮੋਦੀ ਯੁੱਗ",
+        "ta": "மோடி யுகம்",
+        "te": "మోదీ యుగం",
+        "ur": "مودی کا دور",
+    }
+}
+
 CATS = [
     "Parliament & Legislation", "Investigative Agencies", "Judiciary",
     "Election Commission", "Human Rights & Civil Society", "Media & Speech",
@@ -141,7 +162,8 @@ def normalize_pack(pack, code):
 # untouched, so placeholders travel as numeric sentinels and return
 # to braces after translation.
 PLACEHOLDERS = {"{n}": "770001", "{total}": "770002", "{cat}": "770003",
-                "{q}": "770004", "{min}": "770005"}
+                "{q}": "770004", "{min}": "770005", "{a}": "770006",
+                "{b}": "770007", "{y0}": "770008", "{y1}": "770009"}
 
 
 def shield(lines):
@@ -251,9 +273,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--lang", help="translate only this pack code (e.g. hi)")
     ap.add_argument("--check", action="store_true", help="report what would be done, translate nothing")
+    ap.add_argument("--ui-only", action="store_true", help="translate chrome strings only; leave event content untouched")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--normalize", action="store_true", help="run only the abbreviation normalisation pass, no api calls")
     args = ap.parse_args()
+    if args.ui_only and args.normalize:
+        ap.error("--ui-only and --normalize cannot be used together")
 
     key = os.environ.get("SARVAM_API_KEY", "").strip()
     if not key and not args.check and not args.normalize:
@@ -320,7 +345,7 @@ def main():
                    if k not in pack["ui"] or pack["_meta"]["ui"].get(k) != srchash(v)]
         cat_todo = [c for c in CATS
                     if c not in pack["cats"] or pack["_meta"]["cats"].get(c) != srchash("|".join(CAT_EN[c]))]
-        ev_todo = [e for e in events
+        ev_todo = [] if args.ui_only else [e for e in events
                    if e["key"] not in pack["events"] or pack["_meta"]["events"].get(e["key"]) != e["src"]]
 
         print("%s (%s): %d ui, %d categories, %d events to translate"
@@ -333,10 +358,11 @@ def main():
         # the cleanup must still run
         live = {e["key"] for e in events}
         cleaned = 0
-        for stale in [k for k in pack["events"] if k not in live]:
-            del pack["events"][stale]
-            pack["_meta"]["events"].pop(stale, None)
-            cleaned += 1
+        if not args.ui_only:
+            for stale in [k for k in pack["events"] if k not in live]:
+                del pack["events"][stale]
+                pack["_meta"]["events"].pop(stale, None)
+                cleaned += 1
         if not (ui_todo or cat_todo or ev_todo or cleaned):
             continue
 
@@ -392,7 +418,12 @@ def main():
                 if done % 25 == 0:
                     print("  %s: %d/%d" % (code, done, len(tasks)))
 
-        normalize_pack(pack, code)
+        if not args.ui_only:
+            normalize_pack(pack, code)
+        for ui_key, by_lang in UI_OVERRIDES.items():
+            if code in by_lang and ui_key in ui_src:
+                pack["ui"][ui_key] = by_lang[code]
+                pack["_meta"]["ui"][ui_key] = srchash(ui_src[ui_key])
         tmp = path + ".tmp"
         with io.open(tmp, "w", encoding="utf-8") as f:
             json.dump(pack, f, ensure_ascii=False, indent=1, sort_keys=True)
