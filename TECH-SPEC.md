@@ -116,9 +116,9 @@ normalized so embedded newlines and pipes can't corrupt the grid.
 
 ### Canvas and layout
 
-- reverse-chronological canvas by default — newest month at the reading-start
-  edge, panning away from it moves back in time; uniform 380 px per month
-  (`MONTH_W`). The reader may reverse this; see *Which way time runs*
+- chronological canvas by default — 2014 at the reading-start edge, panning
+  away from it moves toward today; uniform 380 px per month (`MONTH_W`).
+  The reader may reverse this; see *Which way time runs*
 - one swimlane per category; same-month events expand horizontally, then wrap
   to sub-rows; lane heights derive from measured text metrics (`TITLE_LH`
   adjusts per script — Indic scripts are taller than Latin)
@@ -150,8 +150,8 @@ is structurally impossible. Details that make this work:
 
 - the host compensates its flow position after the axis band with a negative
   margin derived from the same layout metrics, per breakpoint
-- an `direction: ltr` anchor wrapper gives the column a physical left origin
-  in RTL languages
+- a `direction: ltr` anchor wrapper keeps the column at its physical left
+  origin in every language
 - the column is an opaque paper surface above every card state (cards rise to
   z-index 5–6 on hover/focus; the column sits at 7), so horizontally panning
   cards pass behind the category margin; the seam rule is the column's own
@@ -196,7 +196,7 @@ button sit exactly where the header's own do — along with its focus trap,
 restoration, backdrop and Escape. It overlays the overview rather than
 dismissing it: opening the menu, closing it again (X, Escape, backdrop) or
 applying a theme/language/time choice leaves the reader in the view they were
-in, and Escape closes the menu before the overview. Hiding the rail foot
+in, and Escape closes the menu. Hiding the rail foot
 changes the measured footer height, so the axis band contracts through the
 existing hidden-footer measurement path rather than a second set of breakpoint
 constants.
@@ -204,34 +204,34 @@ constants.
 ### Which way time runs
 
 Time direction is the reader's choice, independent of the way the page reads.
-**Backward** (the default) opens on the newest month and travels into the past;
-**Forward** opens on the oldest and travels toward today. The option sits in the
+**Forward** (the default) opens on the oldest month and travels toward today;
+**Backward** opens on the newest and travels into the past. The option sits in the
 menu between Language and Jump to a year, as two plain labelled buttons with the
 same tick and `aria-pressed` treatment as Theme — no new CSS, no explanatory
 copy, and no end labels on the axis: the years themselves say which way time
 runs, and an "OLDER" caption at the 2014 end collided with the year label at
 phone widths. The menu's tick is the only stated feedback.
 
-Two independent mirrors compose, and only their XOR matters:
+Only the chosen time order enters the geometry:
 
 ```
-mirrored() = IS_RTL !== TIME_FWD
+mirrored() = TIME_FWD
 ```
 
-`IS_RTL` is the script's reading direction; `TIME_FWD` is the chosen order.
-Either flip mirrors every physical x about the canvas, and the two together
-cancel. What decides which end holds the older years is `mirrored()`, never
-`IS_RTL` alone. Exactly three geometric reads use it: the card/year mirror block
-in `buildLayout`, the axis tick x, and the citations-cover month position.
-Everything else —
+Script direction never joins that calculation. Exactly three geometric reads use
+it: the card/year mirror block in `buildLayout`, the axis tick x, and the
+citations-cover month position. Everything else —
 `onJump` (`yr.mid`), the search pick and drawer stepping (`ev._x`), the
 chronological `visible` sort, the descending `yearList`, the masthead span —
-already works in mirrored coordinates and needed no change.
+already works in those coordinates and needed no change.
 
-Scrolling stays in **virtual units**: `v` is the distance travelled from the
-opening end, positive into the record, whichever direction the page reads.
-`vGet`/`vSet`/`physToV`/`scrollToX` remain keyed on `IS_RTL` alone, because they
-translate physical `scrollLeft` (negative in RTL browsers), not time.
+The timeline scroller and citations cover are LTR data surfaces in every
+language: chronology does not reverse when the reader chooses Urdu. Script
+direction still belongs to the text inside cards, so Urdu card copy reads
+right-to-left while the underlying months keep the same positions as every
+other language. `v` is therefore the ordinary left-origin scroll offset in
+every language; `vGet`/`vSet`/`physToV`/`scrollToX` do not translate through
+the document direction.
 
 Turning the record around must not throw the reader away from the month they
 were reading. The canvas is the same width in either order, so the position that
@@ -254,10 +254,10 @@ position when the miniature is holding the screen, so the two never disagree.
 Persistence is read in the head bootstrap alongside the theme, before the first
 layout, so a returning reader never watches the record turn around.
 
-### Desktop overview (>1024 px only)
+### Overview (768 px and wider)
 
 A uniformly scaled miniature of the whole record, offered only when
-`window.innerWidth > 1024`. It is the same layout the live timeline draws —
+`window.innerWidth >= OVERVIEW_MIN_W` (768 px). It is the same layout the live timeline draws —
 same lanes, same sub-rows, same x positions, one scale factor — not a second
 event map. Every event lane is open, including lanes collapsed in the live
 view, and **all seven are the same height**: a lane with more sub-rows brings
@@ -280,8 +280,9 @@ no margin row and no marks for them.
 - **Frame.** The category margin and the year scale are drawn *outside* the
   scale at reading size, positioned from the same geometry the marks use, so
   lanes are named and years are legible at any width. Lane rules are unscaled
-  hairlines for the same reason. In RTL the margin flips to the right through
-  logical properties. The window is cropped to the record's own extent: the
+  hairlines for the same reason. The margin stays at the physical left in
+  every language, aligned with the timeline's category rail. The window is
+  cropped to the record's own extent: the
   stage shows `[PAD, totalWidth − PAD]` and nothing else, so the chart has zero
   gutter and the background curves touch both borders. The canvas keeps its
   full-width coordinates — one layout, one set of x positions — and the crop
@@ -314,36 +315,32 @@ no margin row and no marks for them.
   The scroller, rail, citations cover, copyright and drawer are marked `inert`;
   the drawer takes a `suspended` prop so its own inert/focus choreography stays
   in step and its outside-click dismissal ignores the overview.
-- **Restoration.** Toggle, blank-space click and Escape restore the exact
-  pre-overview scroll on both axes in virtual units (so RTL returns to the same
-  month), lane and citation state, drawer state, and focus to the toggle.
-  Keyboard focus leaving the region (`focusin`, captured alongside `mousedown`
-  and removed with it in cleanup) dismisses too, so tabbing into the header
-  never leaves the miniature holding an inert page. `dismissOverview` returns
-  early once the snapshot is spent, so a second dismissal arriving in the same
-  breath — focus chasing a pick, a stray press — cannot overwrite the
-  restoration with an empty one. Focus returns to the saved element only if it
-  is still connected, visible and actually focusable — `body` and `html` pass a
+- **Restoration.** Toggle restores the exact pre-overview scroll on both axes
+  in ordinary left-origin coordinates, lane and citation state,
+  drawer state, and focus to the toggle. `dismissOverview` returns early once
+  the snapshot is spent, so a second dismissal arriving in the same breath —
+  focus chasing a pick, a stray press — cannot overwrite the restoration with
+  an empty one. Focus returns to the saved element only if it is still
+  connected, visible and actually focusable — `body` and `html` pass a
   contains/width test but take no focus — and otherwise lands on the overview
   toggle, or on the citations sort button when the toggle has stepped aside. A
   press that travelled, or began on a mark and ended off it, is a drag and does
-  not dismiss. Search and jump dismiss and proceed without pulling focus
-  back; the options menu is the exception — it overlays the plate, and its
-  Escape closes the menu first (the overview's capture handler yields while
-  `.mmenu` is open). Resizing to ≤1024 px auto-exits and restores. The header
-  is deliberately
+  not dismiss. Blank space and Escape stay in Overview. Search and jump dismiss
+  and proceed without pulling focus back; the options menu is the exception —
+  it overlays the plate, and Escape closes the menu. Dropping below 768 px
+  auto-exits and restores. The header is deliberately
   **not** inert, so a keyboard reader can reach the menu while the miniature
   holds the screen; a time-direction change made there flips the saved return
   position along with the live one, or exiting would set the reader down on the
   mirrored month.
 - **Saved view.** `hrw-view` in localStorage remembers the reader's last
   explicit choice; the default is Timeline. Entering the overview saves
-  `overview`; every deliberate exit (toggle, Escape, blank click, pick, search
-  or jump) saves `timeline`. The ≤1024 px retirement is transient and keeps the
+  `overview`; every deliberate exit (toggle, pick, search or jump) saves
+  `timeline`. The below-768 px retirement is transient and keeps the
   setting, so a phone-width glance does not spend it. On load, a saved
   `overview` re-enters through the same `enterOverview` path as the toggle —
   scroll snapshot and quiet entry focus included — once the layout exists and
-  the window is wider than 1024 px; a corrupt or absent value falls back to
+  the window is at least 768 px wide; a corrupt or absent value falls back to
   Timeline.
 - **Layering.** The region sits at z-index 102, above the drawer; the masthead
   is lifted to 103 while it is open so the toggle is always reachable, and the
@@ -387,9 +384,9 @@ March 2027.
   (`cursor: help`); hover or keyboard focus raises a small tooltip with the
   index name, one plain-language sentence on what it measures, and the shared
   scale line ("V-Dem v16 · expert-coded · 0–1, higher is stronger"), translated
-  in all thirteen languages. The tooltip is `pointer-events: none`, anchored
-  beside the margin cell (flipped in RTL, bottom-anchored near the top of the
-  window), and associated through `aria-describedby`; clicking it does not
+  in all thirteen languages. The tooltip is pointer-interactive, anchored
+  beside the margin cell (bottom-anchored near the top of the window), and
+  associated through `aria-describedby`; clicking it does not
   pick a year. Pointer movement across the stage raises one hairline through
   all seven lanes and a single plain-English callout for the lane under the
   pointer ("Courts: Judicial Constraints fell from 0.82 (2014) to 0.67 (2025)"),
@@ -408,12 +405,11 @@ March 2027.
 ### i18n
 
 `strings.en.json` plus twelve packs keyed by content hash. Language switching
-commits atomically — text, direction and geometry flip together only after the
-pack arrives, and the preference persists only on success. RTL (Urdu) reverses
-scroll semantics through a `vGet`/`vSet` normalization layer, and composes with
-the reader's time direction through `mirrored()`; the citation
-column map invalidates on every language commit and on every direction change.
-Stale translations fall back
+commits atomically — text and script direction flip together only after the
+pack arrives, and the preference persists only on success. RTL (Urdu) changes
+chrome and text direction but never reverses chronology or scroll semantics;
+the citation column map invalidates on every language commit and on every
+direction change. Stale translations fall back
 to English per-key, never per-page.
 
 `build/translate.py` manages the packs: it re-translates only what changed
@@ -457,17 +453,18 @@ code.
 2. serve locally (`python3 -m http.server 8792` in `public/`) and exercise the
    page at 390 / 800 / 1000 / 1280 px widths, in English and Urdu, with the
    rail fold, the citations cover, and keyboard-only search
-3. for direction work, exercise all four `IS_RTL × TIME_FWD` combinations: the
-   opening end holds the right year and its first cards clear the frozen rail,
-   a switch keeps the same month under the eye, the choice survives a reload, and
-   search pick / year jump / overview activation still land in view. Measure the
-   **sticky** axis inside the window — the full-canvas axis January ticks sit
-   far off-screen, and a year jump centres mid-year, so the January label is not
-   the thing to assert on. In Urdu the rail is on the right and the drawer on
-   the left, so any "is it visible" region must be computed from both. For the
-   overview, assert against the stage rect that the year band's bottom is inside
-   the stage and the record's bottom is above the band — at a short window
-   (e.g. 1280×560) as well as a tall one.
+3. for direction work, exercise both time directions in English and Urdu: the
+   opening end holds the right year, the axis positions are identical across
+   languages, a switch keeps the same month under the eye, the choice survives
+   a reload, and search pick / year jump / overview activation still land in
+   view. Measure the **sticky** axis inside the window — the full-canvas axis
+   January ticks sit far off-screen, and a year jump centres mid-year, so the
+   January label is not the thing to assert on. In Urdu the category rail stays
+   on the left with the invariant chronology while the drawer moves to the
+   left, so any "is it visible" region must account for the drawer side. For
+   the overview, assert against the stage rect that the
+   year band's bottom is inside the stage and the record's bottom is above the
+   band — at a short window (e.g. 1280×560) as well as a tall one.
 
 ## License and attribution
 
