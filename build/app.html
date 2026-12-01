@@ -149,6 +149,7 @@ __FONTS__
   /* the root keeps the browser's 16px so every rem token resolves against it —
      putting a rem font-size on html would compound the scale */
   html{font-size:110%;-webkit-text-size-adjust:100%}
+  html:lang(ur){font-size:135%}
   body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--paper);
     color:var(--ink);font-family:var(--sans);font-size:var(--t-small);line-height:1.5;
     -webkit-font-smoothing:antialiased;font-kerning:normal;font-optical-sizing:auto;
@@ -162,13 +163,13 @@ __FONTS__
 
   /* ---------- masthead ---------- */
   .topbar{position:fixed;top:0;left:0;right:0;height:74px;z-index:40;display:flex;align-items:center;
-    gap:var(--s-4);padding:0 var(--s-4) 12px;background:var(--glass);backdrop-filter:blur(14px);
+    direction:ltr;gap:var(--s-4);padding:0 var(--s-4) 12px;background:var(--glass);backdrop-filter:blur(14px);
     -webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
   .masthead{min-width:0;flex:1 1 auto;display:flex;align-items:center}
   .masthead-title{margin:-.16em 0;font-family:var(--serif);font-weight:600;font-size:1.68rem;line-height:1.3;
     letter-spacing:-.018em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     padding:.16em 0}
-  .masthead-span{font-weight:400;color:var(--ink-3);letter-spacing:-.01em}
+  .masthead-span{font-weight:400;color:var(--ink-3);letter-spacing:-.01em;direction:ltr;unicode-bidi:isolate}
   .tools{flex:0 0 auto;display:flex;align-items:center;gap:var(--s-2)}
 
   /* ---------- custom dropdowns ----------
@@ -569,7 +570,7 @@ __FONTS__
   .ov-rule.base{background:var(--rule-2)}
   /* the year scale, set at reading size directly under the record and
      aligned to the same x geometry the marks use */
-  .ov-years{position:absolute;left:0;right:0;height:42px;pointer-events:none}
+  .ov-years{position:absolute;left:0;right:0;height:48px;pointer-events:none}
   .ov-year{position:absolute;top:7px;text-align:center;font-family:var(--mono);
     font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
     font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;overflow:hidden}

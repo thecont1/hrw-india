@@ -273,7 +273,7 @@
      is taller (see the script-aware typography rules in the stylesheet);
      Nastaliq Urdu is deepest of all. Mutated by the language loader. */
   var TITLE_LH = 21.5;
-  function titleLHFor(code) { return code === "ur" ? 28 : (code === "en" ? 21.5 : 24.5); }
+  function titleLHFor(code) { return code === "ur" ? 34.5 : (code === "en" ? 21.5 : 24.5); }
   function vGet(el) { return IS_RTL ? -el.scrollLeft : el.scrollLeft; }
   function vSet(el, v) { el.scrollLeft = IS_RTL ? -v : v; }
   function physToV(el, x) { return IS_RTL ? el.scrollWidth - x : x; }
@@ -971,7 +971,7 @@
   var OV_SCORE_W = 320;     /* the all-lane V-Dem scrub popover */
   var OV_SCORE_H = 236;
   var OV_CURVE_PAD_PX = 2;
-  var OV_YEARS_PX = 42;     /* the year scale band below the record (.ov-years) */
+  var OV_YEARS_PX = 48;     /* the year scale band below the record (.ov-years) */
   var OV_EDGE_PAD_PX = 12;
 
   /* one horizon line per lane: the lane's own hue as a single stroke, drawn
@@ -1100,7 +1100,7 @@
     var cropW = layout.totalWidth - 2 * layout.pad;
     var contentW = layout.totalWidth;
     var scaleW = Math.max(1, box.w - OV_EDGE_PAD_PX) / cropW;
-    /* the year scale is part of the plate, not an overflow: its 42px band is
+    /* the year scale is part of the plate, not an overflow: its 48px band is
        reserved out of the stage before the lane height, the scale and the
        vertical centring are derived, so the whole record AND its year scale
        always sit inside the frame — records above the axis, axis within it */
@@ -1757,7 +1757,7 @@
       function searchBox(props, inst) {
       var listId = "search-results-" + (inst || "hdr");
       return html`<div class="search-wrap">
-        <input class="search" type="search" value=${props.query} onChange=${props.onQuery}
+        <input class="search" type="search" dir="auto" value=${props.query} onChange=${props.onQuery}
                onKeyDown=${props.onQueryKey} onFocus=${props.onSearchFocus}
                placeholder=${T["search-placeholder"]} aria-label=${T["search-aria"]}
                role="combobox" aria-expanded=${props.dropOpen} aria-controls=${listId}
@@ -2062,6 +2062,13 @@ function TopBar(props) {
     }, [layout, allEvents, footH, headH, vhH]);
 
     useEffect(function () {
+      var measureHeader = function () {
+        var tb = document.querySelector(".topbar");
+        if (!tb) return;
+        var hh = tb.getBoundingClientRect().height;
+        setHeadH(hh);
+        document.documentElement.style.setProperty("--header-h", hh + "px");
+      };
       var onResize = function () {
         /* the overview is a wide-screen instrument: crossing back down to
            tablet width retires it and hands the live timeline back intact.
@@ -2090,12 +2097,7 @@ function TopBar(props) {
           var sh = scrollRef.current.getBoundingClientRect().height;
           if (sh > 0) setVhH(sh);
         }
-        var tb = document.querySelector(".topbar");
-        if (tb) {
-          var hh = tb.offsetHeight;
-          setHeadH(hh);
-          document.documentElement.style.setProperty("--header-h", hh + "px");
-        }
+        measureHeader();
         citeMapRef.current = null;   /* columns reflow with the window */
         setAllEvents(function (a) { return a.slice(); });
       };
@@ -2107,6 +2109,7 @@ function TopBar(props) {
       var ro = null;
       if (window.ResizeObserver && railRef.current) {
         ro = new ResizeObserver(function () {
+          measureHeader();
           if (railRef.current) setRailW(railRef.current.offsetWidth);
           /* mobile chrome collapses without a resize event on some browsers —
              the scroller's own box is the layout truth, so watch it directly */
@@ -2116,6 +2119,8 @@ function TopBar(props) {
           }
         });
         ro.observe(railRef.current);
+        var topbarEl = document.querySelector(".topbar");
+        if (topbarEl) ro.observe(topbarEl);
         if (scrollRef.current) ro.observe(scrollRef.current);
       }
       return function () {
