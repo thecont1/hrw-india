@@ -422,10 +422,10 @@ __FONTS__
     text-anchor:middle;letter-spacing:-.02em}
   .axis .year-sep{stroke:var(--rule-2);stroke-width:1;stroke-dasharray:3 6}
   .axis-clip{pointer-events:none}
-  .axis-clip .clip-break{fill:none;stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .axis-clip .clip-axis-label,.axis-clip .clip-axis-count{font-family:var(--sans);font-size:var(--t-micro);fill:var(--ink-3);
     text-anchor:middle;font-weight:600;letter-spacing:.03em}
-  .clip-band{position:absolute;top:0;bottom:0;pointer-events:none;z-index:0;
+  .clip-bands{position:absolute;left:0;pointer-events:none;z-index:1}
+  .clip-band{position:absolute;top:0;bottom:0;pointer-events:none;
     border-left:1px dashed var(--ink-3);border-right:1px dashed var(--ink-3);opacity:.5;
     background:repeating-linear-gradient(135deg,transparent 0 8px,var(--rule-2) 8px 9px,transparent 9px 18px)}
 

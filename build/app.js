@@ -458,6 +458,9 @@
   function buildLayout(all, padLeft, opts) {
     var PAD = padLeft || PAD_LEFT;
     var clipEmpty = !opts || opts.clipEmpty !== false;
+    /* the reading canvas follows the reader's direction; the annual overview
+       opts out and is always drawn as chronological time moving left to right */
+    var mirror = opts && opts.forceForward ? true : mirrored();
     /* citations are exempt from the crop: the pane is the complete directory,
        reaching back before 2014 and holding the undated statutes too */
     var events = all.filter(function (e) { return e.date >= MIN_DATE || e.category === "Citations"; });
@@ -658,7 +661,7 @@
        the canvas. Script direction never joins that calculation. Scroll
        positions are unaffected here — the scroll abstraction handles those —
        this transform is purely geometric. */
-    if (mirrored()) {
+    if (mirror) {
       lanes.forEach(function (l) {
         l.cards.forEach(function (ev) {
           if (ev.category === "Citations") return;
@@ -694,14 +697,14 @@
         var abs = y * 12 + 6;
         if (abs < earliestAbs || abs > latestAbs) return;
         var x = monthCenter(abs);
-        vdemX[y] = mirrored() ? totalWidth - x : x;
+        vdemX[y] = mirror ? totalWidth - x : x;
       });
     });
     var vdemHead = null, vdemEnd = null;
     if (vdLast) {
       var oldestEdge = PAD + recordW;
-      vdemHead = mirrored() ? totalWidth - oldestEdge : oldestEdge;
-      vdemEnd = mirrored() ? totalWidth - PAD : PAD;
+      vdemHead = mirror ? totalWidth - oldestEdge : oldestEdge;
+      vdemEnd = mirror ? totalWidth - PAD : PAD;
     }
 
     function timePoint(absF) {
@@ -711,7 +714,7 @@
       var mm = monthMeta[a0];
       var left = monthX(a0);
       var unmirrored = left + mm.width - frac * mm.width;
-      return mirrored() ? totalWidth - unmirrored : unmirrored;
+      return mirror ? totalWidth - unmirrored : unmirrored;
     }
 
     return { events: events, totalMonths: totalMonths, totalWidth: totalWidth, pad: PAD,
@@ -833,8 +836,7 @@
             var title = fill(T[titleKey], { n: FMT.num.format(cl.months), start: cl.startLabel, end: cl.endLabel });
             return html`<g key=${"clip-" + cl.startAbs} class="axis-clip" transform=${"translate(" + cl.mid + ",0)"}>
               <title>${title}</title>
-              <path class="clip-break" d=${"M-7 " + (props.lineY + 2) + " L7 " + (props.lineY + 9) + " L-7 " + (props.lineY + 16)}></path>
-              <text class="clip-axis-count" y=${props.lineY + 25}>${count + " " + T["clip-label"]}</text>
+              <text class="clip-axis-count" y=${props.lineY + 15}>${count + " " + T["clip-label"]}</text>
             </g>`;
           })}
         </g>
@@ -1435,8 +1437,8 @@
 
     /* the year scale is also the keyboard path into the same comparison:
        activating a year pins only its year and lane; the render below derives
-       fresh coordinates from the current layout, so turning time around cannot
-       leave the hairline on the mirrored position */
+       fresh coordinates from the current layout, so resizing cannot leave the
+       hairline on a stale position */
     function chooseYear(yr) {
       var cat = ovLanes[0] && ovLanes[0].cat;
       if (!cat) return;
@@ -1448,8 +1450,8 @@
 
     /* keyboard selection owns a year, not a coordinate: derive its midpoint
        and panel position from the live layout and stage geometry on every
-       render. a time-direction flip mirrors layout.years, so the hairline
-       follows the selected year instead of the stale canvas position */
+       render. The overview itself never turns around with the reading canvas:
+       time always progresses left to right here */
     var activeScrub = scrub;
     if (scrub && scrub.keyboard) {
       var selectedYear = null;
@@ -2381,7 +2383,7 @@ function TopBar(props) {
       return allEvents.map(function (ev) { return Object.assign({}, ev); });
     }, [allEvents]);
     var overviewLayout = useMemo(function () {
-      return buildLayout(overviewEvents, railW, { clipEmpty: false, fullYears: true });
+      return buildLayout(overviewEvents, railW, { clipEmpty: false, fullYears: true, forceForward: true });
     }, [overviewEvents, railW]);
 
     /* open on the reader's saved view once the record exists to draw it.
@@ -3220,6 +3222,8 @@ function TopBar(props) {
     var coverMeta = null;
     var flowRows = [];
     laneMeta.rows.forEach(function (lm) { if (lm.cover) coverMeta = lm; else flowRows.push(lm); });
+    var clipTop = flowRows.length ? flowRows.reduce(function (a, lm) { return Math.min(a, lm.y); }, Infinity) : 0;
+    var clipBottom = flowRows.length ? flowRows.reduce(function (a, lm) { return Math.max(a, lm.y + lm.h); }, 0) : 0;
 
     useEffect(function () {
       var pending = pendingViewFocus.current;
@@ -3485,12 +3489,15 @@ function TopBar(props) {
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
                 onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>
-              ${layout.clips.map(function (cl) {
-                return html`<span key=${"clip-" + lm.lane.cat + "-" + cl.startAbs} class="clip-band" aria-hidden="true"
-                    style=${{ left: cl.left + "px", width: (cl.right - cl.left) + "px" }}></span>`;
-              })}
             </div>`;
           })}
+          ${layout && flowRows.length > 0 && html`<div class="clip-bands" aria-hidden="true"
+              style=${{ top: clipTop + "px", width: layout.totalWidth + "px", height: (clipBottom - clipTop) + "px" }}>
+            ${layout.clips.map(function (cl) {
+              return html`<span key=${"clip-" + cl.startAbs} class="clip-band"
+                  style=${{ left: cl.left + "px", width: (cl.right - cl.left) + "px" }}></span>`;
+            })}
+          </div>`}
           ${timelineCards.map(function (item) {
             return html`<${Card} key=${item.ev.id} ev=${item.ev}
               x=${item.ev._x} y=${item.y}
