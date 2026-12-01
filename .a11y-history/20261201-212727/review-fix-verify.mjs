@@ -20,11 +20,12 @@ await test('register-citation-search-pick-opens-citation-surface',async()=>{
  await search(page,'the');
  const idx=await page.evaluate(()=>[...document.querySelectorAll('.topbar .sr-item')].findIndex(b=>/^\[\d+\]/.test((b.querySelector('.sr-score')||{}).textContent?.trim()||'')));
  assert.ok(idx>=0,'a citation result is present');
+ const citeId=await page.locator('.topbar .sr-item').nth(idx).evaluate(b=>'c'+b.querySelector('.sr-score').textContent.trim().replace(/[^\d]/g,''));
  await page.locator('.topbar .sr-item').nth(idx).click();
- await page.waitForSelector('.lane.cover .card.flow');
+ await page.waitForSelector('.lane.cover .card.flow.flash');
  await page.waitForTimeout(250);
- const m=await page.evaluate(()=>({view:document.documentElement.getAttribute('data-view'),cover:document.querySelectorAll('.lane.cover').length,flash:document.querySelectorAll('.lane.cover .card.flash').length,drop:document.querySelectorAll('.search-drop').length}));
- assert.equal(m.view,'timeline'); assert.equal(m.cover,1); assert.equal(m.drop,0); assert.equal(page.errors.length,0);
+ const m=await page.evaluate(()=>({view:document.documentElement.getAttribute('data-view'),cover:document.querySelectorAll('.lane.cover').length,flash:document.querySelector('.lane.cover .card.flash')?.getAttribute('data-evid'),drop:document.querySelectorAll('.search-drop').length}));
+ assert.equal(m.view,'timeline'); assert.equal(m.cover,1); assert.equal(m.flash,citeId); assert.equal(m.drop,0); assert.equal(page.errors.length,0);
  await ctx.close();
 });
 await test('ordinary-register-search-pick-stays-in-register',async()=>{
