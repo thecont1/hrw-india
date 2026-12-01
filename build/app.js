@@ -371,11 +371,11 @@
     pts.sort(function (a, b) { return a.x - b.x; });
     return pts;
   }
-  /* line + closed area, spanning the record edge to edge: the first score
+  /* the score line, spanning the record edge to edge: the first score
      carries back flat to the record's start and the last score carries on
-     flat to its newest month, so the ribbon touches the chart border at
-     both ends rather than stopping short of it */
-  function vdemPaths(values, layout, yFor, floorY) {
+     flat to its newest month, so the line reaches the chart's ends rather
+     than stopping short of them */
+  function vdemPaths(values, layout, yFor) {
     var pts = vdemPoints(values, layout, yFor);
     if (pts.length < 2) return null;
     var firstYear = 0, lastYear = 0;
@@ -394,9 +394,7 @@
       pts.sort(function (a, b) { return a.x - b.x; });
     }
     var line = monotonePath(pts);
-    var area = line + "L" + fx(pts[pts.length - 1].x) + " " + fx(floorY) +
-               "L" + fx(pts[0].x) + " " + fx(floorY) + "Z";
-    return { line: line, area: area, pts: pts };
+    return { line: line, pts: pts };
   }
 
   /* ------------------------------------------------------------------ *
@@ -968,22 +966,20 @@
    * ------------------------------------------------------------------ */
   var OV_PREVIEW_W = 300;
   var OV_TIP_W = 280;       /* the index tooltip in the margin */
-  var OV_BLOCK_PX = 9;      /* on-screen height of one scattered event block */
-  var OV_BLOCK_PAD_PX = 5;  /* keep the splatter clear of the lane rules */
+  var OV_MARK_PX = 1;
+  var OV_MARK_GAP_PX = 1;
   var OV_SCORE_W = 320;     /* the all-lane V-Dem scrub popover */
   var OV_SCORE_H = 236;
-  var OV_CURVE_BOTTOM_PX = 7;
-  var OV_CURVE_TOP_MIN_PX = 18;
+  var OV_CURVE_PAD_PX = 2;
   var OV_YEARS_PX = 42;     /* the year scale band below the record (.ov-years) */
   var OV_EDGE_PAD_PX = 12;
 
-  /* one horizon ribbon per lane: the lane's own hue as a soft area wash and
-     a hairline stroke, drawn beneath the event marks and never taking a
-     pointer event. the curve is anchored inside the lower register of the
-     lane, beneath the scattered blocks; the dashed ghost horizon holds the
-     first scored year in view without adding a number.
-     strokes and dashes are measured on screen, so they stay hairlines at any
-     scale the plate is shrunk to. */
+  /* one horizon line per lane: the lane's own hue as a single stroke, drawn
+     beneath the event marks and never taking a pointer event. the shared
+     observed scale lets the curve use the lane's full height; the dashed
+     ghost horizon holds the first scored year in view without adding a number.
+     strokes and dashes are measured on screen, so they keep their weight at
+     any scale the plate is shrunk to. */
   function VdemRibbon(props) {
     var layout = props.layout, lm = props.lm, scale = props.scale || 1;
     var laneKey = VDEM_LANE[lm.lane.cat];
@@ -993,11 +989,12 @@
       var firstYear = Math.floor(layout.earliestAbs / 12);
       var baseValue = series.values[String(firstYear)];
       if (baseValue == null) baseValue = series.values["2014"];
-      var crestY = (props.curveTopPx || 48) / scale;
-      var zeroY = lm.h - OV_CURVE_BOTTOM_PX / scale;
-      var maxV = props.curveMax || 1;
-      var span = Math.max(1, (zeroY - crestY) / maxV);
-      var yFor = function (v) { return zeroY - v * span; };
+      var crestY = OV_CURVE_PAD_PX / scale;
+      var zeroY = lm.h - OV_CURVE_PAD_PX / scale;
+      var maxV = props.curveMax == null ? 1 : props.curveMax;
+      var minV = props.curveMin == null ? 0 : props.curveMin;
+      var span = Math.max(1, (zeroY - crestY) / Math.max(0.0001, maxV - minV));
+      var yFor = function (v) { return zeroY - (v - minV) * span; };
       var head = layout.vdemHead, end = layout.vdemEnd;
       var ex = props.extendRight || 0;
       var vlayout = layout;
@@ -1005,33 +1002,25 @@
         if (head >= end) head += ex; else end += ex;
         vlayout = Object.assign({}, layout, { vdemHead: head, vdemEnd: end });
       }
-      var out = vdemPaths(series.values, vlayout, yFor, lm.h);
+      var out = vdemPaths(series.values, vlayout, yFor);
       if (out) {
         out.head = head; out.end = end;
         if (baseValue != null) out.baseY = yFor(baseValue);
       }
       return out;
-    }, [layout, lm.h, series, scale, props.curveTopPx, props.curveMax, props.extendRight]);
+    }, [layout, lm.h, series, scale, props.curveMin, props.curveMax, props.extendRight]);
     if (!paths) return null;
-    var uid = "vd-ov-" + laneKey;
     var x0 = paths.head == null || paths.end == null ? 0 : Math.min(paths.head, paths.end);
     var x1 = paths.head == null || paths.end == null ? layout.totalWidth : Math.max(paths.head, paths.end);
     return html`
       <svg class="vdem-ribbon" width=${layout.totalWidth + (props.extendRight || 0)} height=${lm.h}
            viewBox=${"0 0 " + (layout.totalWidth + (props.extendRight || 0)) + " " + lm.h} aria-hidden="true">
-        <defs>
-          <linearGradient id=${uid + "-f"} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="var(--lane)" stop-opacity="0.16"></stop>
-            <stop offset="1" stop-color="var(--lane)" stop-opacity="0.01"></stop>
-          </linearGradient>
-        </defs>
-        <path d=${paths.area} fill=${"url(#" + uid + "-f)"}></path>
         ${paths.baseY != null && html`<line class="vdem-base" x1=${fx(x0)} x2=${fx(x1)} y1=${fx(paths.baseY)} y2=${fx(paths.baseY)}
               stroke="var(--lane)" stroke-width=${1 / scale}
               stroke-dasharray=${(3 / scale) + " " + (4 / scale)}
               stroke-opacity=${props.hover ? 0.3 : 0.15}></line>`}
         <path class="vdem-line" d=${paths.line} fill="none" stroke="var(--lane)"
-              stroke-width=${1.5 / scale} stroke-opacity=${props.hover ? 0.85 : 0.45}
+              stroke-width=${3.5 / scale} stroke-opacity=${1}
               stroke-linecap="round"></path>
       </svg>`;
   }
@@ -1079,31 +1068,29 @@
        the record is. Citations are not part of the shape of the decade: the
        endnotes live in the details and in their own reading panel, so the
        overview carries no strip for them.
-       equal lanes mean a lane with more sub-rows brings its cards closer
-       together rather than standing taller than its neighbours: the stage is
-       divided by the lane count, and each lane divides its own share by its
-       sub-rows. one uniform scale, centred, and no gesture ever scrolls it. */
+       equal lanes divide the stage by the lane count; density is carried by
+       the horizontal sequencing of the event rules rather than by taller or
+       deeper lanes. one uniform scale, centred, and no gesture ever scrolls it. */
     var ovLanes = layout.lanes.filter(function (l) { return l.cat !== "Citations"; });
     var laneCount = ovLanes.length || 1;
-    /* event blocks are deliberately scattered through the whole lane, so the
-       score curve keeps only its own lower register. its ceiling scales with
-       the lane instead of the event splatter; the highest plotted crest never
-       crosses it. using the highest score across the plotted series keeps one
-       shared [0, 1] mapping across all lanes. */
-    var curveLanePx = Math.max(1, (box.h - OV_YEARS_PX) / laneCount);
-    var curveTopPx = Math.max(OV_CURVE_TOP_MIN_PX, Math.min(48, curveLanePx * 0.42));
+    /* every lane shares the combined observed range: the highest plotted
+       score touches the top register and the lowest the bottom, amplifying
+       slope without letting any lane rescale itself away from the others */
     var firstVdemYear = Math.floor(layout.earliestAbs / 12);
-    var curveMax = ovLanes.reduce(function (a, l) {
+    var range = ovLanes.reduce(function (a, l) {
       var key = VDEM_LANE[l.cat];
       var series = key ? VDEM.lanes[key] : null;
       if (!series) return a;
       Object.keys(series.values).forEach(function (ys) {
         var y = +ys;
         if (y < firstVdemYear || !Object.prototype.hasOwnProperty.call(layout.vdemX, y)) return;
-        a = Math.max(a, series.values[ys]);
+        a.min = Math.min(a.min, series.values[ys]);
+        a.max = Math.max(a.max, series.values[ys]);
       });
       return a;
-    }, 0) || 1;
+    }, { min: 1, max: 0 });
+    var curveMin = range.min, curveMax = range.max;
+    if (curveMax <= curveMin) { curveMin = 0; curveMax = 1; }
     /* the plate is cropped to the record itself: the live canvas reserves a
        rail's clearance at each end, but the overview has no rail — that
        gutter would sit between the chart border and the coloured lines.
@@ -1163,6 +1150,37 @@
     var tx = 0;
     var ty = 0;
     contentW = layout.totalWidth + OV_EDGE_PAD_PX / scale;
+
+    var markW = OV_MARK_PX / scale;
+    var markStep = (OV_MARK_PX + OV_MARK_GAP_PX) / scale;
+    var laneMarks = {};
+    rows.forEach(function (lm) {
+      var marks = lm.lane.cards.map(function (ev) {
+        return { ev: ev, x: ev._x + CARD_W / 2 - markW / 2 };
+      }).sort(function (a, b) {
+        return a.x - b.x || (a.ev.id < b.ev.id ? -1 : a.ev.id > b.ev.id ? 1 : 0);
+      });
+      var minX = cropL;
+      var maxX = cropL + cropW - markW;
+      var i;
+      for (i = 0; i < marks.length; i++) marks[i].x = Math.max(minX, Math.min(marks[i].x, maxX));
+      for (i = 1; i < marks.length; i++) {
+        if (marks[i].x < marks[i - 1].x + markStep) marks[i].x = marks[i - 1].x + markStep;
+      }
+      if (marks.length && marks[marks.length - 1].x > maxX) {
+        marks[marks.length - 1].x = maxX;
+        for (i = marks.length - 2; i >= 0; i--) {
+          if (marks[i].x > marks[i + 1].x - markStep) marks[i].x = marks[i + 1].x - markStep;
+        }
+      }
+      if (marks.length && marks[0].x < minX) {
+        marks[0].x = minX;
+        for (i = 1; i < marks.length; i++) {
+          if (marks[i].x < marks[i - 1].x + markStep) marks[i].x = marks[i - 1].x + markStep;
+        }
+      }
+      laneMarks[lm.lane.cat] = marks;
+    });
 
     /* one preview, positioned from the card's transformed rect. anchoring
        by `bottom` when it sits above the card means its own height never
@@ -1271,7 +1289,8 @@
 
     var prevCat = prev ? (CATMAP[prev.ev.category] || { plain: prev.ev.category, ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" }) : null;
     var vdemCaption = fill(T["vdem-overview-caption"], {
-      y0: fmtYearNum(firstVdemYear), y1: fmtYearNum(layout.vdemLast) });
+      y0: fmtYearNum(firstVdemYear), y1: fmtYearNum(layout.vdemLast),
+      a: curveMin.toFixed(2), b: curveMax.toFixed(2) });
 
     return html`
       <div class="ov-region" id="timeline-overview" role="region"
@@ -1314,6 +1333,13 @@
                  style=${{ width: contentW + "px", height: contentH + "px",
                            "--ov-ring": (5 / scale) + "px",
                            transform: "translate(" + (tx - cropL * scale) + "px," + ty + "px) scale(" + scale + ")" }}>
+              <div class="ov-year-bands" aria-hidden="true">
+                ${layout.years.map(function (yr) {
+                  if (yr.year % 2) return null;
+                  return html`<span key=${yr.year} class="ov-year-band"
+                      style=${{ left: yr.left + "px", width: (yr.right - yr.left) + "px" }}></span>`;
+                })}
+              </div>
               ${rows.map(function (lm) {
                 var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", plain: lm.lane.cat };
                 return html`<div key=${lm.lane.cat}
@@ -1321,25 +1347,14 @@
                     style=${{ left: 0, top: lm.y + "px", width: contentW + "px", height: lm.h + "px",
                               "--lane": cat.color }}>
                   <${VdemRibbon} layout=${layout} lm=${lm} scale=${scale}
-                      curveTopPx=${curveTopPx} curveMax=${curveMax}
+                      curveMin=${curveMin} curveMax=${curveMax}
                       extendRight=${OV_EDGE_PAD_PX / scale}
                       hover=${!!(scrub && scrub.cat === lm.lane.cat)} />
-                  ${lm.collapsed ? null : lm.lane.cards.map(function (ev) {
-                    /* x remains the event's true month; y carries no data.
-                       a deterministic hash scatters each solid block within
-                       its lane, so clusters read as density without stacking
-                       into rows that look like a second quantitative scale */
-                    var pad = OV_BLOCK_PAD_PX / scale;
-                    var blockPx = lm.h * scale < 48 ? 7 : OV_BLOCK_PX;
-                    var cell = Math.max(2 / scale, blockPx / scale);
-                    var seed = parseInt(hkey((ev._key || ev.id) + "|overview").slice(0, 8), 16) || 0;
-                    var jitter = (seed % 1000) / 1000;
-                    var span = Math.max(0, lm.h - cell - 2 * pad);
-                    var scatterY = pad + span * jitter;
-                    var scatterX = Math.max(cropL, Math.min(ev._x, cropL + cropW - cell));
+                  ${lm.collapsed ? null : laneMarks[lm.lane.cat].map(function (mark) {
+                    var ev = mark.ev;
                     return html`<${Card} key=${ev.id} ev=${ev}
-                      x=${scatterX} y=${scatterY}
-                      width=${cell} cardH=${cell} lines=${lm.lines}
+                      x=${mark.x} y=${0}
+                      width=${markW} cardH=${lm.h} lines=${lm.lines}
                       previewed=${!!(prev && prev.ev.id === ev.id)}
                       onPreview=${show} onPreviewEnd=${hide}
                       onSelect=${activate} />`;
