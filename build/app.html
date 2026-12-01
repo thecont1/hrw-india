@@ -421,6 +421,13 @@ __FONTS__
   .axis .year-label{font-family:var(--serif);font-weight:600;font-size:var(--t-lead);fill:var(--ink);
     text-anchor:middle;letter-spacing:-.02em}
   .axis .year-sep{stroke:var(--rule-2);stroke-width:1;stroke-dasharray:3 6}
+  .axis-clip{pointer-events:none}
+  .axis-clip .clip-break{fill:none;stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .axis-clip .clip-axis-label,.axis-clip .clip-axis-count{font-family:var(--sans);font-size:var(--t-micro);fill:var(--ink-3);
+    text-anchor:middle;font-weight:600;letter-spacing:.03em}
+  .clip-band{position:absolute;top:0;bottom:0;pointer-events:none;z-index:0;
+    border-left:1px dashed var(--ink-3);border-right:1px dashed var(--ink-3);opacity:.5;
+    background:repeating-linear-gradient(135deg,transparent 0 8px,var(--rule-2) 8px 9px,transparent 9px 18px)}
 
   /* ---------- cards ---------- */
   .card{position:absolute;border-radius:0;background:var(--surface);border:1px solid var(--rule);
@@ -564,6 +571,9 @@ __FONTS__
   .ov-canvas .lane.collapsed.cite:hover{background:var(--cite-ground)}
   .ov-year-bands{position:absolute;left:0;top:0;bottom:0;pointer-events:none}
   .ov-year-band{position:absolute;top:0;bottom:0;background:var(--ink);opacity:.035}
+  .ov-clips{position:absolute;left:0;top:0;bottom:0;pointer-events:none}
+  .ov-clip{position:absolute;top:0;border-left:1px dashed var(--ink-3);border-right:1px dashed var(--ink-3);
+    background:var(--ink);opacity:.12}
   /* the category margin is set at reading size, outside the scale: the
      miniature is a picture of the record, not a second set of controls.
      like the live rail it stays physical left in every direction, so the

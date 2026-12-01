@@ -250,7 +250,8 @@
    * Configuration
    * ------------------------------------------------------------------ */
   var MIN_DATE  = "2014-04-01";  // crop: only events from April 2014 onwards
-  var MONTH_W   = 380;           // exact, uniform pixel width of every month
+  var MONTH_W   = 380;           // exact pixel width of a month carrying events
+  var CLIP_RUN_W = 72;           // one clipped run of empty months, however long
   var CARD_W    = 232;           // card width
   var GAP_X     = 12;            // horizontal gap between different months
   var GROUP_GAP = 8;             // tighter gap between cards of the same month
@@ -493,20 +494,66 @@
        both reading directions */
     earliestAbs = +MIN_DATE.slice(0, 4) * 12 + (+MIN_DATE.slice(5, 7) - 1);
     var totalMonths = latestAbs - earliestAbs + 1;
+
+    /* empty time is clipped as a run, not month by month: seven silent
+       months become one narrow, marked seam rather than seven narrow and
+       illegible cells. occupied months keep the full month width, so the
+       cards themselves never change size or shape; the crop boundary also
+       stays full width so the record still begins flush with the rail. */
+    var occupied = {};
+    events.forEach(function (ev) {
+      if (ev.category !== "Citations" && ev._abs != null) occupied[ev._abs] = true;
+    });
+    occupied[earliestAbs] = true;
+    var emptyRun = {}, clips = [];
+    var a;
+    for (a = earliestAbs; a <= latestAbs;) {
+      if (occupied[a]) { a++; continue; }
+      var runStart = a;
+      while (a <= latestAbs && !occupied[a]) a++;
+      var runEnd = a - 1, runLen = runEnd - runStart + 1;
+      var clipIdx = clips.length;
+      clips.push({ startAbs: runStart, endAbs: runEnd, months: runLen,
+                   startLabel: fmtMonthYear(runStart), endLabel: fmtMonthYear(runEnd) });
+      for (var b = runStart; b <= runEnd; b++) {
+        emptyRun[b] = { width: CLIP_RUN_W / runLen, clip: clipIdx };
+      }
+    }
+    var monthMeta = {}, recordW = 0;
+    for (a = earliestAbs; a <= latestAbs; a++) {
+      var mw = occupied[a] || !emptyRun[a] ? MONTH_W : emptyRun[a].width;
+      monthMeta[a] = { off: recordW, width: mw };
+      recordW += mw;
+    }
+
     /* both chronological ends reserve the frozen rail's width before any
        mirroring: whichever end the reader opens on — newest or oldest, in
        either reading direction — begins exactly at the category margin's
        right edge. Mirroring swaps the ends but never the zero point. */
-    var totalWidth  = PAD + totalMonths * MONTH_W + PAD;
+    var totalWidth  = PAD + recordW + PAD;
 
-    function monthX(abs) { return PAD + (latestAbs - abs) * MONTH_W; }
+    function monthW(abs) { return monthMeta[abs].width; }
+    function monthX(abs) {
+      var mm = monthMeta[abs];
+      return PAD + recordW - (mm.off + mm.width);
+    }
+    function monthCenter(abs) { return monthX(abs) + monthW(abs) / 2; }
+
+    clips.forEach(function (cl) {
+      cl.left = monthX(cl.endAbs);
+      cl.right = monthX(cl.startAbs) + monthW(cl.startAbs);
+      cl.mid = (cl.left + cl.right) / 2;
+    });
 
     /* month labels, dressed by the active locale */
     var monthLabels = new Array(totalMonths);
     for (i = 0; i < totalMonths; i++) {
-      var a = latestAbs - i;
+      a = latestAbs - i;
       var jan = a % 12 === 0;
-      monthLabels[i] = { jan: jan, year: fmtYearNum(Math.floor(a / 12)), label: fmtMonthYear(a) };
+      var mx = monthX(a), mw2 = monthW(a);
+      monthLabels[i] = { abs: a, jan: jan, year: fmtYearNum(Math.floor(a / 12)), label: fmtMonthYear(a),
+                         left: mx, width: mw2, center: mx + mw2 / 2,
+                         clip: emptyRun[a] ? emptyRun[a].clip : -1 };
     }
 
     /* group events by category, then by month */
@@ -531,7 +578,7 @@
       var clusters = {};
       evs.forEach(function (ev) {
         var k = ev._abs;
-        if (!clusters[k]) clusters[k] = { abs: k, cellX: monthX(k), items: [] };
+        if (!clusters[k]) clusters[k] = { abs: k, cellX: monthX(k), cellW: monthW(k), items: [] };
         clusters[k].items.push(ev);
       });
       var keys = Object.keys(clusters).map(Number).sort(function (a, b) { return a - b; });
@@ -541,7 +588,7 @@
         cl.items.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
         var k2 = cl.items.length;
         var gw = k2 * CARD_W + (k2 - 1) * GROUP_GAP;
-        var cands = [cl.cellX + (MONTH_W - gw) / 2, cl.cellX, cl.cellX + MONTH_W - gw];
+        var cands = [cl.cellX + (cl.cellW - gw) / 2, cl.cellX, cl.cellX + cl.cellW - gw];
         var placed = false;
         function tryRow(r) {
           for (var ci = 0; ci < cands.length; ci++) {
@@ -562,7 +609,7 @@
 
       /* final per-card x */
       var cards = [];
-      var maxEnd = PAD + totalMonths * MONTH_W;
+      var maxEnd = PAD + recordW;
       keys.forEach(function (k) {
         var cl = clusters[k];
         cl.items.forEach(function (ev, idx) {
@@ -580,17 +627,21 @@
 
     var totalSubRows = lanes.reduce(function (a, l) { return a + l.subRows; }, 0);
 
-    /* year bands (reverse: a year runs Dec on the left to Jan on the right) */
+    /* year bands follow the clipped month cells exactly: the comparison
+       hairline, the overview year buttons and the axis separators all use
+       these same bounds, so no control still believes in the unclipped scale */
     var years = [];
     var firstYear = Math.floor(earliestAbs / 12), lastYear = Math.floor(latestAbs / 12);
     for (var yy = firstYear; yy <= lastYear; yy++) {
-      var janAbs = yy * 12;
-      var jOff = latestAbs - janAbs;
-      var left  = Math.max(PAD, PAD + (jOff - 11) * MONTH_W);
-      var right = Math.min(totalWidth, PAD + (jOff + 1) * MONTH_W);
-      if (right - left < 60) continue;
+      var yStart = Math.max(yy * 12, earliestAbs), yEnd = Math.min(yy * 12 + 11, latestAbs);
+      var left = Infinity, right = -Infinity;
+      for (a = yStart; a <= yEnd; a++) {
+        left = Math.min(left, monthX(a));
+        right = Math.max(right, monthX(a) + monthW(a));
+      }
+      if (!isFinite(left) || right - left < 24) continue;
       years.push({ year: yy, left: left, right: right, mid: (left + right) / 2,
-                   boundary: PAD + (jOff + 1) * MONTH_W });
+                   boundary: right });
     }
 
     /* Forward asks for the opposite order: every physical x mirrors about
@@ -609,6 +660,14 @@
         yr.left = nl; yr.right = nr; yr.mid = (nl + nr) / 2;
         yr.boundary = totalWidth - yr.boundary;
       });
+      monthLabels.forEach(function (m) {
+        m.left = totalWidth - (m.left + m.width);
+        m.center = m.left + m.width / 2;
+      });
+      clips.forEach(function (cl) {
+        var nl = totalWidth - cl.right, nr = totalWidth - cl.left;
+        cl.left = nl; cl.right = nr; cl.mid = (nl + nr) / 2;
+      });
     }
 
     /* V-Dem years land on the same scale as the events: mid-year, July 1,
@@ -622,22 +681,33 @@
         var y = +ys;
         if (y > vdLast) vdLast = y;
         if (Object.prototype.hasOwnProperty.call(vdemX, y)) return;
-        var x = PAD + (latestAbs - (y * 12 + 6)) * MONTH_W + MONTH_W / 2;
+        var abs = y * 12 + 6;
+        if (abs < earliestAbs || abs > latestAbs) return;
+        var x = monthCenter(abs);
         vdemX[y] = mirrored() ? totalWidth - x : x;
       });
     });
     var vdemHead = null, vdemEnd = null;
     if (vdLast) {
-      var fy = Math.floor(earliestAbs / 12);
-      var xh = Math.min(PAD + (latestAbs - fy * 12 + 1) * MONTH_W,
-                        PAD + totalMonths * MONTH_W);
-      vdemHead = mirrored() ? totalWidth - xh : xh;
+      var oldestEdge = PAD + recordW;
+      vdemHead = mirrored() ? totalWidth - oldestEdge : oldestEdge;
       vdemEnd = mirrored() ? totalWidth - PAD : PAD;
     }
 
+    function timePoint(absF) {
+      var clamped = Math.max(earliestAbs, Math.min(latestAbs + 0.999, absF));
+      var a0 = Math.floor(clamped), frac = clamped - a0;
+      if (!monthMeta[a0]) a0 = latestAbs;
+      var mm = monthMeta[a0];
+      var left = monthX(a0);
+      var unmirrored = left + mm.width - frac * mm.width;
+      return mirrored() ? totalWidth - unmirrored : unmirrored;
+    }
+
     return { events: events, totalMonths: totalMonths, totalWidth: totalWidth, pad: PAD,
-             monthLabels: monthLabels, years: years, lanes: lanes,
+             monthLabels: monthLabels, years: years, lanes: lanes, clips: clips, recordW: recordW,
              totalSubRows: totalSubRows, latestAbs: latestAbs, earliestAbs: earliestAbs,
+             timePoint: timePoint,
              vdemX: vdemX, vdemLast: vdLast, vdemHead: vdemHead, vdemEnd: vdemEnd };
   }
 
@@ -727,8 +797,6 @@
    * ------------------------------------------------------------------ */
   function Axis(props) {
     var L = props.layout;
-    var x0 = L.pad + MONTH_W / 2, x1 = L.pad + (L.totalMonths - 0.5) * MONTH_W;
-    var xAt = function (i) { return L.totalMonths > 1 ? x0 + (x1 - x0) * i / (L.totalMonths - 1) : x0; };
     var ticks = [];
     for (var i = 0; i < L.totalMonths; i++) ticks.push(i);
     /* the rule stops where the category margin begins, so the end is a
@@ -740,10 +808,23 @@
         <g transform=${"translate(0," + props.lineY + ")"}>
           ${ticks.map(function (i) {
             var m = L.monthLabels[i];
-            var x = mirrored() ? L.totalWidth - xAt(i) : xAt(i);
-            return html`<g class="tick" key=${i} transform=${"translate(" + x + ",0)"}>
+            if (m.clip > -1) return null;
+            return html`<g class="tick" key=${i} transform=${"translate(" + m.center + ",0)"}>
               <line class="month-tick" y2="4"></line>
               <text class=${m.jan ? "month-label year-label" : "month-label"} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
+            </g>`;
+          })}
+        </g>
+        <g>
+          ${L.clips.map(function (cl) {
+            var countKey = cl.months === 1 ? "clip-count-one" : "clip-count";
+            var titleKey = cl.months === 1 ? "clip-title-one" : "clip-title";
+            var count = fill(T[countKey], { n: FMT.num.format(cl.months) });
+            var title = fill(T[titleKey], { n: FMT.num.format(cl.months), start: cl.startLabel, end: cl.endLabel });
+            return html`<g key=${"clip-" + cl.startAbs} class="axis-clip" transform=${"translate(" + cl.mid + ",0)"}>
+              <title>${title}</title>
+              <path class="clip-break" d=${"M-7 " + (props.lineY + 2) + " L7 " + (props.lineY + 9) + " L-7 " + (props.lineY + 16)}></path>
+              <text class="clip-axis-count" y=${props.lineY + 25}>${count + " " + T["clip-label"]}</text>
             </g>`;
           })}
         </g>
@@ -1454,6 +1535,13 @@
                   if (yr.year % 2) return null;
                   return html`<span key=${yr.year} class="ov-year-band"
                       style=${{ left: yr.left + "px", width: (yr.right - yr.left) + "px" }}></span>`;
+                })}
+              </div>
+              <div class="ov-clips" aria-hidden="true">
+                ${layout.clips.map(function (cl) {
+                  return html`<span key=${"ov-clip-" + cl.startAbs} class="ov-clip"
+                      style=${{ left: cl.left + "px", width: Math.max(cl.right - cl.left, 1 / scale) + "px",
+                                height: contentH + "px" }}></span>`;
                 })}
               </div>
               ${rows.map(function (lm) {
@@ -3261,16 +3349,10 @@ function TopBar(props) {
         var frac = b.x > a.x ? (edge - a.x) / (b.x - a.x) : 0;
         absF = a.abs + (b.abs - a.abs) * frac;
       }
-      /* positions on the main canvas are mirrored only for a Forward
-         reading order — the same left-origin formula then places the month
-         at the leading edge either way */
-      var mxLtr = layout.pad + (layout.latestAbs - absF) * MONTH_W;
-      /* the month cell's physical leading edge. Mirroring swaps the cell's
-         edges — totalWidth - mxLtr is its RIGHT edge in a mirrored canvas —
-         so translate the cell first and then use its left edge in every
-         language. */
-      var cellLeft = mirrored() ? layout.totalWidth - mxLtr - MONTH_W : mxLtr;
-      var mxPhys = cellLeft;
+      /* positions on the main canvas follow the clipped month scale and are
+         mirrored only for a Forward reading order — the same left-origin
+         formula then places the month at the leading edge either way */
+      var mxPhys = layout.timePoint ? layout.timePoint(absF) : layout.pad;
       var maxV = el.scrollWidth - el.clientWidth;
       var v = Math.max(0, Math.min(maxV, physToV(el, mxPhys) - inset));
       vSet(el, v);
@@ -3384,6 +3466,10 @@ function TopBar(props) {
                 style=${{ left: 0, top: lm.y + "px", width: layout.totalWidth + "px", height: lm.h + "px",
                           "--lane": lcat.color, "--lane-pad": layout.pad + "px" }}
                 onClick=${lm.collapsed ? function () { toggleCollapse(lm.lane.cat); } : undefined}>
+              ${layout.clips.map(function (cl) {
+                return html`<span key=${"clip-" + lm.lane.cat + "-" + cl.startAbs} class="clip-band" aria-hidden="true"
+                    style=${{ left: cl.left + "px", width: (cl.right - cl.left) + "px" }}></span>`;
+              })}
             </div>`;
           })}
           ${timelineCards.map(function (item) {
