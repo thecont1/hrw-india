@@ -1632,7 +1632,7 @@
           </span>
           <span class="ovp-title">${prev.ev.title}</span>
         </div>`}
-        ${activeScrub && activeScrub.keyboard && scrubRows.length && !prev && html`<div class="ov-scrub" role="status"
+        ${activeScrub && activeScrub.keyboard && scrubRows.length && html`<div class="ov-scrub" role="status"
             style=${{ left: scrubLeft + "px", top: scrubTop + "px", width: OV_SCORE_W + "px" }}>
           <span class="ovs-year">${fmtYearNum(firstVdemYear) + "–" + fmtYearNum(scrubScoreYear)}</span>
           ${scrubRows.map(function (row) {
