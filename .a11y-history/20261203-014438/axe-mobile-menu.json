@@ -1,0 +1,192 @@
+{
+  "url": "http://127.0.0.1:8765/",
+  "title": "India's Authoritarian Playbook — Interactive Timeline | Human Rights Watch",
+  "lang": "en",
+  "dir": "",
+  "landmarks": [
+    {
+      "tag": "DIV",
+      "role": "dialog",
+      "label": null,
+      "labelledby": "mmenu-title",
+      "cls": "mmenu"
+    }
+  ],
+  "headings": [
+    {
+      "level": "H2",
+      "text": "Menu"
+    },
+    {
+      "level": "H1",
+      "text": "The Modi Years · 2014–"
+    },
+    {
+      "level": "H3",
+      "text": "View"
+    },
+    {
+      "level": "H3",
+      "text": "Theme"
+    },
+    {
+      "level": "H3",
+      "text": "Language"
+    },
+    {
+      "level": "H3",
+      "text": "Time direction"
+    },
+    {
+      "level": "H3",
+      "text": "Jump to a year"
+    },
+    {
+      "level": "H3",
+      "text": "Views"
+    }
+  ],
+  "liveRegions": [
+    "<div class=\"sr-only\" aria-live=\"polite\" aria-atomic=\"true\"></div>",
+    "<div class=\"sr-only\" aria-live=\"assertive\" aria-atomic=\"true\"></div>"
+  ],
+  "invalidRefs": [],
+  "focusableCount": 40,
+  "smallTargets": [
+    {
+      "w": 73,
+      "h": 21,
+      "cls": "mmenu-inline-link",
+      "label": "V-Dem ↗ opens in a new tab"
+    },
+    {
+      "w": 93,
+      "h": 17,
+      "cls": "",
+      "label": "thecontrarian.in opens in a new tab"
+    },
+    {
+      "w": 74,
+      "h": 17,
+      "cls": "",
+      "label": "www.hrw.org opens in a new tab"
+    }
+  ],
+  "body": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "scrollHeight": 844,
+    "clientHeight": 844
+  },
+  "activeElement": "<div class=\"mmenu\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"mmenu-title\" tabindex=\"-1\"><h2 class=\"sr-only\" id=\"mmenu-title\">Menu</h2><div class=\"masthead mmenu-masthead\" aria-hidden=\"true\" style=\"position: fixed; left: 12px; top: 14.5469px; width: 310px; height: 26.9062px; margin: 0px; z-ind",
+  "axe": {
+    "violations": [],
+    "incomplete": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "tags": [
+          "cat.color",
+          "wcag2aa",
+          "wcag143",
+          "TTv5",
+          "TT13.c",
+          "EN-301-549",
+          "EN-9.1.4.3",
+          "ACT",
+          "RGAAv4",
+          "RGAA-3.2.1"
+        ],
+        "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.11/color-contrast?application=axeAPI",
+        "nodes": [
+          {
+            "any": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "messageKey": "nonBmp"
+                },
+                "relatedNodes": [],
+                "impact": "serious",
+                "message": "Element content contains only non-text characters"
+              }
+            ],
+            "all": [],
+            "none": [],
+            "impact": "serious",
+            "html": "<span class=\"mmenu-tick\" aria-hidden=\"true\">&nbsp;✓</span>",
+            "target": [
+              ".mmenu-view-btn.active[role=\"radio\"] > .mmenu-tick[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "any": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "messageKey": "nonBmp"
+                },
+                "relatedNodes": [],
+                "impact": "serious",
+                "message": "Element content contains only non-text characters"
+              }
+            ],
+            "all": [],
+            "none": [],
+            "impact": "serious",
+            "html": "<span class=\"mmenu-tick\" aria-hidden=\"true\">&nbsp;✓</span>",
+            "target": [
+              "ul[aria-labelledby=\"mmenu-theme-title\"] > li[role=\"presentation\"]:nth-child(1) > .active.mmenu-link[role=\"radio\"] > .mmenu-tick[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "any": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "messageKey": "nonBmp"
+                },
+                "relatedNodes": [],
+                "impact": "serious",
+                "message": "Element content contains only non-text characters"
+              }
+            ],
+            "all": [],
+            "none": [],
+            "impact": "serious",
+            "html": "<span class=\"mmenu-tick\" aria-hidden=\"true\">&nbsp;✓</span>",
+            "target": [
+              "ul[aria-labelledby=\"mmenu-lang-title\"] > li[role=\"presentation\"]:nth-child(1) > .active.mmenu-link[role=\"radio\"] > .mmenu-tick[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          },
+          {
+            "any": [
+              {
+                "id": "color-contrast",
+                "data": {
+                  "messageKey": "nonBmp"
+                },
+                "relatedNodes": [],
+                "impact": "serious",
+                "message": "Element content contains only non-text characters"
+              }
+            ],
+            "all": [],
+            "none": [],
+            "impact": "serious",
+            "html": "<span class=\"mmenu-tick\" aria-hidden=\"true\">&nbsp;✓</span>",
+            "target": [
+              "li[role=\"presentation\"]:nth-child(2) > .active.mmenu-link[role=\"radio\"] > .mmenu-tick[aria-hidden=\"true\"]"
+            ],
+            "failureSummary": "Fix any of the following:\n  Element content contains only non-text characters"
+          }
+        ]
+      }
+    ]
+  }
+}

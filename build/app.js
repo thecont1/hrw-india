@@ -2143,7 +2143,17 @@
             <h3 class="mmenu-title">${T["views-title"]}</h3>
             <dl class="mmenu-views">
               <dt>${T["timeline-open"]}</dt>
-              <dd>${T["views-timeline"]}</dd>
+              <dd>
+                <span>${T["views-timeline"]}</span>
+                <div class="mmenu-source">
+                  <div class="rail-logo"><${HrwMark} size=${64} /></div>
+                  <p class="colophon" dir="ltr">
+                    <strong>${T["colophon-source"]}</strong><br />
+                    <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
+                    <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a> (Nov 2026).
+                  </p>
+                </div>
+              </dd>
               <dt>${T["overview-open"]}</dt>
               <dd>${fillNodes(T["views-overview"], { vdem: html`<span class="mmenu-vdem-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</dd>
               <dt>${T["view-register"]}</dt>
@@ -2151,14 +2161,6 @@
             </dl>
           </div>
           <div class="mmenu-foot">
-            <div class="mmenu-brand">
-              <div class="rail-logo"><${HrwMark} size=${88} /></div>
-              <p class="colophon" dir="ltr">
-                <strong>${T["colophon-source"]}</strong><br />
-                <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-                <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a> (Nov 2026).
-              </p>
-            </div>
             <p class="mmenu-cr" dir="ltr">${T["cr-label"]} © Mahesh Shantaram /${" "}
               <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
               ${T["cr-report"]} © Human Rights Watch /${" "}
