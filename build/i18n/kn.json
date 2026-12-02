@@ -265,7 +265,7 @@
    "prev-event": "c025f0e0e895",
    "rail-nav-label": "b42a1f6d8ebd",
    "register-count": "2834686c46ec",
-   "register-title": "bb7234ec1245",
+   "register-title": "13e5314a134f",
    "relevance": "e273617420c1",
    "search-aria": "901abe952186",
    "search-none": "7aa5980c8017",
@@ -308,8 +308,8 @@
    "vdem-tip-scale": "add06b9a84c0",
    "vdem-year": "89f6832560de",
    "view-changed": "7ea35fb5cba8",
-   "view-register": "bb7234ec1245",
-   "view-register-tip": "113baa78c8b9",
+   "view-register": "13e5314a134f",
+   "view-register-tip": "30f7687e2add",
    "view-timeline-tip": "40a04c02d383"
   }
  },
@@ -1423,7 +1423,7 @@
   "prev-event": "ಹಿಂದಿನ ಘಟನೆ",
   "rail-nav-label": "ಕಾರ್ಯಕ್ರಮದ ವಿಭಾಗಗಳು",
   "register-count": "{n} ಘಟನೆಗಳು",
-  "register-title": "ರಿಜಿಸ್ಟರ್",
+  "register-title": "ಲಾಗ್ಬುಕ್",
   "relevance": "ಪ್ರಸ್ತುತತೆ",
   "search-aria": "ಘಟನೆಗಳನ್ನು ಹುಡುಕಿ",
   "search-none": "\"{q}\" ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ಯಾವುದೇ ಘಟನೆ ಇಲ್ಲ.",
@@ -1466,8 +1466,8 @@
   "vdem-tip-scale": "V-Dem v16 · ತಜ್ಞ-ಕೋಡೆಡ್ · 0–1, ಹೆಚ್ಚು ಎಂದರೆ ಬಲವಾದ",
   "vdem-year": "ವರ್ಷ",
   "view-changed": "{view} ವೀಕ್ಷಿಸಿ",
-  "view-register": "ರಿಜಿಸ್ಟರ್",
-  "view-register-tip": "ಘಟನೆಗಳನ್ನು ಕಾಲಾನುಕ್ರಮದ ದಾಖಲೆಯಂತೆ ಓದಿ.",
+  "view-register": "ಲಾಗ್ಬುಕ್",
+  "view-register-tip": "ಘಟನೆಗಳನ್ನು ಕಾಲಾನುಕ್ರಮದ ಲಾಗ್ಬುಕ್ ಆಗಿ ಓದಿ",
   "view-timeline-tip": "ದೃಶ್ಯ ಟೈಮ್‌ಲೈನ್‌ಗೆ ಹಿಂತಿರುಗಿ"
  }
 }

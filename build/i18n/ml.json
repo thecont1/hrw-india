@@ -265,7 +265,7 @@
    "prev-event": "c025f0e0e895",
    "rail-nav-label": "b42a1f6d8ebd",
    "register-count": "2834686c46ec",
-   "register-title": "bb7234ec1245",
+   "register-title": "13e5314a134f",
    "relevance": "e273617420c1",
    "search-aria": "901abe952186",
    "search-none": "7aa5980c8017",
@@ -308,8 +308,8 @@
    "vdem-tip-scale": "add06b9a84c0",
    "vdem-year": "89f6832560de",
    "view-changed": "7ea35fb5cba8",
-   "view-register": "bb7234ec1245",
-   "view-register-tip": "113baa78c8b9",
+   "view-register": "13e5314a134f",
+   "view-register-tip": "30f7687e2add",
    "view-timeline-tip": "40a04c02d383"
   }
  },
@@ -1423,7 +1423,7 @@
   "prev-event": "മുമ്പത്തെ സംഭവം",
   "rail-nav-label": "പരിപാടികളുടെ വിഭാഗങ്ങൾ",
   "register-count": "{n} സംഭവങ്ങൾ",
-  "register-title": "രജിസ്റ്റർ",
+  "register-title": "ലോഗ്ബുക്ക്",
   "relevance": "പ്രസക്തി",
   "search-aria": "പരിപാടികൾ തിരയുക",
   "search-none": "\"{q}\" എന്നതുമായി പൊരുത്തപ്പെടുന്ന ഒരു സംഭവവുമില്ല.",
@@ -1466,8 +1466,8 @@
   "vdem-tip-scale": "V-Dem v16 · വിദഗ്ധ-കോഡഡ് · 0–1, ഉയർന്നത് ശക്തം",
   "vdem-year": "വർഷം",
   "view-changed": "{view} കാണുക",
-  "view-register": "രജിസ്റ്റർ",
-  "view-register-tip": "സംഭവങ്ങൾ കാലാനുക്രമത്തിൽ വായിക്കുക.",
+  "view-register": "ലോഗ്ബുക്ക്",
+  "view-register-tip": "സംഭവങ്ങൾ കാലാനുക്രമിക ലോഗ്ബുക്കായി വായിക്കുക",
   "view-timeline-tip": "വിഷ്വൽ ടൈംലൈനിലേക്ക് മടങ്ങുക"
  }
 }

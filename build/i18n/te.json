@@ -265,7 +265,7 @@
    "prev-event": "c025f0e0e895",
    "rail-nav-label": "b42a1f6d8ebd",
    "register-count": "2834686c46ec",
-   "register-title": "bb7234ec1245",
+   "register-title": "13e5314a134f",
    "relevance": "e273617420c1",
    "search-aria": "901abe952186",
    "search-none": "7aa5980c8017",
@@ -308,8 +308,8 @@
    "vdem-tip-scale": "add06b9a84c0",
    "vdem-year": "89f6832560de",
    "view-changed": "7ea35fb5cba8",
-   "view-register": "bb7234ec1245",
-   "view-register-tip": "113baa78c8b9",
+   "view-register": "13e5314a134f",
+   "view-register-tip": "30f7687e2add",
    "view-timeline-tip": "40a04c02d383"
   }
  },
@@ -1423,7 +1423,7 @@
   "prev-event": "గత సంఘటన",
   "rail-nav-label": "ఈవెంట్ వర్గాలు",
   "register-count": "{n} సంఘటనలు",
-  "register-title": "రిజిస్టర్",
+  "register-title": "లాగ్‌బుక్",
   "relevance": "సార్థకత",
   "search-aria": "ఈవెంట్‌ల కోసం వెతకండి",
   "search-none": "\"{q}\"తో సరిపోయే ఈవెంట్ ఏదీ లేదు.",
@@ -1466,8 +1466,8 @@
   "vdem-tip-scale": "V-Dem v16 · నిపుణ-కోడెడ్ · 0–1, ఎక్కువ అంటే బలం",
   "vdem-year": "సంవత్సరం",
   "view-changed": "{view} చూడండి",
-  "view-register": "రిజిస్టర్",
-  "view-register-tip": "సంఘటనలను కాలక్రమానుగుణంగా చదవండి.",
+  "view-register": "లాగ్‌బుక్",
+  "view-register-tip": "సంఘటనలను కాలక్రమానుగుణ లాగ్‌బుక్‌గా చదవండి",
   "view-timeline-tip": "దృశ్య కాలక్రమానికి తిరిగి వెళ్ళు"
  }
 }

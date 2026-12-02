@@ -265,7 +265,7 @@
    "prev-event": "c025f0e0e895",
    "rail-nav-label": "b42a1f6d8ebd",
    "register-count": "2834686c46ec",
-   "register-title": "bb7234ec1245",
+   "register-title": "13e5314a134f",
    "relevance": "e273617420c1",
    "search-aria": "901abe952186",
    "search-none": "7aa5980c8017",
@@ -308,8 +308,8 @@
    "vdem-tip-scale": "add06b9a84c0",
    "vdem-year": "89f6832560de",
    "view-changed": "7ea35fb5cba8",
-   "view-register": "bb7234ec1245",
-   "view-register-tip": "113baa78c8b9",
+   "view-register": "13e5314a134f",
+   "view-register-tip": "30f7687e2add",
    "view-timeline-tip": "40a04c02d383"
   }
  },
@@ -1423,7 +1423,7 @@
   "prev-event": "पिछली घटना",
   "rail-nav-label": "इवेंट श्रेणियाँ",
   "register-count": "{n} घटनाएँ",
-  "register-title": "रजिस्टर",
+  "register-title": "लॉगबुक",
   "relevance": "प्रासंगिकता",
   "search-aria": "घटनाएँ खोजें",
   "search-none": "“{q}” से कोई घटना नहीं मिलती।",
@@ -1466,8 +1466,8 @@
   "vdem-tip-scale": "V-Dem v16 · विशेषज्ञ-कोडित · 0–1, ऊँचा अंक मज़बूत",
   "vdem-year": "वर्ष",
   "view-changed": "{view} देखें",
-  "view-register": "रजिस्टर",
-  "view-register-tip": "घटनाओं को कालानुक्रमिक रजिस्टर के रूप में पढ़ें।",
+  "view-register": "लॉगबुक",
+  "view-register-tip": "घटनाओं को कालानुक्रमिक लॉगबुक के रूप में पढ़ें",
   "view-timeline-tip": "दृश्य समयरेखा पर वापस जाएँ"
  }
 }

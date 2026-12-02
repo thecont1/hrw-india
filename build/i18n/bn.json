@@ -265,7 +265,7 @@
    "prev-event": "c025f0e0e895",
    "rail-nav-label": "b42a1f6d8ebd",
    "register-count": "2834686c46ec",
-   "register-title": "bb7234ec1245",
+   "register-title": "13e5314a134f",
    "relevance": "e273617420c1",
    "search-aria": "901abe952186",
    "search-none": "7aa5980c8017",
@@ -308,8 +308,8 @@
    "vdem-tip-scale": "add06b9a84c0",
    "vdem-year": "89f6832560de",
    "view-changed": "7ea35fb5cba8",
-   "view-register": "bb7234ec1245",
-   "view-register-tip": "113baa78c8b9",
+   "view-register": "13e5314a134f",
+   "view-register-tip": "30f7687e2add",
    "view-timeline-tip": "40a04c02d383"
   }
  },
@@ -1423,7 +1423,7 @@
   "prev-event": "আগের ঘটনা",
   "rail-nav-label": "অনুষ্ঠানের বিভাগসমূহ",
   "register-count": "{n}টি ঘটনা",
-  "register-title": "রেজিস্টার",
+  "register-title": "লগবুক",
   "relevance": "প্রাসঙ্গিকতা",
   "search-aria": "অনুষ্ঠানগুলি অনুসন্ধান করুন",
   "search-none": "\"{q}\"-এর সাথে কোন ইভেন্ট মেলে না।",
@@ -1466,8 +1466,8 @@
   "vdem-tip-scale": "V-Dem v16 · বিশেষজ্ঞ-কোডেড · ০–১, বেশি মানে শক্তিশালী",
   "vdem-year": "বছর",
   "view-changed": "{view} দেখুন",
-  "view-register": "রেজিস্টার",
-  "view-register-tip": "ঘটনাগুলি কালানুক্রমিক রেজিস্টার হিসাবে পড়ুন।",
+  "view-register": "লগবুক",
+  "view-register-tip": "ঘটনাগুলি কালানুক্রমিক লগবুক হিসেবে পড়ুন",
   "view-timeline-tip": "ভিজ্যুয়াল টাইমলাইনে ফিরে যান"
  }
 }

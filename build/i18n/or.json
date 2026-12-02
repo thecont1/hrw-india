@@ -265,7 +265,7 @@
    "prev-event": "c025f0e0e895",
    "rail-nav-label": "b42a1f6d8ebd",
    "register-count": "2834686c46ec",
-   "register-title": "bb7234ec1245",
+   "register-title": "13e5314a134f",
    "relevance": "e273617420c1",
    "search-aria": "901abe952186",
    "search-none": "7aa5980c8017",
@@ -308,8 +308,8 @@
    "vdem-tip-scale": "add06b9a84c0",
    "vdem-year": "89f6832560de",
    "view-changed": "7ea35fb5cba8",
-   "view-register": "bb7234ec1245",
-   "view-register-tip": "113baa78c8b9",
+   "view-register": "13e5314a134f",
+   "view-register-tip": "30f7687e2add",
    "view-timeline-tip": "40a04c02d383"
   }
  },
@@ -1423,7 +1423,7 @@
   "prev-event": "ପୂର୍ବ ଘଟଣା",
   "rail-nav-label": "ଇଭେଣ୍ଟ ବର୍ଗଗୁଡିକ",
   "register-count": "{n} ଘଟଣା",
-  "register-title": "ରେଜିଷ୍ଟର",
+  "register-title": "ଲଗବୁକ୍",
   "relevance": "ପ୍ରାସଙ୍ଗିକତା",
   "search-aria": "ଇଭେଣ୍ଟଗୁଡ଼ିକ ଖୋଜନ୍ତୁ",
   "search-none": "କୌଣସି ଇଭେଣ୍ଟ \"{q}\" ସହିତ ମେଳ ଖାଉନାହିଁ।",
@@ -1466,8 +1466,8 @@
   "vdem-tip-scale": "V-Dem v16 · ବିଶେଷଜ୍ଞ-କୋଡେଡ୍ · 0–1, ଅଧିକ ମାନେ ଶକ୍ତିଶାଳୀ",
   "vdem-year": "ବର୍ଷ",
   "view-changed": "{view} ଦେଖନ୍ତୁ",
-  "view-register": "ରେଜିଷ୍ଟର",
-  "view-register-tip": "ଘଟଣାଗୁଡ଼ିକୁ ଏକ କାଳାନୁକ୍ରମିକ ରେଜିଷ୍ଟର ଭାବରେ ପଢ଼ନ୍ତୁ |",
+  "view-register": "ଲଗବୁକ୍",
+  "view-register-tip": "ଘଟଣାଗୁଡ଼ିକୁ କାଳାନୁକ୍ରମିକ ଲଗବୁକ୍ ଭାବରେ ପଢ଼ନ୍ତୁ",
   "view-timeline-tip": "ଭିଜୁଆଲ୍ ଟାଇମ୍‌ଲାଇନ୍‌କୁ ଫେରନ୍ତୁ |"
  }
 }
