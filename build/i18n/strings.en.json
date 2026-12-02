@@ -92,9 +92,8 @@
  "opens-new-tab": "opens in a new tab",
  "vdem-data-caption": "V-Dem expert-coded index values for India by year",
  "vdem-year": "Year",
- "clip-label": "clipped",
- "clip-count-one": "{n} month",
- "clip-count": "{n} months",
+ "clip-count-one": "{n} month clipped",
+ "clip-count": "{n} months clipped",
  "clip-title-one": "{n} empty month clipped: {start}",
  "clip-title": "{n} empty months clipped: {start} to {end}"
 }

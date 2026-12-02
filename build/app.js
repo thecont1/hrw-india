@@ -836,7 +836,7 @@
             var title = fill(T[titleKey], { n: FMT.num.format(cl.months), start: cl.startLabel, end: cl.endLabel });
             return html`<g key=${"clip-" + cl.startAbs} class="axis-clip" transform=${"translate(" + cl.mid + ",0)"}>
               <title>${title}</title>
-              <text class="clip-axis-count" y=${props.lineY + 15}>${count + " " + T["clip-label"]}</text>
+              <text class="clip-axis-count" y=${props.lineY + 15}>${count}</text>
             </g>`;
           })}
         </g>
