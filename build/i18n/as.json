@@ -286,8 +286,6 @@
    "timeline-open": "9dcff98e275f",
    "timeline-tip": "7007b3f77eeb",
    "undated": "f332fef6195a",
-   "vdem-about-body": "fbe82574c2fb",
-   "vdem-about-title": "6a52c4a81e27",
    "vdem-data-caption": "9e148c3a69c6",
    "vdem-idx-courts": "6cfe94348462",
    "vdem-idx-elections": "ef562b2ec41c",
@@ -310,7 +308,11 @@
    "view-changed": "7ea35fb5cba8",
    "view-register": "13e5314a134f",
    "view-register-tip": "30f7687e2add",
-   "view-timeline-tip": "40a04c02d383"
+   "view-timeline-tip": "40a04c02d383",
+   "views-logbook": "16f41b79190d",
+   "views-overview": "77c2f1ce840f",
+   "views-timeline": "d0bfa97762b5",
+   "views-title": "69c404591e99"
   }
  },
  "cats": {
@@ -1444,8 +1446,6 @@
   "timeline-open": "টাইমলাইন",
   "timeline-tip": "টাইমলাইনলৈ উভতি যাওক",
   "undated": "তাৰিখবিহীন",
-  "vdem-about-body": "সামগ্ৰিক দৃশ্য: এই ৰেখাকেইডিয়ে V-Dem (Varieties of Democracy)-ৰ বাৰ্ষিক গণতন্ত্ৰৰ স্ক’ৰ (0–1) অনুসৰি চলে; V-Dem হৈছে ছুইডেনত অৱস্থিত এটা গোলকীয় গৱেষণা প্ৰতিষ্ঠান, যিয়ে হাজাৰ হাজাৰ স্বতন্ত্ৰ পণ্ডিত আৰু দেশ বিশেষজ্ঞৰ মূল্যায়ন ব্যৱহাৰ কৰি বিশ্বজুৰি গণতন্ত্ৰৰ স্বাস্থ্য অনুসৰণ কৰে।",
-  "vdem-about-title": "পটভূমিৰ বক্ৰৰেখাৰ বিষয়ে",
   "vdem-data-caption": "ভাৰতৰ বাবে ভি-ডেম বিশেষজ্ঞ-কোডেড ইনডেক্স মানসমূহ বছৰ অনুসৰি",
   "vdem-idx-courts": "ন্যায়িক নিয়ন্ত্ৰণ",
   "vdem-idx-elections": "সুষ্ঠু নিৰ্বাচন",
@@ -1468,6 +1468,10 @@
   "view-changed": "{view} চাওক",
   "view-register": "লগবুক",
   "view-register-tip": "ঘটনাৱলীসমূহক কালক্ৰমিক লগবুক হিচাপে পঢ়ক",
-  "view-timeline-tip": "ভিজুৱেল টাইমলাইনলৈ ঘূৰি যাওক"
+  "view-timeline-tip": "ভিজুৱেল টাইমলাইনলৈ ঘূৰি যাওক",
+  "views-logbook": "অবিচ্ছিন্ন পঠনৰ বাবে কালক্ৰমিক ক্ৰমত থকা প্ৰতিটো ঘটনা।",
+  "views-overview": "গোটেই টাইমলাইন একেলগে। এই ৰেখাকেইডিয়ে {vdem}-ৰ বাৰ্ষিক গণতন্ত্ৰৰ স্ক’ৰ (0–1) অনুসৰি চলে; V-Dem হৈছে ছুইডেনত অৱস্থিত এটা গোলকীয় গৱেষণা প্ৰতিষ্ঠান, যিয়ে হাজাৰ হাজাৰ স্বতন্ত্ৰ পণ্ডিত আৰু দেশ বিশেষজ্ঞৰ মূল্যায়ন ব্যৱহাৰ কৰি বিশ্বজুৰি গণতন্ত্ৰৰ স্বাস্থ্য অনুসৰণ কৰে।",
+  "views-timeline": "শ্ৰেণী আৰু মাহ অনুসৰি সজোৱা সম্পূৰ্ণ দৃশ্যমান অভিলেখ।",
+  "views-title": "দৃশ্যসমূহ"
  }
 }

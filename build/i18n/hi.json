@@ -286,8 +286,6 @@
    "timeline-open": "9dcff98e275f",
    "timeline-tip": "7007b3f77eeb",
    "undated": "f332fef6195a",
-   "vdem-about-body": "fbe82574c2fb",
-   "vdem-about-title": "6a52c4a81e27",
    "vdem-data-caption": "9e148c3a69c6",
    "vdem-idx-courts": "6cfe94348462",
    "vdem-idx-elections": "ef562b2ec41c",
@@ -310,7 +308,11 @@
    "view-changed": "7ea35fb5cba8",
    "view-register": "13e5314a134f",
    "view-register-tip": "30f7687e2add",
-   "view-timeline-tip": "40a04c02d383"
+   "view-timeline-tip": "40a04c02d383",
+   "views-logbook": "16f41b79190d",
+   "views-overview": "77c2f1ce840f",
+   "views-timeline": "d0bfa97762b5",
+   "views-title": "69c404591e99"
   }
  },
  "cats": {
@@ -1444,8 +1446,6 @@
   "timeline-open": "टाइमलाइन",
   "timeline-tip": "टाइमलाइन पर लौटें",
   "undated": "बिना तारीख़",
-  "vdem-about-body": "सिंहावलोकन: ये रेखाएँ V-Dem (Varieties of Democracy) के वार्षिक लोकतंत्र स्कोर (0–1) को ट्रैक करती हैं; V-Dem स्वीडन में स्थित एक वैश्विक शोध संस्थान है, जो हज़ारों स्वतंत्र विद्वानों और देश विशेषज्ञों के आकलन का उपयोग करके दुनिया भर में लोकतंत्रों के स्वास्थ्य को ट्रैक करता है।",
-  "vdem-about-title": "पृष्ठभूमि वक्रों के बारे में",
   "vdem-data-caption": "भारत के लिए वी-डेम विशेषज्ञ-कोडेड सूचकांक मान, वर्ष के अनुसार।",
   "vdem-idx-courts": "न्यायिक अंकुश",
   "vdem-idx-elections": "स्वच्छ चुनाव",
@@ -1468,6 +1468,10 @@
   "view-changed": "{view} देखें",
   "view-register": "लॉगबुक",
   "view-register-tip": "घटनाओं को कालानुक्रमिक लॉगबुक के रूप में पढ़ें",
-  "view-timeline-tip": "दृश्य समयरेखा पर वापस जाएँ"
+  "view-timeline-tip": "दृश्य समयरेखा पर वापस जाएँ",
+  "views-logbook": "निरंतर पढ़ने के लिए कालानुक्रमिक क्रम में हर घटना।",
+  "views-overview": "पूरी टाइमलाइन एक साथ। ये रेखाएँ {vdem} के वार्षिक लोकतंत्र स्कोर (0–1) को ट्रैक करती हैं; V-Dem स्वीडन में स्थित एक वैश्विक शोध संस्थान है, जो हज़ारों स्वतंत्र विद्वानों और देश विशेषज्ञों के आकलन का उपयोग करके दुनिया भर में लोकतंत्रों के स्वास्थ्य को ट्रैक करता है।",
+  "views-timeline": "श्रेणी और महीने के अनुसार व्यवस्थित पूरा दृश्य अभिलेख।",
+  "views-title": "दृश्य"
  }
 }

@@ -286,8 +286,6 @@
    "timeline-open": "9dcff98e275f",
    "timeline-tip": "7007b3f77eeb",
    "undated": "f332fef6195a",
-   "vdem-about-body": "fbe82574c2fb",
-   "vdem-about-title": "6a52c4a81e27",
    "vdem-data-caption": "9e148c3a69c6",
    "vdem-idx-courts": "6cfe94348462",
    "vdem-idx-elections": "ef562b2ec41c",
@@ -310,7 +308,11 @@
    "view-changed": "7ea35fb5cba8",
    "view-register": "13e5314a134f",
    "view-register-tip": "30f7687e2add",
-   "view-timeline-tip": "40a04c02d383"
+   "view-timeline-tip": "40a04c02d383",
+   "views-logbook": "16f41b79190d",
+   "views-overview": "77c2f1ce840f",
+   "views-timeline": "d0bfa97762b5",
+   "views-title": "69c404591e99"
   }
  },
  "cats": {
@@ -1444,8 +1446,6 @@
   "timeline-open": "టైమ్‌లైన్",
   "timeline-tip": "టైమ్‌లైన్‌కు తిరిగి వెళ్ళండి",
   "undated": "తేదీ లేనిది",
-  "vdem-about-body": "సమగ్ర వీక్షణ: ఈ గీతలు V-Dem (Varieties of Democracy) వార్షిక ప్రజాస్వామ్య స్కోర్లను (0–1) ట్రాక్ చేస్తాయి; V-Dem స్వీడన్‌లో ఉన్న ప్రపంచ పరిశోధనా సంస్థ. ఇది వేలాది స్వతంత్ర పండితులు మరియు దేశ నిపుణుల అంచనాలను ఉపయోగించి ప్రపంచవ్యాప్తంగా ప్రజాస్వామ్యాల ఆరోగ్యాన్ని ట్రాక్ చేస్తుంది.",
-  "vdem-about-title": "నేపథ్య వక్రాల గురించి",
   "vdem-data-caption": "సంవత్సరం వారీగా భారతదేశం కోసం V-Dem నిపుణుడు కోడ్ చేసిన సూచిక విలువలు",
   "vdem-idx-courts": "న్యాయ నియంత్రణలు",
   "vdem-idx-elections": "స్వచ్ఛమైన ఎన్నికలు",
@@ -1468,6 +1468,10 @@
   "view-changed": "{view} చూడండి",
   "view-register": "లాగ్‌బుక్",
   "view-register-tip": "సంఘటనలను కాలక్రమానుగుణ లాగ్‌బుక్‌గా చదవండి",
-  "view-timeline-tip": "దృశ్య కాలక్రమానికి తిరిగి వెళ్ళు"
+  "view-timeline-tip": "దృశ్య కాలక్రమానికి తిరిగి వెళ్ళు",
+  "views-logbook": "నిరంతర చదువు కోసం కాలక్రమానుగుణంగా ప్రతీ సంఘటన.",
+  "views-overview": "మొత్తం టైమ్‌లైన్ ఒకేసారి. ఈ గీతలు {vdem} వార్షిక ప్రజాస్వామ్య స్కోర్లను (0–1) ట్రాక్ చేస్తాయి; V-Dem స్వీడన్‌లో ఉన్న ప్రపంచ పరిశోధనా సంస్థ. ఇది వేలాది స్వతంత్ర పండితులు మరియు దేశ నిపుణుల అంచనాలను ఉపయోగించి ప్రపంచవ్యాప్తంగా ప్రజాస్వామ్యాల ఆరోగ్యాన్ని ట్రాక్ చేస్తుంది.",
+  "views-timeline": "వర్గం మరియు నెల వారీగా అమర్చిన పూర్తి దృశ్య రికార్డు.",
+  "views-title": "వ్యూలు"
  }
 }

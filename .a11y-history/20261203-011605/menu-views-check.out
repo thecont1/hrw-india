@@ -1,0 +1,82 @@
+[
+  {
+    "name": "en",
+    "heading": "Views",
+    "dts": [
+      "Timeline",
+      "Overview",
+      "Logbook"
+    ],
+    "dds": [
+      "The full visual record, arranged by category and month.",
+      "The whole timeline at once. The lines track annual democracy scores (0–1) from Varieties of Democracy (V-Dem ↗ opens in a new tab), a global research institute based in Sweden that tracks the health of democracies worldwide using assessments from thousands of independent scholars and country experts.",
+      "Every event in chronological order, designed for continuous reading."
+    ],
+    "linkText": "V-Dem ↗ opens in a new tab",
+    "href": "https://v-dem.net/",
+    "linkInRoot": true,
+    "noOverflow": true,
+    "bodyText": "ViewsTimelineThe full visual record, arranged by category and month.OverviewThe whole timeline at once. The lines track annual democracy scores (0–1) from Varieties of Democracy (V-Dem ↗ opens in a new tab), a global research institute based in Sweden that tracks the health of democracies worldwide using assessments from thousands of independent scholars and country experts.LogbookEvery event in chronological order, designed for continuous reading.",
+    "sr": "opens in a new tab"
+  },
+  {
+    "name": "hi",
+    "heading": "दृश्य",
+    "dts": [
+      "टाइमलाइन",
+      "सिंहावलोकन",
+      "लॉगबुक"
+    ],
+    "dds": [
+      "श्रेणी और महीने के अनुसार व्यवस्थित पूरा दृश्य अभिलेख।",
+      "पूरी टाइमलाइन एक साथ। ये रेखाएँ Varieties of Democracy (V-Dem ↗ एक नए टैब में खुलता है) के वार्षिक लोकतंत्र स्कोर (0–1) को ट्रैक करती हैं; V-Dem स्वीडन में स्थित एक वैश्विक शोध संस्थान है, जो हज़ारों स्वतंत्र विद्वानों और देश विशेषज्ञों के आकलन का उपयोग करके दुनिया भर में लोकतंत्रों के स्वास्थ्य को ट्रैक करता है।",
+      "निरंतर पढ़ने के लिए कालानुक्रमिक क्रम में हर घटना।"
+    ],
+    "linkText": "V-Dem ↗ एक नए टैब में खुलता है",
+    "href": "https://v-dem.net/",
+    "linkInRoot": true,
+    "noOverflow": true,
+    "bodyText": "दृश्यटाइमलाइनश्रेणी और महीने के अनुसार व्यवस्थित पूरा दृश्य अभिलेख।सिंहावलोकनपूरी टाइमलाइन एक साथ। ये रेखाएँ Varieties of Democracy (V-Dem ↗ एक नए टैब में खुलता है) के वार्षिक लोकतंत्र स्कोर (0–1) को ट्रैक करती हैं; V-Dem स्वीडन में स्थित एक वैश्विक शोध संस्थान है, जो हज़ारों स्वतंत्र विद्वानों और देश विशेषज्ञों के आकलन का उपयोग करके दुनिया भर में लोकतंत्रों के स्वास्थ्य को ट्रैक करता है।लॉगबुकनिरंतर पढ़ने के लिए कालानुक्रमिक क्रम में हर घटना।",
+    "sr": "एक नए टैब में खुलता है"
+  },
+  {
+    "name": "ur",
+    "heading": "ویوز",
+    "dts": [
+      "ٹائم لائن",
+      "مجموعی منظر",
+      "لاگ بک"
+    ],
+    "dds": [
+      "زمرہ اور مہینے کے مطابق ترتیب دی گئی مکمل بصری نمائش۔",
+      "پوری ٹائم لائن ایک ساتھ۔ یہ لکیریں Varieties of Democracy (V-Dem ↗ نئے ٹیب میں کھلتا ہے۔) کے سالانہ جمہوری اسکور (0–1) کو ٹریک کرتی ہیں؛ V-Dem سویڈن میں قائم ایک عالمی تحقیقی ادارہ ہے جو ہزاروں آزاد اسکالرز اور ملکی ماہرین کی تشخیصات استعمال کرتے ہوئے دنیا بھر کی جمہوریتوں کی صحت کا جائزہ لیتا ہے۔",
+      "مسلسل مطالعے کے لیے زمانی ترتیب میں ہر واقعہ۔"
+    ],
+    "linkText": "V-Dem ↗ نئے ٹیب میں کھلتا ہے۔",
+    "href": "https://v-dem.net/",
+    "linkInRoot": true,
+    "noOverflow": true,
+    "bodyText": "ویوزٹائم لائنزمرہ اور مہینے کے مطابق ترتیب دی گئی مکمل بصری نمائش۔مجموعی منظرپوری ٹائم لائن ایک ساتھ۔ یہ لکیریں Varieties of Democracy (V-Dem ↗ نئے ٹیب میں کھلتا ہے۔) کے سالانہ جمہوری اسکور (0–1) کو ٹریک کرتی ہیں؛ V-Dem سویڈن میں قائم ایک عالمی تحقیقی ادارہ ہے جو ہزاروں آزاد اسکالرز اور ملکی ماہرین کی تشخیصات استعمال کرتے ہوئے دنیا بھر کی جمہوریتوں کی صحت کا جائزہ لیتا ہے۔لاگ بکمسلسل مطالعے کے لیے زمانی ترتیب میں ہر واقعہ۔",
+    "sr": "نئے ٹیب میں کھلتا ہے۔"
+  },
+  {
+    "name": "en-desktop",
+    "heading": "Views",
+    "dts": [
+      "Timeline",
+      "Overview",
+      "Logbook"
+    ],
+    "dds": [
+      "The full visual record, arranged by category and month.",
+      "The whole timeline at once. The lines track annual democracy scores (0–1) from Varieties of Democracy (V-Dem ↗ opens in a new tab), a global research institute based in Sweden that tracks the health of democracies worldwide using assessments from thousands of independent scholars and country experts.",
+      "Every event in chronological order, designed for continuous reading."
+    ],
+    "linkText": "V-Dem ↗ opens in a new tab",
+    "href": "https://v-dem.net/",
+    "linkInRoot": true,
+    "noOverflow": true,
+    "bodyText": "ViewsTimelineThe full visual record, arranged by category and month.OverviewThe whole timeline at once. The lines track annual democracy scores (0–1) from Varieties of Democracy (V-Dem ↗ opens in a new tab), a global research institute based in Sweden that tracks the health of democracies worldwide using assessments from thousands of independent scholars and country experts.LogbookEvery event in chronological order, designed for continuous reading.",
+    "sr": "opens in a new tab"
+  }
+]

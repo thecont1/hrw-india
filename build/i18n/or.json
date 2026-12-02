@@ -286,8 +286,6 @@
    "timeline-open": "9dcff98e275f",
    "timeline-tip": "7007b3f77eeb",
    "undated": "f332fef6195a",
-   "vdem-about-body": "fbe82574c2fb",
-   "vdem-about-title": "6a52c4a81e27",
    "vdem-data-caption": "9e148c3a69c6",
    "vdem-idx-courts": "6cfe94348462",
    "vdem-idx-elections": "ef562b2ec41c",
@@ -310,7 +308,11 @@
    "view-changed": "7ea35fb5cba8",
    "view-register": "13e5314a134f",
    "view-register-tip": "30f7687e2add",
-   "view-timeline-tip": "40a04c02d383"
+   "view-timeline-tip": "40a04c02d383",
+   "views-logbook": "16f41b79190d",
+   "views-overview": "77c2f1ce840f",
+   "views-timeline": "d0bfa97762b5",
+   "views-title": "69c404591e99"
   }
  },
  "cats": {
@@ -1444,8 +1446,6 @@
   "timeline-open": "ଟାଇମଲାଇନ",
   "timeline-tip": "ଟାଇମଲାଇନକୁ ଫେରନ୍ତୁ",
   "undated": "ଅନିର୍ଦ୍ଧାରିତ",
-  "vdem-about-body": "ସମଗ୍ର ଦୃଶ୍ୟ: ଏହି ରେଖାଗୁଡ଼ିକ V-Dem (Varieties of Democracy)ର ବାର୍ଷିକ ଗଣତନ୍ତ୍ର ସ୍କୋର (0–1)କୁ ଅନୁସରଣ କରେ; V-Dem ସ୍ୱିଡେନ୍‌ରେ ଅବସ୍ଥିତ ଏକ ବିଶ୍ୱସ୍ତରୀୟ ଗବେଷଣା ଅନୁଷ୍ଠାନ, ଯାହା ହଜାର ହଜାର ସ୍ୱାଧୀନ ପଣ୍ଡିତ ଏବଂ ଦେଶ ବିଶେଷଜ୍ଞଙ୍କ ମୂଲ୍ୟାଙ୍କନ ବ୍ୟବହାର କରି ବିଶ୍ୱର ଗଣତନ୍ତ୍ରଗୁଡ଼ିକର ସ୍ୱାସ୍ଥ୍ୟ ଉପରେ ନଜର ରଖେ।",
-  "vdem-about-title": "ପୃଷ୍ଠଭୂମି ବକ୍ରଗୁଡ଼ିକ ବିଷୟରେ",
   "vdem-data-caption": "ଭାରତ ପାଇଁ V-Dem ବିଶେଷଜ୍ଞ-କୋଡେଡ୍ ଇଣ୍ଡେକ୍ସ ମୂଲ୍ୟ ବର୍ଷ ଅନୁସାରେ",
   "vdem-idx-courts": "ନ୍ୟାୟିକ ନିୟନ୍ତ୍ରଣ",
   "vdem-idx-elections": "ସ୍ୱଚ୍ଛ ନିର୍ବାଚନ",
@@ -1468,6 +1468,10 @@
   "view-changed": "{view} ଦେଖନ୍ତୁ",
   "view-register": "ଲଗବୁକ୍",
   "view-register-tip": "ଘଟଣାଗୁଡ଼ିକୁ କାଳାନୁକ୍ରମିକ ଲଗବୁକ୍ ଭାବରେ ପଢ଼ନ୍ତୁ",
-  "view-timeline-tip": "ଭିଜୁଆଲ୍ ଟାଇମ୍‌ଲାଇନ୍‌କୁ ଫେରନ୍ତୁ |"
+  "view-timeline-tip": "ଭିଜୁଆଲ୍ ଟାଇମ୍‌ଲାଇନ୍‌କୁ ଫେରନ୍ତୁ |",
+  "views-logbook": "ଅବିଚ୍ଛିନ୍ନ ପଢ଼ିବା ପାଇଁ କାଳାନୁକ୍ରମିକ କ୍ରମରେ ପ୍ରତ୍ୟେକ ଘଟଣା।",
+  "views-overview": "ସମ୍ପୂର୍ଣ୍ଣ ଟାଇମଲାଇନ ଏକାଥରକେ। ଏହି ରେଖାଗୁଡ଼ିକ {vdem}ର ବାର୍ଷିକ ଗଣତନ୍ତ୍ର ସ୍କୋର (0–1)କୁ ଅନୁସରଣ କରେ; V-Dem ସ୍ୱିଡେନ୍‌ରେ ଅବସ୍ଥିତ ଏକ ବିଶ୍ୱସ୍ତରୀୟ ଗବେଷଣା ଅନୁଷ୍ଠାନ, ଯାହା ହଜାର ହଜାର ସ୍ୱାଧୀନ ପଣ୍ଡିତ ଏବଂ ଦେଶ ବିଶେଷଜ୍ଞଙ୍କ ମୂଲ୍ୟାଙ୍କନ ବ୍ୟବହାର କରି ବିଶ୍ୱର ଗଣତନ୍ତ୍ରଗୁଡ଼ିକର ସ୍ୱାସ୍ଥ୍ୟ ଉପରେ ନଜର ରଖେ।",
+  "views-timeline": "ବର୍ଗ ଏବଂ ମାସ ଅନୁଯାୟୀ ସଜାଯାଇଥିବା ସମ୍ପୂର୍ଣ୍ଣ ଦୃଶ୍ୟ ରେକର୍ଡ।",
+  "views-title": "ଦୃଶ୍ୟଗୁଡ଼ିକ"
  }
 }

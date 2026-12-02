@@ -286,8 +286,6 @@
    "timeline-open": "9dcff98e275f",
    "timeline-tip": "7007b3f77eeb",
    "undated": "f332fef6195a",
-   "vdem-about-body": "fbe82574c2fb",
-   "vdem-about-title": "6a52c4a81e27",
    "vdem-data-caption": "9e148c3a69c6",
    "vdem-idx-courts": "6cfe94348462",
    "vdem-idx-elections": "ef562b2ec41c",
@@ -310,7 +308,11 @@
    "view-changed": "7ea35fb5cba8",
    "view-register": "13e5314a134f",
    "view-register-tip": "30f7687e2add",
-   "view-timeline-tip": "40a04c02d383"
+   "view-timeline-tip": "40a04c02d383",
+   "views-logbook": "16f41b79190d",
+   "views-overview": "77c2f1ce840f",
+   "views-timeline": "d0bfa97762b5",
+   "views-title": "69c404591e99"
   }
  },
  "cats": {
@@ -1444,8 +1446,6 @@
   "timeline-open": "ٹائم لائن",
   "timeline-tip": "ٹائم لائن پر واپس جائیں",
   "undated": "تاریخ غیر معینہ",
-  "vdem-about-body": "مجموعی منظر: یہ لکیریں V-Dem (Varieties of Democracy) کے سالانہ جمہوری اسکور (0–1) کو ٹریک کرتی ہیں؛ V-Dem سویڈن میں قائم ایک عالمی تحقیقی ادارہ ہے جو ہزاروں آزاد اسکالرز اور ملکی ماہرین کی تشخیصات استعمال کرتے ہوئے دنیا بھر کی جمہوریتوں کی صحت کا جائزہ لیتا ہے۔",
-  "vdem-about-title": "پس منظر کے منحنی خطوط کے بارے میں",
   "vdem-data-caption": "سال کے لحاظ سے بھارت کے لیے وی-ڈیم کے ماہرین کے ذریعے کوڈ شدہ انڈیکس ویلیوز",
   "vdem-idx-courts": "عدالتی پابندیاں",
   "vdem-idx-elections": "صاف شفاف انتخابات",
@@ -1468,6 +1468,10 @@
   "view-changed": "{view} دیکھیں",
   "view-register": "لاگ بک",
   "view-register-tip": "واقعات کو زمانی ترتیب کے ساتھ لاگ بک کے طور پر پڑھیں",
-  "view-timeline-tip": "بصری ٹائم لائن پر واپس جائیں"
+  "view-timeline-tip": "بصری ٹائم لائن پر واپس جائیں",
+  "views-logbook": "مسلسل مطالعے کے لیے زمانی ترتیب میں ہر واقعہ۔",
+  "views-overview": "پوری ٹائم لائن ایک ساتھ۔ یہ لکیریں {vdem} کے سالانہ جمہوری اسکور (0–1) کو ٹریک کرتی ہیں؛ V-Dem سویڈن میں قائم ایک عالمی تحقیقی ادارہ ہے جو ہزاروں آزاد اسکالرز اور ملکی ماہرین کی تشخیصات استعمال کرتے ہوئے دنیا بھر کی جمہوریتوں کی صحت کا جائزہ لیتا ہے۔",
+  "views-timeline": "زمرہ اور مہینے کے مطابق ترتیب دی گئی مکمل بصری نمائش۔",
+  "views-title": "ویوز"
  }
 }

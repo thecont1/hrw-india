@@ -286,8 +286,6 @@
    "timeline-open": "9dcff98e275f",
    "timeline-tip": "7007b3f77eeb",
    "undated": "f332fef6195a",
-   "vdem-about-body": "fbe82574c2fb",
-   "vdem-about-title": "6a52c4a81e27",
    "vdem-data-caption": "9e148c3a69c6",
    "vdem-idx-courts": "6cfe94348462",
    "vdem-idx-elections": "ef562b2ec41c",
@@ -310,7 +308,11 @@
    "view-changed": "7ea35fb5cba8",
    "view-register": "13e5314a134f",
    "view-register-tip": "30f7687e2add",
-   "view-timeline-tip": "40a04c02d383"
+   "view-timeline-tip": "40a04c02d383",
+   "views-logbook": "16f41b79190d",
+   "views-overview": "77c2f1ce840f",
+   "views-timeline": "d0bfa97762b5",
+   "views-title": "69c404591e99"
   }
  },
  "cats": {
@@ -1444,8 +1446,6 @@
   "timeline-open": "টাইমলাইন",
   "timeline-tip": "টাইমলাইনে ফিরে যান",
   "undated": "তারিখবিহীন",
-  "vdem-about-body": "সামগ্রিক দৃশ্য: এই লাইনগুলো V-Dem (Varieties of Democracy)-এর বার্ষিক গণতন্ত্রের স্কোর (0–1) অনুসরণ করে; V-Dem সুইডেনভিত্তিক একটি বৈশ্বিক গবেষণা প্রতিষ্ঠান, যা হাজার হাজার স্বাধীন পণ্ডিত ও দেশ বিশেষজ্ঞের মূল্যায়ন ব্যবহার করে বিশ্বজুড়ে গণতন্ত্রের স্বাস্থ্য পর্যবেক্ষণ করে।",
-  "vdem-about-title": "পটভূমি বক্ররেখা সম্পর্কে",
   "vdem-data-caption": "বছর অনুযায়ী ভারতের জন্য ভি-ডেম বিশেষজ্ঞ-কোডেড সূচক মান।",
   "vdem-idx-courts": "বিচারবিষয়ক নিয়ন্ত্রণ",
   "vdem-idx-elections": "সুষ্ঠু নির্বাচন",
@@ -1468,6 +1468,10 @@
   "view-changed": "{view} দেখুন",
   "view-register": "লগবুক",
   "view-register-tip": "ঘটনাগুলি কালানুক্রমিক লগবুক হিসেবে পড়ুন",
-  "view-timeline-tip": "ভিজ্যুয়াল টাইমলাইনে ফিরে যান"
+  "view-timeline-tip": "ভিজ্যুয়াল টাইমলাইনে ফিরে যান",
+  "views-logbook": "অবিচ্ছিন্ন পড়ার জন্য কালানুক্রমিক ক্রমে প্রতিটি ঘটনা।",
+  "views-overview": "পুরো টাইমলাইন একসঙ্গে। এই লাইনগুলো {vdem}-এর বার্ষিক গণতন্ত্রের স্কোর (0–1) অনুসরণ করে; V-Dem সুইডেনভিত্তিক একটি বৈশ্বিক গবেষণা প্রতিষ্ঠান, যা হাজার হাজার স্বাধীন পণ্ডিত ও দেশ বিশেষজ্ঞের মূল্যায়ন ব্যবহার করে বিশ্বজুড়ে গণতন্ত্রের স্বাস্থ্য পর্যবেক্ষণ করে।",
+  "views-timeline": "বিভাগ ও মাস অনুযায়ী সাজানো সম্পূর্ণ দৃশ্যময় রেকর্ড।",
+  "views-title": "দৃশ্যসমূহ"
  }
 }

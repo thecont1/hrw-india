@@ -56,6 +56,13 @@
     });
   }
 
+  function fillNodes(tpl, vars) {
+    return String(tpl == null ? "" : tpl).split(/(\{\w+\})/g).map(function (part) {
+      var m = /^\{(\w+)\}$/.exec(part);
+      return m && vars && vars[m[1]] != null ? vars[m[1]] : part;
+    });
+  }
+
   /* dates ride Intl, so months, ordering and digits are whatever the
      locale says they are. English pins itself to en-GB: "5 August 2024",
      which is what the timeline has always shown */
@@ -2133,10 +2140,15 @@
             </ul>
           </div>
           <div class="mmenu-sec">
-            <h3 class="mmenu-title">${T["vdem-about-title"]}</h3>
-            <p class="mmenu-note">${T["vdem-about-body"]}</p>
-            <a class="mmenu-link mmenu-ext" href="https://v-dem.net" target="_blank" rel="noopener"
-                dir="ltr">v-dem.net ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>
+            <h3 class="mmenu-title">${T["views-title"]}</h3>
+            <dl class="mmenu-views">
+              <dt>${T["timeline-open"]}</dt>
+              <dd>${T["views-timeline"]}</dd>
+              <dt>${T["overview-open"]}</dt>
+              <dd>${fillNodes(T["views-overview"], { vdem: html`<span class="mmenu-vdem-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</dd>
+              <dt>${T["view-register"]}</dt>
+              <dd>${T["views-logbook"]}</dd>
+            </dl>
           </div>
           <div class="mmenu-foot">
             <div class="mmenu-brand">

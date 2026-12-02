@@ -286,8 +286,6 @@
    "timeline-open": "9dcff98e275f",
    "timeline-tip": "7007b3f77eeb",
    "undated": "f332fef6195a",
-   "vdem-about-body": "fbe82574c2fb",
-   "vdem-about-title": "6a52c4a81e27",
    "vdem-data-caption": "9e148c3a69c6",
    "vdem-idx-courts": "6cfe94348462",
    "vdem-idx-elections": "ef562b2ec41c",
@@ -310,7 +308,11 @@
    "view-changed": "7ea35fb5cba8",
    "view-register": "13e5314a134f",
    "view-register-tip": "30f7687e2add",
-   "view-timeline-tip": "40a04c02d383"
+   "view-timeline-tip": "40a04c02d383",
+   "views-logbook": "16f41b79190d",
+   "views-overview": "77c2f1ce840f",
+   "views-timeline": "d0bfa97762b5",
+   "views-title": "69c404591e99"
   }
  },
  "cats": {
@@ -1444,8 +1446,6 @@
   "timeline-open": "સમયરેખા",
   "timeline-tip": "સમયરેખા પર પાછા ફરો",
   "undated": "તારીખ વગરનું",
-  "vdem-about-body": "સમગ્ર દૃશ્ય: આ રેખાઓ V-Dem (Varieties of Democracy) ના વાર્ષિક લોકશાહી સ્કોર (0–1) ને ટ્રેક કરે છે; V-Dem સ્વીડનમાં આવેલી વૈશ્વિક સંશોધન સંસ્થા છે, જે હજારો સ્વતંત્ર વિદ્વાનો અને દેશ નિષ્ણાતોના મૂલ્યાંકનનો ઉપયોગ કરીને વિશ્વભરમાં લોકશાહીની તંદુરસ્તીને ટ્રેક કરે છે.",
-  "vdem-about-title": "પૃષ્ઠભૂમિ વળાંકો વિશે",
   "vdem-data-caption": "વર્ષ પ્રમાણે ભારત માટે વી-ડેમ નિષ્ણાત-કોડેડ અનુક્રમણિકા મૂલ્યો",
   "vdem-idx-courts": "ન્યાયિક નિયંત્રણો",
   "vdem-idx-elections": "સ્વચ્છ ચૂંટણીઓ",
@@ -1468,6 +1468,10 @@
   "view-changed": "{view} જુઓ",
   "view-register": "લોગબુક",
   "view-register-tip": "ઘટનાઓને કાલક્રમિક લોગબુક તરીકે વાંચો",
-  "view-timeline-tip": "વિઝ્યુઅલ ટાઇમલાઇન પર પાછા ફરો"
+  "view-timeline-tip": "વિઝ્યુઅલ ટાઇમલાઇન પર પાછા ફરો",
+  "views-logbook": "સતત વાંચન માટે કાલક્રમિક ક્રમમાં દરેક ઘટના.",
+  "views-overview": "આખી સમયરેખા એકસાથે. આ રેખાઓ {vdem} ના વાર્ષિક લોકશાહી સ્કોર (0–1) ને ટ્રેક કરે છે; V-Dem સ્વીડનમાં આવેલી વૈશ્વિક સંશોધન સંસ્થા છે, જે હજારો સ્વતંત્ર વિદ્વાનો અને દેશ નિષ્ણાતોના મૂલ્યાંકનનો ઉપયોગ કરીને વિશ્વભરમાં લોકશાહીની તંદુરસ્તીને ટ્રેક કરે છે.",
+  "views-timeline": "શ્રેણી અને મહિના મુજબ ગોઠવેલું સંપૂર્ણ દ્રશ્ય રેકોર્ડ.",
+  "views-title": "વ્યૂઝ"
  }
 }
