@@ -1652,7 +1652,7 @@
     var vdemYears = vdemKeys.length ? Object.keys(VDEM.lanes[vdemKeys[0]].values).sort() : [];
 
     return html`
-      <div class="ov-region" id="timeline-overview" role="region"
+      <div class="ov-region" id="timeline-overview" role="region" tabIndex=${-1}
            aria-label=${T["overview-region"]}>
         <div class="ov-frame">
           <div class="ov-margin">
@@ -1937,6 +1937,7 @@
     var mastRef = useRef(null);
     var searchPosRef = useRef(null);
     var headRef = useRef(null);
+    var sheetRef = useRef(null);
     useEffect(function () {
       if (!props.open) return;
       /* every piece of the chrome is placed by measuring the live header,
@@ -2010,7 +2011,7 @@
       window.addEventListener("resize", place);
       /* the sheet is modal in truth, not just in aria: focus moves inside
          on open and home to the hamburger on close */
-      if (closeRef.current) closeRef.current.focus();
+      if (sheetRef.current) sheetRef.current.focus();
       var invoker = document.querySelector(".menu-btn");
       return function () {
         window.removeEventListener("resize", place);
@@ -2044,7 +2045,7 @@
     var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
-      <div class="mmenu" role="dialog" aria-modal="true" aria-labelledby="mmenu-title" onKeyDown=${onMenuKey}>
+      <div class="mmenu" role="dialog" aria-modal="true" aria-labelledby="mmenu-title" tabIndex=${-1} ref=${sheetRef} onKeyDown=${onMenuKey}>
         <h2 class="sr-only" id="mmenu-title">${T["menu-title"]}</h2>
         <div class="masthead mmenu-masthead" ref=${mastRef} aria-hidden="true"></div>
         <div class="mmenu-search" ref=${searchPosRef}>${searchBox(props, "mm")}</div>
@@ -2258,13 +2259,14 @@ function TopBar(props) {
               options=${LANGS.map(function (l) { return { v: l.code, label: l.name }; })}
               onPick=${function (v) { props.onLang({ target: { value: v } }); }} />
 
-          ${props.view === "timeline" && props.anyCollapsed && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
+          ${props.view === "timeline" && props.anyCollapsed && window.innerWidth > 640 && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
           ${searchBox(props, "hdr")}
           <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label="Menu">
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <path d="M1 1 H15 M1 6 H15 M1 11 H15" /></svg>
           </button>
+          ${props.view === "timeline" && props.anyCollapsed && window.innerWidth <= 640 && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
         </div>
       </header>`;
   }
@@ -3599,7 +3601,7 @@ function TopBar(props) {
     return html`
       <div class="sr-only" aria-live="polite" aria-atomic="true">${politeMsg}</div>
       <div class="sr-only" aria-live="assertive" aria-atomic="true">${assertiveMsg}</div>
-      <a class="skip-link" href=${view === "register" ? "#event-list-title" : "#timeline-content"}>${view === "register" ? T["skip-to-events"] : T["skip-to-timeline"]}</a>
+      <a class="skip-link" href=${view === "register" ? "#event-list-title" : view === "overview" ? "#timeline-overview" : "#timeline-content"}>${view === "register" ? T["skip-to-events"] : view === "overview" ? T["overview-region"] : T["skip-to-timeline"]}</a>
       ${html`<${TopBar}
         total=${layout ? layout.events.length : 0} span=${span}
         view=${view} onSetView=${switchView}
