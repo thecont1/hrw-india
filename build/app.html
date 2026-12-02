@@ -418,6 +418,7 @@ __FONTS__
   .axis .month-tick{stroke:var(--rule-2);stroke-width:1;shape-rendering:crispEdges}
   .axis .month-label{font-family:var(--sans);font-weight:500;font-size:var(--t-cap);fill:var(--ink-3);
     text-anchor:middle;letter-spacing:.005em}
+  .axis .month-label.edge-start{text-anchor:start}
   .axis .year-label{font-family:var(--serif);font-weight:600;font-size:var(--t-lead);fill:var(--ink);
     text-anchor:middle;letter-spacing:-.02em}
   .axis .year-sep{stroke:var(--rule-2);stroke-width:1;stroke-dasharray:3 6}
@@ -548,7 +549,7 @@ __FONTS__
   .pos{font-family:var(--mono);font-size:var(--t-cap);line-height:1;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
 
-  /* ---------- overview (768px and wider) ----------
+  /* ---------- overview ----------
      one uniform scale of the real canvas, centred, with nothing that
      scrolls. the region sits above the whole live surface — drawer
      included — and the masthead is lifted above it so the reader can
@@ -632,7 +633,7 @@ __FONTS__
   /* the preview reads the card the miniature cannot: date, category, the
      whole title. it never takes a pointer event, so it can neither shield
      a card nor swallow the blank-space dismissal */
-  .ov-preview{position:fixed;z-index:3;pointer-events:none;display:block;
+  .ov-preview{position:fixed;z-index:3;pointer-events:none;display:block;box-sizing:border-box;
     background:var(--surface);border:1px solid var(--rule-2);border-left:3px solid var(--hrw);
     border-radius:8px;box-shadow:0 18px 48px var(--sh-lg);padding:10px 12px}
   .ovp-top{display:flex;align-items:center;gap:8px;margin-bottom:5px}
@@ -652,7 +653,7 @@ __FONTS__
   .vdem-ribbon{position:absolute;left:0;top:0;display:block;pointer-events:none}
   .vdem-base,.vdem-line{transition:stroke-opacity var(--fast) var(--ease)}
   .ov-hairline{position:absolute;width:1px;background:var(--ink);opacity:.3;pointer-events:none}
-  .ov-scrub{position:fixed;z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:6px;
+  .ov-scrub{position:fixed;z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:6px;box-sizing:border-box;
     background:var(--surface);border:1px solid var(--ink);
     border-radius:0;box-shadow:0 18px 48px var(--sh-lg);padding:10px 12px}
   .ovs-year{font-family:var(--mono);font-size:var(--t-micro);font-weight:700;color:var(--ink-3);
@@ -667,7 +668,7 @@ __FONTS__
   /* the index tooltip: what one V-Dem reading measures. unlike the transient
      card preview, it accepts the pointer so its text can be read closely and
      the hover bridge can reach it without the tooltip vanishing underhand */
-  .ov-tip{position:fixed;z-index:3;pointer-events:auto;display:flex;flex-direction:column;gap:4px;
+  .ov-tip{position:fixed;z-index:3;pointer-events:auto;display:flex;flex-direction:column;gap:4px;box-sizing:border-box;
     background:var(--surface);border:1px solid var(--rule-2);
     border-radius:8px;box-shadow:0 18px 48px var(--sh-lg);padding:10px 12px}
   .ov-tip::before{content:"";position:absolute;inset:-8px -12px}
@@ -684,6 +685,44 @@ __FONTS__
   .ovt-body{font-family:var(--sans);font-size:var(--t-small);line-height:1.4;color:var(--ink)}
   .ovt-scale{font-family:var(--mono);font-size:var(--t-micro);font-weight:500;color:var(--ink-3);
     font-variant-numeric:tabular-nums}
+
+  /* ---------- mobile overview ----------
+     the phone overview is a reading stack, not a compressed control surface:
+     static category cards, each with its index reading and a full-width chart */
+  .ov-region.ovm-region{overflow-y:auto;touch-action:pan-y;padding:var(--header-h) 0 var(--s-4);
+    overscroll-behavior:contain}
+  .ovm-years{position:relative;height:21px;background:var(--paper)}
+  .ovm-year{position:absolute;top:5px;text-align:center;font-family:var(--mono);
+    font-size:var(--t-micro);font-weight:500;line-height:1.2;color:var(--ink-3);
+    font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+  .ovm-stack{border-top:0}
+  .ovm-card{background:var(--surface);border-bottom:1px solid var(--rule-2);padding:13px 0 0}
+  .ovm-head{display:flex;align-items:stretch;gap:9px;padding:0 var(--s-3)}
+  .ovm-stripe{flex:0 0 4px}
+  .ovm-heading{flex:1 1 auto;min-width:0}
+  .ovm-title{margin:0;font-family:var(--label);font-size:var(--t-small);font-weight:700;
+    line-height:1.25;letter-spacing:.055em;text-transform:uppercase;color:var(--ink)}
+  .ovm-index{margin:3px 0 0;font-family:var(--label);font-size:var(--t-micro);font-weight:500;
+    line-height:1.3;color:var(--ink-3)}
+  .ovm-change{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:2px 14px;
+    margin:10px var(--s-3) 0;padding:9px 0 8px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+  .ovm-change-label{font-family:var(--label);font-size:var(--t-micro);font-weight:700;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+  .ovm-delta{grid-row:1/3;grid-column:2;font-family:var(--mono);font-size:2rem;font-weight:700;
+    line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+  .ovm-values{font-family:var(--mono);font-size:var(--t-micro);font-weight:600;color:var(--ink-2);
+    font-variant-numeric:tabular-nums}
+  .ovm-def{margin:8px var(--s-3) 11px;font-family:var(--sans);font-size:var(--t-small);
+    line-height:1.45;color:var(--ink-2)}
+  .ovm-chart{width:100%;border-top:1px solid var(--rule);background:var(--paper)}
+  .ovm-chart svg{display:block;width:100%}
+  .ovm-year-band{fill:var(--ink);opacity:.035}
+  .ovm-year-rule{stroke:var(--rule);stroke-width:1;shape-rendering:crispEdges}
+  .ovm-mark{stroke-width:1;stroke-opacity:.72;shape-rendering:crispEdges}
+  .ovm-base{stroke-width:1;stroke-dasharray:3 4;stroke-opacity:.22}
+  .ovm-line{stroke-width:3.5;stroke-linecap:butt}
+  .ovm-scale{margin:0;padding:11px var(--s-3) 2px;font-family:var(--mono);font-size:var(--t-micro);
+    font-weight:500;line-height:1.4;color:var(--ink-3);font-variant-numeric:tabular-nums}
 
   /* ---------- empty / error states ---------- */
   .empty{position:absolute;left:var(--rail-w);right:0;top:var(--header-h);bottom:0;z-index:12;display:flex;
@@ -820,8 +859,9 @@ __FONTS__
     .empty{padding:var(--s-4)}
     .copyright{display:none}
     /* the header redistributes: tools children become direct topbar items —
-       masthead and the menu button share row one, search takes row two
-       almost full-width. the dropdown and theme button move into the menu */
+       the enlarged masthead and the three views share row one, while search
+       and the menu button take row two. the dropdown and theme button move
+       into the menu */
     .tools{display:contents}
     .theme-btn,.lang-dd{display:none}
     .menu-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
@@ -853,7 +893,29 @@ __FONTS__
        label would wrap one letter per line and stretch the band it lives in */
     .rail.retracted .rail-text{position:absolute}
     .rail.retracted .rail-stripe{width:7px;flex-basis:7px}
+
+    /* phone masthead: the title is the landmark and the three views sit
+       beside it; search and the options sheet share the second row. grid
+       placement keeps that arrangement stable even when a localized label
+       is wider than English */
+    .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;
+      grid-template-areas:"mast views views" "search search menu";align-items:center;
+      column-gap:8px;row-gap:4px;padding:6px var(--s-3) 7px}
+    .masthead{grid-area:mast;width:auto;min-width:0;padding:0}
+    .masthead-title{font-size:clamp(1.1rem,6vw,1.52rem);line-height:1.15}
+    .view-switch{grid-area:views;justify-self:end;align-self:center}
+    .view-switch .reset-btn{min-width:0;padding-left:3px;padding-right:3px;
+      font-size:.625rem;letter-spacing:.005em}
+    .search-wrap{grid-area:search;width:auto;min-width:0}
+    .menu-btn{grid-area:menu;justify-self:end}
+    .tools>.reset-btn:not(.view-btn):not(.menu-btn){grid-column:1/-1;justify-self:start}
+
   }
+  @media (max-width:360px){
+    .view-switch .reset-btn{padding-left:2px;padding-right:2px;font-size:.56rem}
+  }
+
+
   /* touch targets grow to the 44px minimum on coarse pointers */
   @media (pointer:coarse){
     .icon-btn{width:44px;height:44px}

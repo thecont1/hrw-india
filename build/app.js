@@ -259,7 +259,6 @@
   var PAD_LEFT  = RAIL_W;        // canvas zero point: the category rail's right edge
   var COLLAPSED_H = 22;          // height of a collapsed category row
   var HEADER_H  = 74;
-  var OVERVIEW_MIN_W = 768;    // tablets and large phones turned sideways
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
@@ -722,7 +721,7 @@
    * Lane geometry — one calculation, two readers.
    *
    * The live timeline fits its rows into the measured rows window; the
-   * desktop overview asks the same function for the natural, uncollapsed
+   * the wide overview asks the same function for the natural, uncollapsed
    * stack with a zero origin, so the miniature has bounds of its own and
    * owes nothing to the viewport it is drawn over. `stack` carries
    * { stackTop, bandsHeight, bandsBottom }; the live caller passes its
@@ -816,9 +815,14 @@
           ${ticks.map(function (i) {
             var m = L.monthLabels[i];
             if (m.clip > -1) return null;
+            /* the opening crop month is a boundary, not a point mid-cell:
+               in a Forward reading its label begins exactly at the category
+               rail's right edge so the record visibly starts there */
+            var opening = m.abs === (TIME_FWD ? L.earliestAbs : L.latestAbs);
             return html`<g class="tick" key=${i} transform=${"translate(" + m.center + ",0)"}>
               <line class="month-tick" y2="4"></line>
-              <text class=${m.jan ? "month-label year-label" : "month-label"} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
+              <text class=${(m.jan ? "month-label year-label" : "month-label") + (opening ? " edge-start" : "")}
+                  x=${opening ? -m.width / 2 : 0} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
             </g>`;
           })}
         </g>
@@ -973,7 +977,7 @@
     var ref = useRef(null);
     var restoreTo = useRef(null);
     var restoreId = useRef(null);
-    /* the desktop overview suspends the whole live surface, drawer included.
+    /* the overview suspends the whole live surface, drawer included.
        a ref, not a dep: suspension must never re-run the focus choreography,
        or the pane would pull focus out of the overview and hand it back to
        the wrong place on the way out */
@@ -1058,6 +1062,133 @@
           <button class="nav-btn" onClick=${function () { props.onStep(1); }} disabled=${props.pos < 0}>${T["next-event"]} →</button>
         </div>
       </aside>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * MobileTimelineOverview — the same record as a vertical reading stack.
+     Phone widths cannot make individual event rules meaningfully tappable,
+     so nothing inside the surface is interactive: each card states its lane,
+     its V-Dem reading and the whole 2013–2025 change, then shows that lane's
+     marks and curve across the full viewport. The screen-reader table remains
+     the precise data path. */
+  function MobileTimelineOverview(props) {
+    var layout = props.layout;
+    var ovLanes = layout.lanes.filter(function (l) { return l.cat !== "Citations"; });
+    var cropL = layout.pad;
+    var cropW = Math.max(1, layout.totalWidth - 2 * layout.pad);
+    var width = Math.max(1, window.innerWidth || 390);
+    var chartH = 112;
+    function sx(x) { return Math.max(0, Math.min(width, (x - cropL) / cropW * width)); }
+    var firstVdemYear = Math.floor(layout.earliestAbs / 12);
+    var firstVdemDataYear = firstVdemYear - 1;
+    var range = ovLanes.reduce(function (a, l) {
+      var key = VDEM_LANE[l.cat];
+      var series = key ? VDEM.lanes[key] : null;
+      if (!series) return a;
+      Object.keys(series.values).forEach(function (ys) {
+        var y = +ys;
+        if (y < firstVdemDataYear || !Object.prototype.hasOwnProperty.call(layout.vdemX, y)) return;
+        a.min = Math.min(a.min, series.values[ys]);
+        a.max = Math.max(a.max, series.values[ys]);
+      });
+      return a;
+    }, { min: 1, max: 0 });
+    var curveMin = range.min, curveMax = range.max;
+    if (curveMax <= curveMin) { curveMin = 0; curveMax = 1; }
+    var vdemKeys = Object.keys(VDEM.lanes);
+    var vdemYears = vdemKeys.length ? Object.keys(VDEM.lanes[vdemKeys[0]].values).sort() : [];
+    var firstYear = layout.years.length ? layout.years[0].year : 0;
+
+    return html`
+      <div class="ov-region ovm-region" id="timeline-overview" role="region" tabIndex=${0}
+           aria-label=${T["overview-region"]}>
+        <div class="ovm-stack">
+          ${ovLanes.map(function (lane) {
+            var cat = CATMAP[lane.cat] || { color: "var(--c-cites)", plain: lane.cat };
+            var idxKey = VDEM_LANE[lane.cat];
+            var series = idxKey ? VDEM.lanes[idxKey] : null;
+            var idxLabel = series ? (T["vdem-idx-" + idxKey] || series.label) : "";
+            var a = series ? series.values[String(firstVdemDataYear)] : null;
+            var b = series ? series.values[String(layout.vdemLast)] : null;
+            var d = a != null && b != null ? b - a : null;
+            var delta = d == null ? "" : Math.abs(d) < 0.005 ? "±0.00" : (d < 0 ? "−" : "+") + Math.abs(d).toFixed(2);
+            var padY = 7;
+            var spanY = Math.max(1, chartH - padY * 2);
+            var yFor = function (v) { return chartH - padY - (v - curveMin) / Math.max(0.0001, curveMax - curveMin) * spanY; };
+            var canvasPts = series ? vdemPoints(series.values, layout, yFor) : [];
+            var pts = canvasPts.map(function (pt) { return { year: pt.year, x: sx(pt.x), y: pt.y }; });
+            var line = pts.length > 1 ? monotonePath(pts) : "";
+            var endPt = pts.length ? pts[pts.length - 1] : null;
+            var startPt = pts.length ? pts[0] : null;
+            return html`<section key=${lane.cat} class="ovm-card" aria-labelledby=${"ovm-title-" + lane.cat.replace(/[^A-Za-z0-9]/g, "-")}>
+              <header class="ovm-head">
+                <span class="ovm-stripe" style=${{ background: cat.color }}></span>
+                <div class="ovm-heading">
+                  <h3 class="ovm-title" id=${"ovm-title-" + lane.cat.replace(/[^A-Za-z0-9]/g, "-")}>${cat.plain}</h3>
+                  ${idxLabel && html`<p class="ovm-index">V-Dem · ${idxLabel}</p>`}
+                </div>
+              </header>
+              ${d != null && html`<div class="ovm-change">
+                <span class="ovm-change-label">${fill(T["vdem-tip-change"], { y0: fmtYearNum(firstVdemDataYear), y1: fmtYearNum(layout.vdemLast) })}</span>
+                <strong class="ovm-delta">${delta}</strong>
+                <span class="ovm-values">${a.toFixed(2) + " → " + b.toFixed(2)}</span>
+              </div>`}
+              ${idxKey && html`<p class="ovm-def">${T["vdem-tip-" + idxKey]}</p>`}
+              <div class="ovm-chart" role="img"
+                   aria-label=${cat.plain + " — " + idxLabel}>
+                <svg width="100%" height=${chartH} viewBox=${"0 0 " + width + " " + chartH} aria-hidden="true">
+                  ${layout.years.map(function (yr) {
+                    if (yr.year % 2) return null;
+                    var x = sx(yr.left), w = Math.max(0, sx(yr.right) - x);
+                    return html`<rect key=${yr.year} class="ovm-year-band" x=${fx(x)} y="0" width=${fx(w)} height=${chartH}></rect>`;
+                  })}
+                  ${layout.years.map(function (yr) {
+                    var x = sx(yr.left);
+                    return html`<line key=${"b" + yr.year} class="ovm-year-rule" x1=${fx(x)} x2=${fx(x)} y1="0" y2=${chartH}></line>`;
+                  })}
+                  ${lane.cards.map(function (ev) {
+                    var x = sx(ev._x + CARD_W / 2);
+                    return html`<line key=${ev.id} class="ovm-mark" x1=${fx(x)} x2=${fx(x)} y1="0" y2=${chartH}
+                        stroke=${cat.color}></line>`;
+                  })}
+                  ${startPt && endPt && html`<line class="ovm-base" x1=${fx(startPt.x)} x2=${fx(endPt.x)}
+                      y1=${fx(startPt.y)} y2=${fx(startPt.y)} stroke=${cat.color}></line>`}
+                  ${line && html`<path class="ovm-line" d=${line} fill="none" stroke=${cat.color}></path>`}
+                  ${endPt && html`<circle class="ovm-endpoint" cx=${fx(endPt.x)} cy=${fx(endPt.y)} r="2.5" fill=${cat.color}></circle>`}
+                </svg>
+              </div>
+              <div class="ovm-years" aria-hidden="true">
+                ${layout.years.map(function (yr) {
+                  if ((yr.year - firstYear) % 2) return null;
+                  var x = sx(yr.left), w = Math.max(0, sx(yr.right) - x);
+                  return html`<span key=${yr.year} class="ovm-year"
+                      style=${{ left: x + "px", width: w + "px" }}>${fmtYearNum(yr.year)}</span>`;
+                })}
+              </div>
+            </section>`;
+          })}
+          <p class="ovm-scale">${T["vdem-tip-scale"]}</p>
+        </div>
+        <div class="sr-only"><table>
+          <caption>${T["vdem-data-caption"]}</caption>
+          <thead><tr>
+            <th scope="col">${T["vdem-year"]}</th>
+            ${vdemKeys.map(function (key) {
+              return html`<th key=${key} scope="col">${T["vdem-idx-" + key] || VDEM.lanes[key].label}</th>`;
+            })}
+          </tr></thead>
+          <tbody>
+            ${vdemYears.map(function (year) {
+              return html`<tr key=${year}>
+                <th scope="row">${fmtYearNum(+year)}</th>
+                ${vdemKeys.map(function (key) {
+                  return html`<td key=${key}>${VDEM.lanes[key].values[year].toFixed(3)}</td>`;
+                })}
+              </tr>`;
+            })}
+          </tbody>
+        </table></div>
+      </div>`;
   }
 
   /* ------------------------------------------------------------------ *
@@ -1213,7 +1344,12 @@
     var cropL = layout.pad;
     var cropW = layout.totalWidth - 2 * layout.pad;
     var contentW = layout.totalWidth;
-    var scaleW = Math.max(1, box.w - OV_EDGE_PAD_PX) / cropW;
+    /* on a phone the right-hand linger costs almost a year-column of width;
+       the record uses the full stage instead, which keeps the annual buttons
+       at the 24px minimum on ordinary phone widths */
+    var narrow = box.w < 480;
+    var edgePad = narrow ? 0 : OV_EDGE_PAD_PX;
+    var scaleW = Math.max(1, box.w - edgePad) / cropW;
     /* the year scale is part of the plate, not an overflow: its 48px band is
        reserved out of the stage before the lane height, the scale and the
        vertical centring are derived, so the whole record AND its year scale
@@ -1263,7 +1399,12 @@
        linger is reserved beyond its final month */
     var tx = 0;
     var ty = 0;
-    contentW = layout.totalWidth + OV_EDGE_PAD_PX / scale;
+    contentW = layout.totalWidth + edgePad / scale;
+    var minYearPx = layout.years.reduce(function (a, yr) {
+      return Math.min(a, (yr.right - yr.left) * scale);
+    }, Infinity);
+    var yearButtons = minYearPx >= 23.5;
+    var firstYear = layout.years.length ? layout.years[0].year : 0;
 
     var markW = OV_MARK_PX / scale;
     var markStep = (OV_MARK_PX + OV_MARK_GAP_PX) / scale;
@@ -1529,19 +1670,20 @@
               var idxA = idxSeries ? idxSeries.values[String(firstVdemDataYear)] : null;
               var idxB = idxSeries ? idxSeries.values[String(layout.vdemLast)] : null;
               var idxChange = idxA != null && idxB != null ? { y0: firstVdemDataYear, y1: layout.vdemLast, a: idxA, b: idxB, d: idxB - idxA } : null;
-              var compact = lm.h * scale < 56;
+              var compact = narrow || lm.h * scale < 56;
+              var showIdx = lm.h * scale >= (narrow ? 44 : 56);
               return html`<div key=${lm.lane.cat} class=${"ov-cat" + (compact ? " compact" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                   style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}>
                 <span class="ov-cat-stripe" style=${{ background: cat.color }}></span>
                 <span class="ov-cat-text">
                   <span class="ov-cat-name">${compact ? cat.short : cat.plain}</span>
-                  ${idxLabel && !compact && html`<span class="ov-cat-idx" tabindex="0"
+                  ${idxLabel && showIdx && html`<span class="ov-cat-idx" tabindex="0"
                       aria-describedby=${tip && tip.key === idxKey ? "ov-idx-tip" : undefined}
                       onMouseEnter=${function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); }}
                       onMouseLeave=${function () { hideTip(idxKey, true); }}
                       onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); }}
                       onBlur=${function () { hideTip(idxKey); }}>
-                    <span class="ov-cat-idx-src">V-Dem</span><span class="ov-cat-idx-name">${"· " + idxLabel}</span>
+                    <span class="ov-cat-idx-src">V-Dem</span>${!compact && html`<span class="ov-cat-idx-name">${"· " + idxLabel}</span>`}
                   </span>`}
                 </span>
                 <span class="ov-cat-count">${lm.lane.cards.length}</span>
@@ -1570,7 +1712,7 @@
                               "--lane": cat.color }}>
                   <${VdemRibbon} layout=${layout} lm=${lm} scale=${scale}
                       curveMin=${curveMin} curveMax=${curveMax}
-                      extendRight=${OV_EDGE_PAD_PX / scale}
+                      extendRight=${edgePad / scale}
                       hover=${!!(activeScrub && activeScrub.cat === lm.lane.cat)} />
                   ${lm.collapsed ? null : laneMarks[lm.lane.cat].map(function (mark) {
                     var ev = mark.ev;
@@ -1583,7 +1725,7 @@
               })}
             </div>
             <div class="ov-grid" aria-hidden="true"
-                 style=${{ left: tx + "px", width: (cropW * scale + OV_EDGE_PAD_PX) + "px" }}>
+                 style=${{ left: tx + "px", width: (cropW * scale + edgePad) + "px" }}>
               ${rows.slice(1).map(function (lm) {
                 return html`<span key=${lm.lane.cat} class="ov-rule" style=${{ top: (ty + lm.y * scale) + "px" }}></span>`;
               })}
@@ -1598,11 +1740,19 @@
                 var label = fill(T["overview-compare-year"] || "Show V-Dem score changes from {y0} to {a}",
                                  { y0: fmtYearNum(firstVdemDataYear),
                                    a: fmtYearNum(Math.min(yr.year, layout.vdemLast)) });
+                var pos = { left: (tx + (yr.left - cropL) * scale) + "px", width: ((yr.right - yr.left) * scale) + "px" };
+                var fullYearText = fmtYearNum(yr.year);
+                var yearText = narrow && yr.year !== firstYear && yr.year !== lastYear
+                  ? fullYearText.slice(-2) : fullYearText;
+                if (!yearButtons) {
+                  if ((yr.year - firstYear) % 2) return null;
+                  return html`<span key=${yr.year} class="ov-year ov-year-static" aria-hidden="true" style=${pos}>${yearText}</span>`;
+                }
                 return html`<button key=${yr.year} type="button" class="ov-year ov-year-choice"
                     aria-pressed=${pressed ? "true" : "false"} aria-label=${label} title=${label}
                     onClick=${function () { chooseYear(yr); }}
-                    style=${{ left: (tx + (yr.left - cropL) * scale) + "px", width: ((yr.right - yr.left) * scale) + "px" }}>
-                  ${fmtYearNum(yr.year)}</button>`;
+                    style=${pos}>
+                  ${yearText}</button>`;
               })}
               ${layout.years.map(function (yr) {
                 return html`<span key=${"t" + yr.year} class="ov-year-tick" aria-hidden="true"
@@ -1612,7 +1762,7 @@
             </div>
           </div>
         </div>
-        <table class="sr-only">
+        <div class="sr-only"><table>
           <caption>${T["vdem-data-caption"]}</caption>
           <thead><tr>
             <th scope="col">${T["vdem-year"]}</th>
@@ -1630,7 +1780,7 @@
               </tr>`;
             })}
           </tbody>
-        </table>
+        </table></div>
         ${prev && html`<div class="ov-preview" id="ov-preview" role="tooltip"
             style=${Object.assign({ left: prev.left + "px", width: OV_PREVIEW_W + "px" }, prev.pos)}>
           <span class="ovp-say">${T["overview-preview"]}</span>
@@ -2244,7 +2394,7 @@ function TopBar(props) {
       return function () { document.removeEventListener("focusin", onFocus); };
     }, []);
 
-    /* ---- desktop overview ------------------------------------------- *
+    /* ---- overview ------------------------------------------------------ *
        the live timeline stays mounted underneath, untouched: its lanes,
        citations state, selection and scroll are the very things the
        overview promises to hand back. only the saved offsets and the
@@ -2256,7 +2406,7 @@ function TopBar(props) {
     var ovSave = useRef(null);
     var ovRestore = useRef(null);
     var onPickRef = useRef(null);
-    var overviewAvailable = window.innerWidth >= OVERVIEW_MIN_W;
+    var overviewAvailable = true;
 
     /* the chosen view is the reader's setting: it survives the visit, and
        the page opens on it next time. Timeline is the default; a transient
@@ -2403,7 +2553,7 @@ function TopBar(props) {
     }, [overviewEvents, railW]);
 
     /* open on the reader's saved view once the record exists to draw it.
-       Timeline is the default; the overview returns only on a wide screen,
+       Timeline is the default; a saved overview returns through
        through the same entry the toggle uses, so the scroll snapshot and
        the quiet entry focus are taken exactly as on a manual entry */
     var ovRestored = useRef(false);
@@ -2412,7 +2562,7 @@ function TopBar(props) {
       ovRestored.current = true;
       var saved = null;
       try { saved = localStorage.getItem("hrw-view"); } catch (e) {}
-      if (saved === "overview" && window.innerWidth >= OVERVIEW_MIN_W) enterOverview();
+      if (saved === "overview") enterOverview();
     }, [layout]);
 
     var metrics = useMemo(function () {
@@ -2442,10 +2592,6 @@ function TopBar(props) {
         document.documentElement.style.setProperty("--header-h", hh + "px");
       };
       var onResize = function () {
-        /* the overview is a wide-screen instrument: crossing back down to
-           tablet width retires it and hands the live timeline back intact.
-           the retirement is transient — the reader's saved view stands */
-        if (window.innerWidth < OVERVIEW_MIN_W && overviewRef.current) dismissOverviewRef.current(false, true);
         if (window.innerWidth > 640) setRailRetracted(false);
         if (railRef.current) setRailW(railRef.current.offsetWidth);
         if (footRef.current) {
@@ -3445,6 +3591,11 @@ function TopBar(props) {
       return timeDir === "fwd" ? cmp : -cmp;
     });
 
+    var coarsePointer = !!(window.matchMedia && window.matchMedia("(pointer:coarse)").matches);
+    var phoneLike = window.innerWidth <= 640 ||
+      (coarsePointer && Math.min(window.innerWidth, window.innerHeight) <= 480);
+    var OverviewSurface = phoneLike ? MobileTimelineOverview : TimelineOverview;
+
     return html`
       <div class="sr-only" aria-live="polite" aria-atomic="true">${politeMsg}</div>
       <div class="sr-only" aria-live="assertive" aria-atomic="true">${assertiveMsg}</div>
@@ -3575,7 +3726,7 @@ function TopBar(props) {
         </button>
       </div>`}
 
-      ${overview && overviewLayout && html`<${TimelineOverview}
+      ${overview && overviewLayout && html`<${OverviewSurface}
         layout=${overviewLayout} railW=${railW} headH=${headH} lang=${lang}
         onPick=${overviewPick} />`}
       </main>
