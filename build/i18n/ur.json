@@ -310,10 +310,10 @@
    "view-register-tip": "30f7687e2add",
    "view-timeline-tip": "40a04c02d383",
    "views-logbook": "bc4708765a48",
-   "views-overview": "d0a268c2c2f7",
+   "views-overview": "3b60bdaf3c30",
    "views-timeline": "d0bfa97762b5",
    "views-title": "69c404591e99",
-   "views-overview-vdem": "c6481a9a77b6"
+   "views-overview-vdem": "02c91627cee9"
   }
  },
  "cats": {
@@ -1471,8 +1471,8 @@
   "view-register-tip": "واقعات کو زمانی ترتیب کے ساتھ لاگ بک کے طور پر پڑھیں",
   "view-timeline-tip": "بصری ٹائم لائن پر واپس جائیں",
   "views-logbook": "قابلِ رسائی ویو: مسلسل مطالعے کے لیے زمانی ترتیب میں ہر واقعہ۔",
-  "views-overview": "پوری ٹائم لائن ایک ساتھ۔",
-  "views-overview-vdem": "یہ لکیریں {vdem} کے سالانہ جمہوری اسکور (0–1) کو ٹریک کرتی ہیں؛ V‑Dem سویڈن میں قائم ایک عالمی تحقیقی ادارہ ہے جو ہزاروں آزاد اسکالرز اور ملکی ماہرین کی تشخیصات استعمال کرتے ہوئے دنیا بھر کی جمہوریتوں کی صحت کا جائزہ لیتا ہے۔",
+  "views-overview": "پوری ٹائم لائن ایک ساتھ۔ یہ لکیریں سالانہ جمہوری اسکور کو ٹریک کرتی ہیں۔",
+  "views-overview-vdem": "{vdem}۔",
   "views-timeline": "زمرہ اور مہینے کے مطابق ترتیب دی گئی مکمل بصری نمائش۔",
   "views-title": "ویوز"
  }

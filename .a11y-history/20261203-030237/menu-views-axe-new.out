@@ -1,0 +1,86 @@
+{
+  "en-desktop": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": [
+      {
+        "complete": true,
+        "natural": 860,
+        "alt": ""
+      }
+    ]
+  },
+  "en-mobile": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": [
+      {
+        "complete": true,
+        "natural": 860,
+        "alt": ""
+      }
+    ]
+  },
+  "hi-mobile": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": [
+      {
+        "complete": true,
+        "natural": 860,
+        "alt": ""
+      }
+    ]
+  },
+  "ur-mobile": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": [
+      {
+        "complete": true,
+        "natural": 860,
+        "alt": ""
+      }
+    ]
+  },
+  "ur-desktop": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": [
+      {
+        "complete": true,
+        "natural": 860,
+        "alt": ""
+      }
+    ]
+  },
+  "en-dark-desktop": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": [
+      {
+        "complete": true,
+        "natural": 860,
+        "alt": ""
+      }
+    ]
+  },
+  "en-bw-mobile": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": [
+      {
+        "complete": true,
+        "natural": 860,
+        "alt": ""
+      }
+    ]
+  }
+}

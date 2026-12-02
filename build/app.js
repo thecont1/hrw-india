@@ -2142,35 +2142,39 @@
           <div class="mmenu-sec">
             <h3 class="mmenu-title">${T["views-title"]}</h3>
             <dl class="mmenu-views">
-              <dt>${T["timeline-open"]}</dt>
-              <dd>
-                <p class="mmenu-view-copy">${T["views-timeline"]}</p>
-                <div class="mmenu-source">
-                  <div class="rail-logo"><${HrwMark} size=${40} /></div>
-                  <p class="colophon" dir="ltr">
-                    <strong>${T["colophon-source"]}</strong>:${" "}
-                    <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-                    <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a> (Nov 2026).
-                  </p>
-                </div>
-              </dd>
-              <dt>${T["overview-open"]}</dt>
-              <dd>
-                <p class="mmenu-view-copy">${T["views-overview"]}</p>
-                <div class="mmenu-source mmenu-source-vdem">
-                  <img class="mmenu-vdem-logo" src="/vdem-logo.png" width="860" height="260" alt="" />
-                  <p class="colophon">${fillNodes(T["views-overview-vdem"], { vdem: html`<span class="mmenu-vdem-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</p>
-                </div>
-              </dd>
-              <dt>${T["view-register"]}</dt>
-              <dd><p class="mmenu-view-copy">${T["views-logbook"]}</p></dd>
+              <div class="mmenu-view">
+                <dt>${T["timeline-open"]}</dt>
+                <dd>
+                  <p class="mmenu-view-copy">${T["views-timeline"]}</p>
+                  <div class="mmenu-source">
+                    <div class="rail-logo"><${HrwMark} size=${40} /></div>
+                    <p class="colophon" dir="ltr">
+                      <strong>${T["colophon-source"]}</strong>:${" "}
+                      <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
+                      <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a> (Nov 2026).
+                    </p>
+                  </div>
+                </dd>
+              </div>
+              <div class="mmenu-view">
+                <dt>${T["overview-open"]}</dt>
+                <dd>
+                  <p class="mmenu-view-copy">${T["views-overview"]}</p>
+                  <div class="mmenu-source mmenu-source-vdem">
+                    <img class="mmenu-vdem-logo" src="/vdem-logo.png" width="860" height="260" alt="" />
+                    <p class="colophon"><strong>${T["colophon-source"]}</strong>: ${fillNodes(T["views-overview-vdem"], { vdem: html`<span class="mmenu-vdem-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</p>
+                  </div>
+                </dd>
+              </div>
+              <div class="mmenu-view">
+                <dt>${T["view-register"]}</dt>
+                <dd><p class="mmenu-view-copy">${T["views-logbook"]}</p></dd>
+              </div>
             </dl>
           </div>
           <div class="mmenu-foot">
             <p class="mmenu-cr" dir="ltr">${T["cr-label"]} © Mahesh Shantaram /${" "}
-              <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a><br />
-              ${T["cr-report"]} © Human Rights Watch /${" "}
-              <a href="https://www.hrw.org" target="_blank" rel="noopener">www.hrw.org<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
+              <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
           </div>
         </div>
       </div>`;
