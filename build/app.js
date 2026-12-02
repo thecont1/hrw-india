@@ -668,9 +668,9 @@
 
     /* V-Dem years land on the year-end boundary in the reader's own
        direction: the right edge when time runs left-to-right, the left
-       edge when it runs backwards. The dashed reference horizon may span
-       the record, but the observed score path itself stops at the last
-       scored year rather than projecting into an unrated one. */
+       edge when it runs backwards. The dashed reference horizon reaches only
+       to the last scored year, and the observed score path itself stops there
+       rather than projecting into an unrated one. */
     var vdemX = {}, vdLast = 0;
     var vdemYearEnd = {};
     years.forEach(function (yr) {
@@ -1111,16 +1111,21 @@
     if (!paths) return null;
     var x0 = paths.head == null || paths.end == null ? 0 : Math.min(paths.head, paths.end);
     var x1 = paths.head == null || paths.end == null ? layout.totalWidth : Math.max(paths.head, paths.end);
+    var endPt = paths.pts.reduce(function (latest, pt) { return pt.year > latest.year ? pt : latest; }, paths.pts[0]);
+    var startPt = paths.pts.reduce(function (earliest, pt) { return pt.year < earliest.year ? pt : earliest; }, paths.pts[0]);
+    var baseX0 = endPt.x >= startPt.x ? x0 : x1;
     return html`
       <svg class="vdem-ribbon" width=${layout.totalWidth + (props.extendRight || 0)} height=${lm.h}
            viewBox=${"0 0 " + (layout.totalWidth + (props.extendRight || 0)) + " " + lm.h} aria-hidden="true">
-        ${paths.baseY != null && html`<line class="vdem-base" x1=${fx(x0)} x2=${fx(x1)} y1=${fx(paths.baseY)} y2=${fx(paths.baseY)}
+        ${paths.baseY != null && html`<line class="vdem-base" x1=${fx(baseX0)} x2=${fx(endPt.x)} y1=${fx(paths.baseY)} y2=${fx(paths.baseY)}
               stroke="var(--lane)" stroke-width=${1 / scale}
               stroke-dasharray=${(3 / scale) + " " + (4 / scale)}
               stroke-opacity=${props.hover ? 0.3 : 0.15}></line>`}
         <path class="vdem-line" d=${paths.line} fill="none" stroke="var(--lane)"
               stroke-width=${3.5 / scale} stroke-opacity=${1}
               stroke-linecap="butt"></path>
+        <circle class="vdem-endpoint" cx=${fx(endPt.x)} cy=${fx(endPt.y)} r=${2.5 / scale}
+                fill="var(--lane)"></circle>
       </svg>`;
   }
 
@@ -1526,7 +1531,7 @@
                       onMouseLeave=${function () { hideTip(idxKey, true); }}
                       onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); }}
                       onBlur=${function () { hideTip(idxKey); }}>
-                    <span class="ov-cat-idx-src">V-Dem</span>${" · " + idxLabel}
+                    <span class="ov-cat-idx-src">V-Dem</span><span class="ov-cat-idx-name">${"· " + idxLabel}</span>
                   </span>`}
                 </span>
                 <span class="ov-cat-count">${lm.lane.cards.length}</span>

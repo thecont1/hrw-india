@@ -589,11 +589,12 @@ __FONTS__
   .ov-cat.compact .ov-cat-name{font-size:var(--t-micro);letter-spacing:.05em;line-height:1.1}
   /* the index the lane's curve plots: a separate reading from the event
      record, attributed to V-Dem and underlined as a tooltip affordance */
-  .ov-cat-idx{align-self:flex-start;display:inline-flex;align-items:center;min-height:24px;font-family:var(--label);font-size:var(--t-micro);font-weight:500;
-    color:var(--ink-3);line-height:1.3;cursor:help;
-    text-decoration:underline dotted;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+  .ov-cat-idx{align-self:flex-start;display:inline-flex;align-items:baseline;gap:.25em;min-height:24px;font-family:var(--label);font-size:var(--t-micro);font-weight:500;
+    color:var(--ink-3);line-height:1.3;cursor:help}
   .ov-cat-idx:hover,.ov-cat-idx:focus-visible{color:var(--ink-2)}
-  .ov-cat-idx-src{flex:0 0 auto;font-family:var(--mono);font-weight:600;white-space:nowrap}
+  .ov-cat-idx-src{flex:0 0 auto;font-family:var(--mono);font-weight:600;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;hyphens:none}
+  .ov-cat-idx-name{flex:1 1 auto;min-width:0}
+  .ov-cat-idx-src,.ov-cat-idx-name{text-decoration:underline dotted;text-decoration-color:var(--rule-2);text-underline-offset:3px}
   .ov-cat-count{flex:0 0 auto;font-family:var(--mono);font-size:var(--t-micro);font-weight:500;
     color:var(--ink-3);font-variant-numeric:tabular-nums;line-height:1.6}
   /* lane rules, drawn unscaled so a hairline stays a hairline */
