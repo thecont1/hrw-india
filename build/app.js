@@ -326,11 +326,11 @@
   /* ------------------------------------------------------------------ *
    * V-Dem geometry — the background curves.
    *
-   * Each lane's annual score sits at mid-year (July 1) on the very same
-   * month scale as the events, so a curve and the cards above it agree
-   * about where a year stands, in either reading direction. The path is
-   * monotone cubic (Fritsch–Carlson): smooth through the annual points,
-   * never overshooting a score the way a plain spline would.
+   * Each lane's annual score sits at the end of its own year on the very
+   * same month scale as the events, because the index measures the country
+   * at year-end. The path is monotone cubic (Fritsch–Carlson): smooth
+   * through the annual points, never overshooting a score the way a plain
+   * spline would.
    * ------------------------------------------------------------------ */
   var VDEM_LANE = {
     "Parliament & Legislation":     "laws-parliament",
@@ -382,28 +382,11 @@
     pts.sort(function (a, b) { return a.x - b.x; });
     return pts;
   }
-  /* the score line, spanning the record edge to edge: the first score
-     carries back flat to the record's start and the last score carries on
-     flat to its newest month, so the line reaches the chart's ends rather
-     than stopping short of them */
+  /* the score line joins only observed year-end anchors: v16 ends at 2025,
+     so nothing projects a flat score into the unfinished 2026 column */
   function vdemPaths(values, layout, yFor) {
     var pts = vdemPoints(values, layout, yFor);
     if (pts.length < 2) return null;
-    var firstYear = 0, lastYear = 0;
-    pts.forEach(function (p) {
-      if (!firstYear || p.year < firstYear) firstYear = p.year;
-      if (p.year > lastYear) lastYear = p.year;
-    });
-    var extras = [];
-    if (layout.vdemEnd != null)
-      extras.push({ x: layout.vdemEnd, y: yFor(values[String(lastYear)]), year: lastYear });
-    if (layout.vdemHead != null && values[String(firstYear)] != null &&
-        (layout.vdemHead < pts[0].x || layout.vdemHead > pts[pts.length - 1].x))
-      extras.push({ x: layout.vdemHead, y: yFor(values[String(firstYear)]), year: firstYear });
-    if (extras.length) {
-      pts = pts.concat(extras);
-      pts.sort(function (a, b) { return a.x - b.x; });
-    }
     var line = monotonePath(pts);
     return { line: line, pts: pts };
   }
@@ -683,21 +666,24 @@
       });
     }
 
-    /* V-Dem years land on the same scale as the events: mid-year, July 1,
-       mirrored with everything else. The ribbons span the record edge to
-       edge: the first score carries back flat to the oldest month and the
-       last score carries on flat to the newest one, so the coloured line
-       touches the chart border at both ends in every direction. */
+    /* V-Dem years land on the year-end boundary in the reader's own
+       direction: the right edge when time runs left-to-right, the left
+       edge when it runs backwards. The dashed reference horizon may span
+       the record, but the observed score path itself stops at the last
+       scored year rather than projecting into an unrated one. */
     var vdemX = {}, vdLast = 0;
+    var vdemYearEnd = {};
+    years.forEach(function (yr) {
+      vdemYearEnd[yr.year] = mirror ? yr.right : yr.left;
+    });
     Object.keys(VDEM.lanes).forEach(function (k) {
       Object.keys(VDEM.lanes[k].values).forEach(function (ys) {
         var y = +ys;
         if (y > vdLast) vdLast = y;
         if (Object.prototype.hasOwnProperty.call(vdemX, y)) return;
-        var abs = y * 12 + 6;
-        if (abs < earliestAbs || abs > latestAbs) return;
-        var x = monthCenter(abs);
-        vdemX[y] = mirror ? totalWidth - x : x;
+        if (y < firstYear || y * 12 + 11 > latestAbs) return;
+        if (!Object.prototype.hasOwnProperty.call(vdemYearEnd, y)) return;
+        vdemX[y] = vdemYearEnd[y];
       });
     });
     var vdemHead = null, vdemEnd = null;
@@ -1112,12 +1098,10 @@
       var yFor = function (v) { return zeroY - (v - minV) * span; };
       var head = layout.vdemHead, end = layout.vdemEnd;
       var ex = props.extendRight || 0;
-      var vlayout = layout;
       if (ex && head != null && end != null) {
         if (head >= end) head += ex; else end += ex;
-        vlayout = Object.assign({}, layout, { vdemHead: head, vdemEnd: end });
       }
-      var out = vdemPaths(series.values, vlayout, yFor);
+      var out = vdemPaths(series.values, layout, yFor);
       if (out) {
         out.head = head; out.end = end;
         if (baseValue != null) out.baseY = yFor(baseValue);
@@ -1136,7 +1120,7 @@
               stroke-opacity=${props.hover ? 0.3 : 0.15}></line>`}
         <path class="vdem-line" d=${paths.line} fill="none" stroke="var(--lane)"
               stroke-width=${3.5 / scale} stroke-opacity=${1}
-              stroke-linecap="round"></path>
+              stroke-linecap="butt"></path>
       </svg>`;
   }
 
@@ -1410,6 +1394,14 @@
       return function () { document.removeEventListener("keydown", onTipEscape); };
     }, [tip]);
 
+    function scrubXForYear(year) {
+      var scoreYear = Math.min(year, layout.vdemLast);
+      if (layout.vdemX && layout.vdemX[scoreYear] != null) return layout.vdemX[scoreYear];
+      var match = null;
+      layout.years.forEach(function (yr) { if (yr.year === year) match = yr; });
+      return match ? match.mid : 0;
+    }
+
     function onScrub(e) {
       var el = stageRef.current; if (!el) return;
       var r = el.getBoundingClientRect();
@@ -1431,7 +1423,7 @@
         if (s && s.keyboard) return s;
         if (s && s.year === year.year && s.cat === lane.lane.cat &&
             Math.abs(s.mx - mx) < 8 && Math.abs(s.my - my) < 8) return s;
-        return { year: year.year, cat: lane.lane.cat, mid: year.mid, mx: mx, my: my };
+        return { year: year.year, cat: lane.lane.cat, mid: scrubXForYear(year.year), mx: mx, my: my };
       });
     }
 
@@ -1448,10 +1440,10 @@
       });
     }
 
-    /* keyboard selection owns a year, not a coordinate: derive its midpoint
-       and panel position from the live layout and stage geometry on every
-       render. The overview itself never turns around with the reading canvas:
-       time always progresses left to right here */
+    /* keyboard selection owns a year, not a coordinate: derive its year-end
+       anchor and panel position from the live layout and stage geometry on
+       every render. The overview itself never turns around with the reading
+       canvas: time always progresses left to right here */
     var activeScrub = scrub;
     if (scrub && scrub.keyboard) {
       var selectedYear = null;
@@ -1460,9 +1452,10 @@
       if (!selectedYear || !stageEl) activeScrub = null;
       else {
         var stageRect = stageEl.getBoundingClientRect();
-        var yearX = stageRect.left + tx + (selectedYear.mid - cropL) * scale;
+        var anchorX = scrubXForYear(selectedYear.year);
+        var yearX = stageRect.left + tx + (anchorX - cropL) * scale;
         activeScrub = { year: scrub.year, cat: scrub.cat, keyboard: true,
-                        mid: selectedYear.mid, mx: yearX,
+                        mid: anchorX, mx: yearX,
                         my: stageRect.top + ty + contentH * scale / 2 };
       }
     }
