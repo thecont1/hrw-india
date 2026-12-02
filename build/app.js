@@ -376,7 +376,7 @@
     var pts = [];
     Object.keys(values).forEach(function (ys) {
       var y = +ys;
-      if (y < firstYear || !Object.prototype.hasOwnProperty.call(layout.vdemX, y)) return;
+      if (y < firstYear - 1 || !Object.prototype.hasOwnProperty.call(layout.vdemX, y)) return;
       pts.push({ year: y, x: layout.vdemX[y], y: yFor(values[ys]) });
     });
     pts.sort(function (a, b) { return a.x - b.x; });
@@ -668,19 +668,27 @@
 
     /* V-Dem years land on the year-end boundary in the reader's own
        direction: the right edge when time runs left-to-right, the left
-       edge when it runs backwards. The dashed reference horizon reaches only
-       to the last scored year, and the observed score path itself stops there
+       edge when it runs backwards. The score for the year before the record
+       opens stands at the opening edge, because that is the score in force
+       on its first day. The dashed reference horizon reaches only to the
+       last scored year, and the observed score path itself stops there
        rather than projecting into an unrated one. */
     var vdemX = {}, vdLast = 0;
-    var vdemYearEnd = {};
+    var vdemYearEnd = {}, vdemYearStart = {};
     years.forEach(function (yr) {
       vdemYearEnd[yr.year] = mirror ? yr.right : yr.left;
+      vdemYearStart[yr.year] = mirror ? yr.left : yr.right;
     });
     Object.keys(VDEM.lanes).forEach(function (k) {
       Object.keys(VDEM.lanes[k].values).forEach(function (ys) {
         var y = +ys;
         if (y > vdLast) vdLast = y;
         if (Object.prototype.hasOwnProperty.call(vdemX, y)) return;
+        if (y === firstYear - 1) {
+          if (!Object.prototype.hasOwnProperty.call(vdemYearStart, firstYear)) return;
+          vdemX[y] = vdemYearStart[firstYear];
+          return;
+        }
         if (y < firstYear || y * 12 + 11 > latestAbs) return;
         if (!Object.prototype.hasOwnProperty.call(vdemYearEnd, y)) return;
         vdemX[y] = vdemYearEnd[y];
@@ -1088,7 +1096,8 @@
     var paths = useMemo(function () {
       if (!series) return null;
       var firstYear = Math.floor(layout.earliestAbs / 12);
-      var baseValue = series.values[String(firstYear)];
+      var baseValue = series.values[String(firstYear - 1)];
+      if (baseValue == null) baseValue = series.values[String(firstYear)];
       if (baseValue == null) baseValue = series.values["2014"];
       var crestY = OV_CURVE_PAD_PX / scale;
       var zeroY = lm.h - OV_CURVE_PAD_PX / scale;
@@ -1181,13 +1190,14 @@
        score touches the top register and the lowest the bottom, amplifying
        slope without letting any lane rescale itself away from the others */
     var firstVdemYear = Math.floor(layout.earliestAbs / 12);
+    var firstVdemDataYear = firstVdemYear - 1;
     var range = ovLanes.reduce(function (a, l) {
       var key = VDEM_LANE[l.cat];
       var series = key ? VDEM.lanes[key] : null;
       if (!series) return a;
       Object.keys(series.values).forEach(function (ys) {
         var y = +ys;
-        if (y < firstVdemYear || !Object.prototype.hasOwnProperty.call(layout.vdemX, y)) return;
+        if (y < firstVdemYear - 1 || !Object.prototype.hasOwnProperty.call(layout.vdemX, y)) return;
         a.min = Math.min(a.min, series.values[ys]);
         a.max = Math.max(a.max, series.values[ys]);
       });
@@ -1476,7 +1486,7 @@
         var key = VDEM_LANE[lm.cat];
         var series = key ? VDEM.lanes[key] : null;
         if (!series) return;
-        var va = series.values[String(firstVdemYear)];
+        var va = series.values[String(firstVdemDataYear)];
         var vb = series.values[String(scrubScoreYear)];
         if (va == null || vb == null) return;
         var cat = CATMAP[lm.cat] || { plain: lm.cat, color: "var(--c-cites)" };
@@ -1495,7 +1505,7 @@
 
     var prevCat = prev ? (CATMAP[prev.ev.category] || { plain: prev.ev.category, ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)" }) : null;
     var vdemCaption = fill(T["vdem-overview-caption"], {
-      y0: fmtYearNum(firstVdemYear), y1: fmtYearNum(layout.vdemLast),
+      y0: fmtYearNum(firstVdemDataYear), y1: fmtYearNum(layout.vdemLast),
       a: curveMin.toFixed(2), b: curveMax.toFixed(2) });
     var vdemKeys = Object.keys(VDEM.lanes);
     var vdemYears = vdemKeys.length ? Object.keys(VDEM.lanes[vdemKeys[0]].values).sort() : [];
@@ -1516,9 +1526,9 @@
               var idxKey = VDEM_LANE[lm.lane.cat];
               var idxSeries = idxKey ? VDEM.lanes[idxKey] : null;
               var idxLabel = idxSeries ? (T["vdem-idx-" + idxKey] || idxSeries.label) : null;
-              var idxA = idxSeries ? idxSeries.values[String(firstVdemYear)] : null;
+              var idxA = idxSeries ? idxSeries.values[String(firstVdemDataYear)] : null;
               var idxB = idxSeries ? idxSeries.values[String(layout.vdemLast)] : null;
-              var idxChange = idxA != null && idxB != null ? { y0: firstVdemYear, y1: layout.vdemLast, a: idxA, b: idxB, d: idxB - idxA } : null;
+              var idxChange = idxA != null && idxB != null ? { y0: firstVdemDataYear, y1: layout.vdemLast, a: idxA, b: idxB, d: idxB - idxA } : null;
               var compact = lm.h * scale < 56;
               return html`<div key=${lm.lane.cat} class=${"ov-cat" + (compact ? " compact" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                   style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}>
@@ -1586,7 +1596,7 @@
               ${layout.years.map(function (yr) {
                 var pressed = !!(scrub && scrub.keyboard && scrub.year === yr.year);
                 var label = fill(T["overview-compare-year"] || "Show V-Dem score changes from {y0} to {a}",
-                                 { y0: fmtYearNum(firstVdemYear),
+                                 { y0: fmtYearNum(firstVdemDataYear),
                                    a: fmtYearNum(Math.min(yr.year, layout.vdemLast)) });
                 return html`<button key=${yr.year} type="button" class="ov-year ov-year-choice"
                     aria-pressed=${pressed ? "true" : "false"} aria-label=${label} title=${label}
@@ -1632,7 +1642,7 @@
         </div>`}
         ${activeScrub && activeScrub.keyboard && scrubRows.length && html`<div class="ov-scrub" role="status"
             style=${{ left: scrubLeft + "px", top: scrubTop + "px", width: OV_SCORE_W + "px" }}>
-          <span class="ovs-year">${fmtYearNum(firstVdemYear) + "–" + fmtYearNum(scrubScoreYear)}</span>
+          <span class="ovs-year">${fmtYearNum(firstVdemDataYear) + "–" + fmtYearNum(scrubScoreYear)}</span>
           ${scrubRows.map(function (row) {
             var flat = Math.abs(row.d) < 0.005;
             return html`<span key=${row.key} class="ovs-row">
