@@ -54,7 +54,7 @@
  "empty-none-body": "No events dated {min} or later were found in the embedded dataset.",
  "empty-data-title": "No events to show",
  "vdem-about-title": "About the background curves",
- "vdem-about-body": "The faint curves behind each lane plot V-Dem v16 (March 2026): expert-coded scores from 0 to 1, where a higher score means stronger democratic institutions. Each curve is one index, named in the margin. In the overview, all lanes share the observed vertical scale rather than the full 0–1 range, making year-to-year movement easier to see. v16 ends at 2025, so the line holds its last score through 2026 — those scores arrive with v17 in March 2027.",
+ "vdem-about-body": "Overview: The lines track annual democracy scores (0–1) from V-Dem (Varieties of Democracy), a global research institute based in Sweden that tracks the health of democracies worldwide using assessments from thousands of independent scholars and country experts.",
  "vdem-overview-caption": "V-Dem democratic health scores ({y0}–{y1}); vertical scale {a}–{b}",
  "vdem-idx-courts": "Judicial Constraints",
  "vdem-idx-elections": "Clean Elections",

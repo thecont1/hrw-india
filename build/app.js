@@ -1120,11 +1120,17 @@
             var line = pts.length > 1 ? monotonePath(pts) : "";
             var endPt = pts.length ? pts[pts.length - 1] : null;
             var startPt = pts.length ? pts[0] : null;
-            return html`<section key=${lane.cat} class="ovm-card" aria-labelledby=${"ovm-title-" + lane.cat.replace(/[^A-Za-z0-9]/g, "-")}>
+            var safeCat = lane.cat.replace(/[^A-Za-z0-9]/g, "-");
+            var yearCounts = {};
+            lane.cards.forEach(function (ev) {
+              var y = Math.floor(ev._abs / 12);
+              yearCounts[y] = (yearCounts[y] || 0) + 1;
+            });
+            return html`<article key=${lane.cat} class="ovm-card">
               <header class="ovm-head">
                 <span class="ovm-stripe" style=${{ background: cat.color }}></span>
                 <div class="ovm-heading">
-                  <h3 class="ovm-title" id=${"ovm-title-" + lane.cat.replace(/[^A-Za-z0-9]/g, "-")}>${cat.plain}</h3>
+                  <h3 class="ovm-title" id=${"ovm-title-" + safeCat}>${cat.plain}</h3>
                   ${idxLabel && html`<p class="ovm-index">V-Dem · ${idxLabel}</p>`}
                 </div>
               </header>
@@ -1135,7 +1141,7 @@
               </div>`}
               ${idxKey && html`<p class="ovm-def">${T["vdem-tip-" + idxKey]}</p>`}
               <div class="ovm-chart" role="img"
-                   aria-label=${cat.plain + " — " + idxLabel}>
+                   aria-label=${cat.plain + " — " + idxLabel} aria-describedby=${"ovm-counts-" + safeCat}>
                 <svg width="100%" height=${chartH} viewBox=${"0 0 " + width + " " + chartH} aria-hidden="true">
                   ${layout.years.map(function (yr) {
                     if (yr.year % 2) return null;
@@ -1157,6 +1163,11 @@
                   ${endPt && html`<circle class="ovm-endpoint" cx=${fx(endPt.x)} cy=${fx(endPt.y)} r="2.5" fill=${cat.color}></circle>`}
                 </svg>
               </div>
+              <ul class="sr-only" id=${"ovm-counts-" + safeCat}>
+                ${Object.keys(yearCounts).sort().map(function (y) {
+                  return html`<li key=${y}>${fmtYearNum(+y)}: ${fill(T["register-count"], { n: yearCounts[y] })}</li>`;
+                })}
+              </ul>
               <div class="ovm-years" aria-hidden="true">
                 ${layout.years.map(function (yr) {
                   if ((yr.year - firstYear) % 2) return null;
@@ -1165,7 +1176,7 @@
                       style=${{ left: x + "px", width: w + "px" }}>${fmtYearNum(yr.year)}</span>`;
                 })}
               </div>
-            </section>`;
+            </article>`;
           })}
           <p class="ovm-scale">${T["vdem-tip-scale"]}</p>
         </div>
@@ -2261,7 +2272,7 @@ function TopBar(props) {
 
           ${props.view === "timeline" && props.anyCollapsed && window.innerWidth > 640 && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
           ${searchBox(props, "hdr")}
-          <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label="Menu">
+          <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label=${T["menu-title"]}>
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <path d="M1 1 H15 M1 6 H15 M1 11 H15" /></svg>

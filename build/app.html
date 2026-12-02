@@ -783,8 +783,17 @@ __FONTS__
     :root{--rail-w:170px}
     .masthead-title{font-size:var(--t-lead)}
     .rail-gloss{display:none}
-    .rail-foot{flex-direction:column;gap:var(--s-2);padding:var(--s-2) var(--s-3)}
-    .rail-foot .colophon{display:none}
+    /* tablet and phone cells use their height rather than throwing away
+       category names: the count drops beneath a wrapping title */
+    .rail-row{padding-right:6px;gap:2px}
+    .rail-toggle{gap:4px;padding-top:0}
+    .rail-name{font-size:var(--t-small);white-space:normal;overflow:hidden;text-overflow:clip;line-height:1.35;
+      hyphens:auto;overflow-wrap:break-word}
+    .rail-nameline{flex-wrap:wrap}
+    .rail-nameline .rail-count{flex-basis:100%}
+    /* source and copyright live in the options sheet at every width; the
+       tablet/phone rail does not repeat them at the foot */
+    .rail-foot,.copyright{display:none}
     .search{width:180px;max-width:22vw}
     /* the tablet header runs on the menu, as the phone does: the hamburger
        carries theme and language, so those controls leave the header rather
