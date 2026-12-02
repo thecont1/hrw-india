@@ -1077,7 +1077,7 @@
     var cropL = layout.pad;
     var cropW = Math.max(1, layout.totalWidth - 2 * layout.pad);
     var width = Math.max(1, window.innerWidth || 390);
-    var chartH = 112;
+    var chartH = width >= 720 ? 144 : width >= 480 ? 136 : 128;
     function sx(x) { return Math.max(0, Math.min(width, (x - cropL) / cropW * width)); }
     var firstVdemYear = Math.floor(layout.earliestAbs / 12);
     var firstVdemDataYear = firstVdemYear - 1;
@@ -1112,9 +1112,11 @@
             var b = series ? series.values[String(layout.vdemLast)] : null;
             var d = a != null && b != null ? b - a : null;
             var delta = d == null ? "" : Math.abs(d) < 0.005 ? "±0.00" : (d < 0 ? "−" : "+") + Math.abs(d).toFixed(2);
-            var padY = 7;
-            var spanY = Math.max(1, chartH - padY * 2);
-            var yFor = function (v) { return chartH - padY - (v - curveMin) / Math.max(0.0001, curveMax - curveMin) * spanY; };
+            var padY = 8;
+            var markH = chartH >= 144 ? 30 : 26;
+            var plotH = chartH - markH;
+            var spanY = Math.max(1, plotH - padY * 2);
+            var yFor = function (v) { return plotH - padY - (v - curveMin) / Math.max(0.0001, curveMax - curveMin) * spanY; };
             var canvasPts = series ? vdemPoints(series.values, layout, yFor) : [];
             var pts = canvasPts.map(function (pt) { return { year: pt.year, x: sx(pt.x), y: pt.y }; });
             var line = pts.length > 1 ? monotonePath(pts) : "";
@@ -1152,9 +1154,10 @@
                     var x = sx(yr.left);
                     return html`<line key=${"b" + yr.year} class="ovm-year-rule" x1=${fx(x)} x2=${fx(x)} y1="0" y2=${chartH}></line>`;
                   })}
+                  <line class="ovm-mark-rule" x1="0" x2=${width} y1=${plotH + 0.5} y2=${plotH + 0.5}></line>
                   ${lane.cards.map(function (ev) {
                     var x = sx(ev._x + CARD_W / 2);
-                    return html`<line key=${ev.id} class="ovm-mark" x1=${fx(x)} x2=${fx(x)} y1="0" y2=${chartH}
+                    return html`<line key=${ev.id} class="ovm-mark" x1=${fx(x)} x2=${fx(x)} y1=${plotH + 6} y2=${chartH - 5}
                         stroke=${cat.color}></line>`;
                   })}
                   ${startPt && endPt && html`<line class="ovm-base" x1=${fx(startPt.x)} x2=${fx(endPt.x)}
