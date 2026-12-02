@@ -2144,20 +2144,26 @@
             <dl class="mmenu-views">
               <dt>${T["timeline-open"]}</dt>
               <dd>
-                <span>${T["views-timeline"]}</span>
+                <p class="mmenu-view-copy">${T["views-timeline"]}</p>
                 <div class="mmenu-source">
-                  <div class="rail-logo"><${HrwMark} size=${64} /></div>
+                  <div class="rail-logo"><${HrwMark} size=${40} /></div>
                   <p class="colophon" dir="ltr">
-                    <strong>${T["colophon-source"]}</strong><br />
+                    <strong>${T["colophon-source"]}</strong>:${" "}
                     <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
                     <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a> (Nov 2026).
                   </p>
                 </div>
               </dd>
               <dt>${T["overview-open"]}</dt>
-              <dd>${fillNodes(T["views-overview"], { vdem: html`<span class="mmenu-vdem-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</dd>
+              <dd>
+                <p class="mmenu-view-copy">${T["views-overview"]}</p>
+                <div class="mmenu-source mmenu-source-vdem">
+                  <img class="mmenu-vdem-logo" src="/vdem-logo.png" width="860" height="260" alt="" />
+                  <p class="colophon">${fillNodes(T["views-overview-vdem"], { vdem: html`<span class="mmenu-vdem-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</p>
+                </div>
+              </dd>
               <dt>${T["view-register"]}</dt>
-              <dd>${T["views-logbook"]}</dd>
+              <dd><p class="mmenu-view-copy">${T["views-logbook"]}</p></dd>
             </dl>
           </div>
           <div class="mmenu-foot">

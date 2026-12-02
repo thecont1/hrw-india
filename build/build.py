@@ -552,6 +552,13 @@ def run(check_only=False):
                 with open(fp, "rb") as f:
                     uri = "data:font/woff2;base64," + base64.b64encode(f.read()).decode("ascii")
                 standalone = standalone.replace("url(/%s)" % fn, "url(%s)" % uri)
+            logo_path = os.path.join(ASSETS, "vdem-logo.png")
+            if not os.path.isfile(logo_path):
+                problems.add("standalone", "vdem-logo.png is missing — the file cannot carry the source mark")
+            else:
+                with open(logo_path, "rb") as f:
+                    uri = "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
+                standalone = standalone.replace('src="/vdem-logo.png"', 'src="%s"' % uri)
             standalone = re.sub(r'<link rel="preload" href="/[a-z-]+\.woff2"[^>]*/>\n?', "", standalone)
             html = html.replace("__EMBEDDED_PACKS__", "{}", 1)
         check_output(html, problems)

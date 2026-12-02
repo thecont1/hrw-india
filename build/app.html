@@ -242,16 +242,32 @@ __FONTS__
   .mmenu-tick{font-weight:700}
   .mmenu-foot{margin-top:6px;padding:16px 6px 4px;
     display:flex;flex-direction:column;gap:12px}
-  .mmenu-source{display:flex;align-items:flex-end;gap:var(--s-3);margin-top:var(--s-3)}
-  .mmenu-source .rail-logo svg{width:64px;height:64px;flex:0 0 auto}
-  .mmenu-source .colophon{margin:0;display:block;font-size:var(--t-small);line-height:1.55;color:var(--ink-2)}
+  .mmenu-source{display:flex;align-items:center;gap:var(--s-2);margin-top:var(--s-2);
+    padding-top:var(--s-2);border-top:1px solid var(--rule)}
+  .mmenu-source .rail-logo svg{width:40px;height:40px;flex:0 0 auto}
+  .mmenu-source .colophon{margin:0;display:block;font-family:var(--label);font-size:var(--t-cap);
+    line-height:1.45;color:var(--ink-3)}
+  .mmenu-source .colophon strong{font-weight:700;color:var(--ink-2)}
+  .mmenu-vdem-logo{display:block;box-sizing:border-box;width:128px;height:auto;flex:0 0 auto;
+    padding:2px 5px;border-radius:2px;background:#fff}
   .mmenu-cr{margin:0;font-family:var(--label);font-size:var(--t-cap);line-height:1.55;color:var(--ink-2)}
   .mmenu-views{margin:4px 8px 8px}
-  .mmenu-views dt{margin:var(--s-3) 0 1px;font-family:var(--label);font-size:var(--t-micro);font-weight:700;
+  .mmenu-views dt{margin:var(--s-3) 0 2px;font-family:var(--label);font-size:var(--t-cap);font-weight:700;
     letter-spacing:.045em;text-transform:uppercase;color:var(--ink)}
   .mmenu-views dt:first-child{margin-top:0}
   .mmenu-views dd{margin:0;max-width:72ch;font-family:var(--sans);font-size:var(--t-small);
     line-height:1.55;color:var(--ink-2)}
+  .mmenu-view-copy{margin:0}
+  @media (max-width:699px){
+    .mmenu-source-vdem{display:block}
+    .mmenu-vdem-logo{width:112px;margin:0 0 6px}
+  }
+  @media (min-width:700px){
+    .mmenu-views{display:grid;grid-template-columns:minmax(72px,max-content) minmax(0,72ch);
+      column-gap:var(--s-5);row-gap:var(--s-4);margin-top:6px}
+    .mmenu-views dt{margin:0;padding-top:2px}
+    .mmenu-views dd{max-width:none}
+  }
   .mmenu-vdem-name{direction:ltr;unicode-bidi:isolate}
   .mmenu-inline-link{color:var(--hrw);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 
