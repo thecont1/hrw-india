@@ -121,6 +121,13 @@ __FONTS__
     --c-cites:#8fa1b8;        --c-cites-ink:#a9bacd;        --c-cites-tint:#232d3c;
   }
 
+  [data-theme="dark"] .search-wrap::before{opacity:.4}
+  [data-theme="dark"] .search-wrap::after{opacity:.1}
+  [data-theme="dark"] .search-wrap:hover::before{opacity:.52}
+  [data-theme="dark"] .search-wrap:hover::after{opacity:.16}
+  [data-theme="dark"] .search-wrap:focus-within::before{opacity:.68}
+  [data-theme="dark"] .search-wrap:focus-within::after{opacity:.28}
+
   /* black-and-white mode — the print register taken literally: one ink,
      one paper, no hue anywhere. Meaning never rode on hue in the first
      place — every category is named in text wherever its color appears —
@@ -510,8 +517,22 @@ __FONTS__
 
 
   /* ---------- search ---------- */
-  .search-wrap{position:relative;flex:0 1 auto;display:flex;align-items:center;min-width:0}
-  .search{width:260px;max-width:26vw;min-height:44px;background:var(--surface);border:1px solid var(--rule-2);color:var(--ink);
+  .search-wrap{position:relative;flex:0 1 auto;display:flex;align-items:center;min-width:0;
+    isolation:isolate;border-radius:8px}
+  /* the search field searches every lane, so the seven lane colours gather
+     as one restrained spectrum at its edge — a wayfinding cue, not a neon
+     treatment. the halo wakes only on hover and focus */
+  .search-wrap::before,.search-wrap::after{content:"";position:absolute;pointer-events:none;
+    border-radius:9px;background:linear-gradient(90deg,var(--c-laws),var(--c-probes),var(--c-courts),
+      var(--c-elections),var(--c-rights),var(--c-media),var(--c-minorities));
+    transition:opacity var(--fast) var(--ease),filter var(--fast) var(--ease)}
+  .search-wrap::before{inset:-2px;z-index:-1;opacity:.36}
+  .search-wrap::after{inset:-6px;z-index:-2;opacity:.07;filter:blur(10px)}
+  .search-wrap:hover::before{opacity:.48}
+  .search-wrap:hover::after{opacity:.12}
+  .search-wrap:focus-within::before{opacity:.64}
+  .search-wrap:focus-within::after{opacity:.2}
+  .search{width:clamp(292px,28vw,420px);max-width:none;min-height:44px;background:var(--surface);border:1px solid var(--rule-2);color:var(--ink);
     font-family:var(--sans);font-size:var(--t-small);line-height:1;padding:8px 10px;border-radius:6px;
     -webkit-appearance:none;appearance:none}
   .search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
@@ -985,7 +1006,7 @@ __FONTS__
     .rail-row{min-height:44px}
   }
   @media (prefers-reduced-motion:reduce){
-    .card,.drawer,.rail-row,.reset-btn,.search,.vdem-base,.vdem-line{transition:none}
+    .card,.drawer,.rail-row,.reset-btn,.search,.search-wrap::before,.search-wrap::after,.vdem-base,.vdem-line{transition:none}
     .lane.cover,.cite-close,.cite-sort-cover{animation:none}
     .ov-frame{animation:none}
     .rail,.rail::before,.rail .rail-text,.rail .rail-caret,.rail .rail-foot{transition:none}

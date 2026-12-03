@@ -1,0 +1,28 @@
+1025 {
+  input: 292,
+  text: 264.14764404296875,
+  truncated: false,
+  overflow: 0,
+  topbar: [ 358.796875, 618.203125 ]
+}
+1200 {
+  input: 336,
+  text: 264.14764404296875,
+  truncated: false,
+  overflow: 0,
+  topbar: [ 489.796875, 662.203125 ]
+}
+1440 {
+  input: 403.1875,
+  text: 264.14764404296875,
+  truncated: false,
+  overflow: 0,
+  topbar: [ 662.609375, 729.390625 ]
+}
+1920 {
+  input: 420,
+  text: 264.14764404296875,
+  truncated: false,
+  overflow: 0,
+  topbar: [ 1125.796875, 746.203125 ]
+}

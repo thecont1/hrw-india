@@ -1,0 +1,211 @@
+[
+  {
+    "viewport": 320,
+    "lang": "en",
+    "w": 244,
+    "h": 47,
+    "placeholder": "Search events, entities, summaries…",
+    "textW": 264.14764404296875,
+    "truncated": true,
+    "overflow": 0,
+    "top": 54,
+    "right": 256,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 390,
+    "lang": "en",
+    "w": 314,
+    "h": 47,
+    "placeholder": "Search events, entities, summaries…",
+    "textW": 264.14764404296875,
+    "truncated": false,
+    "overflow": 0,
+    "top": 54,
+    "right": 326,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 768,
+    "lang": "en",
+    "w": 472.765625,
+    "h": 44,
+    "placeholder": "Search events, entities, summaries…",
+    "textW": 264.14764404296875,
+    "truncated": false,
+    "overflow": 0,
+    "top": 46.328125,
+    "right": 706,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 900,
+    "lang": "en",
+    "w": 604.765625,
+    "h": 44,
+    "placeholder": "Search events, entities, summaries…",
+    "textW": 264.14764404296875,
+    "truncated": false,
+    "overflow": 0,
+    "top": 46.328125,
+    "right": 838,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 1024,
+    "lang": "en",
+    "w": 180,
+    "h": 44,
+    "placeholder": "Search events, entities, summaries…",
+    "textW": 264.14764404296875,
+    "truncated": true,
+    "overflow": 0,
+    "top": 8.5,
+    "right": 956,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 1025,
+    "lang": "en",
+    "w": 292,
+    "h": 44,
+    "placeholder": "Search events, entities, summaries…",
+    "textW": 264.14764404296875,
+    "truncated": false,
+    "overflow": 0,
+    "top": 8.5,
+    "right": 906.03125,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 1200,
+    "lang": "en",
+    "w": 336,
+    "h": 44,
+    "placeholder": "Search events, entities, summaries…",
+    "textW": 264.14764404296875,
+    "truncated": false,
+    "overflow": 0,
+    "top": 8.5,
+    "right": 1081.03125,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 1440,
+    "lang": "en",
+    "w": 403.1875,
+    "h": 44,
+    "placeholder": "Search events, entities, summaries…",
+    "textW": 264.14764404296875,
+    "truncated": false,
+    "overflow": 0,
+    "top": 8.5,
+    "right": 1321.03125,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 1440,
+    "lang": "hi",
+    "w": 403.1875,
+    "h": 44,
+    "placeholder": "घटनाएँ, संस्थाएँ, सारांश खोजें…",
+    "textW": 174.5885009765625,
+    "truncated": false,
+    "overflow": 0,
+    "top": 8.5,
+    "right": 1347.1875,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 1440,
+    "lang": "ur",
+    "w": 403.1875,
+    "h": 44,
+    "placeholder": "واقعات، وجود، خلاصے تلاش کریں...",
+    "textW": 242.24142456054688,
+    "truncated": false,
+    "overflow": 0,
+    "top": 8.5,
+    "right": 1339.421875,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": 390,
+    "lang": "ur",
+    "w": 314,
+    "h": 51,
+    "placeholder": "واقعات، وجود، خلاصے تلاش کریں...",
+    "textW": 242.24142456054688,
+    "truncated": false,
+    "overflow": 0,
+    "top": 54,
+    "right": 326,
+    "ring": "0.36",
+    "halo": "0.07",
+    "ringImage": "linear-gradient(90deg, rgb(37,",
+    "insetBox": [
+      0,
+      0
+    ]
+  }
+]
