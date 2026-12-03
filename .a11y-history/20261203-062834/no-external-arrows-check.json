@@ -1,0 +1,20 @@
+[
+  {
+    "name": "en-desktop",
+    "overflow": 0,
+    "vdemText": "V-Dem",
+    "linkCount": 8
+  },
+  {
+    "name": "en-mobile",
+    "overflow": 0,
+    "vdemText": "V-Dem",
+    "linkCount": 8
+  },
+  {
+    "name": "ur-mobile",
+    "overflow": 0,
+    "vdemText": null,
+    "linkCount": 6
+  }
+]

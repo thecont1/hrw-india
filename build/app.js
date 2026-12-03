@@ -2152,7 +2152,7 @@
               <div class="mmenu-view">
                 <dt>${T["overview-open"]}</dt>
                 <dd>
-                  <p class="mmenu-view-copy">${fillNodes(T["views-overview"], { vdem: html`<span class="mmenu-inline-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</p>
+                  <p class="mmenu-view-copy">${fillNodes(T["views-overview"], { vdem: html`<span class="mmenu-inline-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</p>
                 </dd>
               </div>
               <div class="mmenu-view">
