@@ -4,7 +4,8 @@
   var React = window.React, ReactDOM = window.ReactDOM, htm = window.htm;
   var html = htm.bind(React.createElement);
   var useState = React.useState, useMemo = React.useMemo, useRef = React.useRef,
-      useEffect = React.useEffect, useCallback = React.useCallback;
+      useEffect = React.useEffect, useLayoutEffect = React.useLayoutEffect,
+      useCallback = React.useCallback;
 
   /* ------------------------------------------------------------------ *
    * Endnotes, verbatim from the report's endnotes section.
@@ -1542,8 +1543,8 @@
     }
 
     /* the tooltip stands beside the margin cell, over the chart, on the
-       reading side; anchored by bottom when the cell sits low so its own
-       height never has to be known */
+       reading side; aligned with that cell first, then shifted up only by
+       the amount needed to keep the measured popover inside the viewport */
     function cancelTipHide() {
       if (!tipTimer.current) return;
       clearTimeout(tipTimer.current);
@@ -1552,12 +1553,8 @@
     function showTip(key, label, el, change) {
       if (!el) return;
       cancelTipHide();
-      var r = el.getBoundingClientRect();
-      var left = Math.max(8, Math.min(r.right + 10, window.innerWidth - OV_TIP_W - 8));
-      var above = r.top > 200;
-      setTip({ key: key, label: label, change: change || null, left: left,
-               pos: above ? { bottom: (window.innerHeight - r.top + 4) + "px" }
-                          : { top: (r.top - 4) + "px" } });
+      setTip({ key: key, label: label, change: change || null,
+               pos: { top: "-4px" } });
     }
     function hideTip(key, wait) {
       cancelTipHide();
@@ -1574,6 +1571,28 @@
       if (!wait) { check(); return; }
       tipTimer.current = setTimeout(check, 180);
     }
+
+    /* measure the rendered gloss once and align it with its owning cell;
+       if the viewport is too short, move it upward just enough to keep it
+       visible rather than floating it wholly above the cell it belongs to */
+    useLayoutEffect(function () {
+      if (!tip || tip.placed) return undefined;
+      var tipEl = document.getElementById("ov-idx-tip");
+      var cell = tipEl && tipEl.closest(".ov-cat");
+      if (!tipEl || !cell) return undefined;
+      var tipBox = tipEl.getBoundingClientRect();
+      var cellBox = cell.getBoundingClientRect();
+      var lowestTop = window.innerHeight - tipBox.height - 8 - cellBox.top;
+      var highestTop = 8 - cellBox.top;
+      var top = Math.max(highestTop, Math.min(-4, lowestTop));
+      if (Math.abs(tipBox.top - (cellBox.top + top)) > 0.5) {
+        setTip(function (t) {
+          if (!t || t.key !== tip.key) return t;
+          return Object.assign({}, t, { pos: { top: top + "px" }, placed: true });
+        });
+      }
+      return undefined;
+    }, [tip]);
 
     /* Escape is a local dismissal for the index gloss alone: focus stays
        where it is, the overview stays open, and an open options sheet keeps
@@ -1695,7 +1714,7 @@
       return html`<div class="ov-tip" id="ov-idx-tip" role="tooltip"
           onMouseEnter=${function () { cancelTipHide(); }}
           onMouseLeave=${function () { hideTip(tip.key, true); }}
-          style=${Object.assign({ left: tip.left + "px", width: OV_TIP_W + "px" }, tip.pos)}>
+          style=${Object.assign({ left: "calc(100% + 10px)", width: OV_TIP_W + "px" }, tip.pos)}>
         <span class="ovt-name">${tip.label}</span>
         ${tip.change && html`<span class="ovt-change">
           <span class="ovt-change-label">${fill(T["vdem-tip-change"], { y0: fmtYearNum(tip.change.y0), y1: fmtYearNum(tip.change.y1) })}</span>
