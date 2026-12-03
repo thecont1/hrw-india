@@ -2055,7 +2055,7 @@
           if (sheet && hb) {
             var r0 = hb.getBoundingClientRect();
             var margin = 12, gap = 8;
-            var width = Math.min(540, window.innerWidth - margin * 2);
+            var width = Math.min(600, window.innerWidth - margin * 2);
             var left = Math.max(margin, Math.min(r0.right - width, window.innerWidth - width - margin));
             var top = r0.bottom + gap;
             var maxH = Math.min(window.innerHeight * .8, window.innerHeight - top - margin);
@@ -2249,7 +2249,7 @@
                 <dd>
                   <p class="mmenu-view-copy">${fillNodes(T["views-timeline"], {
                     hrw: html`<span class="mmenu-inline-name" dir="ltr"><a class="mmenu-inline-link" href="https://www.hrw.org" target="_blank" rel="noopener">Human Rights Watch<span class="sr-only"> ${T["opens-new-tab"]}</span></a></span>`,
-                    story: html`<span class="mmenu-inline-name" dir="ltr"><a class="mmenu-inline-link mmenu-story-link" href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a></span>`
+                    story: html`<span class="mmenu-inline-name" dir="ltr"><a class="mmenu-inline-link mmenu-story-link" href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a> Modi's Authoritarian Playbook in India</span>`
                   })}</p>
                 </dd>
               </div>
@@ -2289,7 +2289,7 @@
                   <a class="mmenu-copylink" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
               </div>
             </div>
-            <p class="mmenu-disclaimer">${T["cr-public-service"]}</p>
+            <p class="mmenu-disclaimer" dir="auto">${T["cr-public-service"]}</p>
             <p class="mmenu-cr" dir="ltr">${T["cr-label"]} © Mahesh Shantaram /${" "}
               <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
           </div>

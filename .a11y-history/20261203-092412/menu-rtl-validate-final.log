@@ -1,0 +1,14 @@
+PASS english-copy-preserved
+PASS rows-en 2 panel 600
+PASS rows-as 2 panel 600
+PASS rows-bn 2 panel 600
+PASS rows-gu 2 panel 600
+PASS rows-hi 2 panel 600
+PASS rows-kn 2 panel 600
+PASS rows-ml 2 panel 600
+PASS rows-mr 2 panel 600
+PASS rows-or 2 panel 600
+PASS rows-pa 2 panel 600
+PASS rows-ta 2 panel 600
+PASS rows-te 2 panel 600
+PASS rows-ur 2 panel 600

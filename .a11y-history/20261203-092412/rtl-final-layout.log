@@ -1,0 +1,65 @@
+[
+  {
+    "name": "en-320",
+    "dir": "",
+    "overflow": 0,
+    "rootH": 765.4,
+    "vdemW": 111.2
+  },
+  {
+    "name": "en-390",
+    "dir": "",
+    "overflow": 0,
+    "rootH": 617.1,
+    "vdemW": 111.2
+  },
+  {
+    "name": "en-768",
+    "dir": "",
+    "overflow": 0,
+    "rootH": 345.2,
+    "vdemW": 111.2
+  },
+  {
+    "name": "en-899",
+    "dir": "",
+    "overflow": 0,
+    "rootH": 320.4,
+    "vdemW": 111.2
+  },
+  {
+    "name": "en-900",
+    "dir": "",
+    "overflow": 0,
+    "rootH": 387.4,
+    "vdemW": 111.2
+  },
+  {
+    "name": "en-1440",
+    "dir": "",
+    "overflow": 0,
+    "rootH": 419.3,
+    "vdemW": 111.2
+  },
+  {
+    "name": "hi-390",
+    "dir": "ltr",
+    "overflow": 0,
+    "rootH": 518.2,
+    "vdemW": 111.2
+  },
+  {
+    "name": "ur-390",
+    "dir": "rtl",
+    "overflow": 0,
+    "rootH": 713.5,
+    "vdemW": 111.2
+  },
+  {
+    "name": "ur-1440",
+    "dir": "rtl",
+    "overflow": 0,
+    "rootH": 501.1,
+    "vdemW": 111.2
+  }
+]
