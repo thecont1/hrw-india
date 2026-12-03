@@ -474,7 +474,7 @@ try {
   .axis .year-label{font-family:var(--serif);font-weight:600;font-size:var(--t-lead);fill:var(--ink);
     text-anchor:middle;letter-spacing:-.02em}
   .axis .year-sep{stroke:var(--rule-2);stroke-width:1;stroke-dasharray:3 6}
-  .axis-chev{fill:var(--ink-3);opacity:.3}
+  .axis-chev{fill:var(--ink-3);opacity:.55}
   .axis-chev-strip{pointer-events:none}
   .axis-clip{pointer-events:none}
   .axis-clip .clip-axis-label,.axis-clip .clip-axis-count{font-family:var(--sans);font-size:var(--t-micro);fill:var(--ink-3);
@@ -2497,8 +2497,8 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     return html`
       <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
         <defs>
-          <pattern id="axis-chev-pat" width="40" height=${props.bandH} patternUnits="userSpaceOnUse">
-            <path class="axis-chev" transform=${"translate(16," + (props.bandH - 8) / 2 + ")"} d=${chev} />
+          <pattern id="axis-chev-pat" width="34" height=${props.bandH} patternUnits="userSpaceOnUse">
+            <path class="axis-chev" transform=${"translate(12,6) scale(1.25)"} d=${chev} />
           </pattern>
         </defs>
         <rect class="axis-chev-strip" x=${props.left} y="0" width=${xEnd - props.left} height=${props.bandH} fill="url(#axis-chev-pat)" />
