@@ -273,6 +273,10 @@
   function prefersReducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
+  function initialRailW() {
+    var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--rail-w"));
+    return isFinite(v) && v > 0 ? v : RAIL_W;
+  }
 
   /* ---- direction --------------------------------------------------- *
      Time direction is the reader's choice, never the script's. Forward —
@@ -948,6 +952,7 @@
     var isCite = ev.category === "Citations";
     var style = { borderColor: "color-mix(in srgb, " + cat.color + " 33%, transparent)", "--tint": cat.tint, "--edge": cat.color };
     if (props.markW) style["--mark-w"] = props.markW + "px";
+    if (props.openingDelay != null) style["--opening-delay"] = props.openingDelay + "ms";
     if (props.flow) {
       /* a citation longer than the panel is tall degrades to a small in-card
          scroll rather than clipping its text or breaking the column rhythm */
@@ -969,7 +974,7 @@
       </span>`;
     }
     return html`
-      <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "")}
+      <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "") + (props.opening ? " opening-card" : "")}
            aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title) + (isCite && ev.url ? ". " + T["opens-new-tab"] : "")}
            aria-describedby=${props.previewed ? "ov-preview" : undefined}
            data-abs=${props.flow ? ev._abs : undefined}
@@ -2462,7 +2467,7 @@ function TopBar(props) {
     var s6 = useState("");   var query = s6[0], setQuery = s6[1];
     var s7 = useState(false); var dropOpen = s7[0], setDropOpen = s7[1];
     var s8 = useState(-1);   var activeIdx = s8[0], setActiveIdx = s8[1];
-    var s9 = useState(RAIL_W); var railW = s9[0], setRailW = s9[1];
+    var s9 = useState(initialRailW); var railW = s9[0], setRailW = s9[1];
     var s12 = useState(0);   var footH = s12[0], setFootH = s12[1];
     var s13 = useState(HEADER_H); var headH = s13[0], setHeadH = s13[1];
     /* the viewport the layout is fitted into is the scroller's own box, not
@@ -3377,6 +3382,39 @@ function TopBar(props) {
         });
     }, [layout, timeDir]);
 
+    var composeOpening = useRef(view === "timeline");
+    var openingComposed = useRef(false);
+    var openingDelays = {};
+    if (visible.length && document.documentElement.getAttribute("data-opening") === "pending") {
+      var openingEvent = visible.reduce(function (a, ev) { return ev._x < a._x ? ev : a; }, visible[0]);
+      visible.filter(function (ev) { return ev._x >= openingEvent._x - 1 && ev._x < openingEvent._x + 900; })
+        .sort(function (a, b) { return (a._x - b._x) || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || (a.id < b.id ? -1 : 1); })
+        .slice(0, 12)
+        .forEach(function (ev, i) { openingDelays[ev.id] = Math.min(i * 24, 160); });
+    }
+    useLayoutEffect(function () {
+      if (!composeOpening.current || openingComposed.current || view !== "timeline" || !layout || !visible.length) return;
+      var el = scrollRef.current;
+      if (!el) return;
+      var measuredRail = railRef.current ? railRef.current.offsetWidth : railW;
+      if (Math.abs(measuredRail - railW) > 1) return;
+      openingComposed.current = true;
+      var readingW = Math.max(0, el.clientWidth - measuredRail);
+      var lead = readingW >= CARD_W + 64 ? 32 : Math.max(0, (readingW - CARD_W) / 2);
+      var openingEvent = visible.reduce(function (a, ev) { return ev._x < a._x ? ev : a; }, visible[0]);
+      var target = Math.max(0, physToV(el, openingEvent._x) - measuredRail - lead);
+      vSet(el, target);
+    }, [view, layout, visible, railW]);
+
+    var openingMarked = useRef(false);
+    useEffect(function () {
+      if (!layout || openingMarked.current) return;
+      openingMarked.current = true;
+      try { localStorage.setItem("hrw-opening-seen", "1"); } catch (e) {}
+      if (document.documentElement.getAttribute("data-opening") !== "pending") return;
+      setTimeout(function () { document.documentElement.setAttribute("data-opening", "done"); }, 900);
+    }, [layout]);
+
     /* citations link out instead of opening the detail panel */
     var onSelect = useCallback(function (e) {
       if (e.category === "Citations") {
@@ -3833,6 +3871,7 @@ function TopBar(props) {
             return html`<${Card} key=${item.ev.id} ev=${item.ev}
               x=${item.ev._x} y=${item.y}
               cardH=${item.lm.cardH} lines=${item.lm.lines} autoH=${true}
+              opening=${openingDelays[item.ev.id] != null} openingDelay=${openingDelays[item.ev.id]}
               onSelect=${onSelect} />`;
           })}
           ${!layout && html`<div class="empty">

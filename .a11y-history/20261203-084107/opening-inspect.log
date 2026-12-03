@@ -1,0 +1,152 @@
+desktop {
+  "scrollLeft": 0,
+  "clientWidth": 1440,
+  "scrollWidth": 38320,
+  "firstX": {
+    "id": "e9",
+    "title": "GN Saibaba and five others detained under UAPA",
+    "date": "9 May 2014",
+    "x": 434,
+    "left": 434,
+    "right": 666,
+    "top": 266,
+    "width": 232,
+    "visible": true
+  },
+  "earliestVisible": [
+    {
+      "id": "e9",
+      "title": "GN Saibaba and five others detained under UAPA",
+      "date": "9 May 2014",
+      "x": 434,
+      "left": 434,
+      "right": 666,
+      "top": 266,
+      "width": 232,
+      "visible": true
+    },
+    {
+      "id": "e3",
+      "title": "Cow protection vigilantes attack Muslim cattle herders",
+      "date": "May 2014",
+      "x": 674,
+      "left": 674,
+      "right": 906,
+      "top": 938,
+      "width": 232,
+      "visible": true
+    },
+    {
+      "id": "e6",
+      "title": "CBI investigations turn overwhelmingly against opposition",
+      "date": "May 2014",
+      "x": 674,
+      "left": 674,
+      "right": 906,
+      "top": 266,
+      "width": 232,
+      "visible": true
+    },
+    {
+      "id": "e1",
+      "title": "Modi government takes office with full Lok Sabha majority",
+      "date": "26 May 2014",
+      "x": 674,
+      "left": 674,
+      "right": 906,
+      "top": 74,
+      "width": 232,
+      "visible": true
+    },
+    {
+      "id": "e5",
+      "title": "Opposition politicians get reprieve after joining BJP",
+      "date": "May 2014",
+      "x": 914,
+      "left": 914,
+      "right": 1146,
+      "top": 266,
+      "width": 232,
+      "visible": true
+    },
+    {
+      "id": "e2",
+      "title": "Opposition leader post left vacant in Lok Sabha",
+      "date": "June 2014",
+      "x": 1054,
+      "left": 1054,
+      "right": 1286,
+      "top": 74,
+      "width": 232,
+      "visible": true
+    },
+    {
+      "id": "e10",
+      "title": "Government declines Gopal Subramanium's Supreme Court seat",
+      "date": "25 June 2014",
+      "x": 1054,
+      "left": 1054,
+      "right": 1286,
+      "top": 458,
+      "width": 232,
+      "visible": true
+    }
+  ],
+  "axis": [
+    "October 2026",
+    "August 2026",
+    "July 2026",
+    "June 2026",
+    "May 2026",
+    "April 2026",
+    "March 2026",
+    "February 2026",
+    "2026",
+    "December 2025",
+    "November 2025",
+    "September 2025"
+  ]
+}
+mobile {
+  "scrollLeft": 0,
+  "clientWidth": 390,
+  "scrollWidth": 38116,
+  "firstX": {
+    "id": "e9",
+    "title": "GN Saibaba and five others detained under UAPA",
+    "date": "9 May 2014",
+    "x": 332,
+    "left": 332,
+    "right": 564,
+    "top": 301,
+    "width": 232,
+    "visible": true
+  },
+  "earliestVisible": [
+    {
+      "id": "e9",
+      "title": "GN Saibaba and five others detained under UAPA",
+      "date": "9 May 2014",
+      "x": 332,
+      "left": 332,
+      "right": 564,
+      "top": 301,
+      "width": 232,
+      "visible": true
+    }
+  ],
+  "axis": [
+    "October 2026",
+    "August 2026",
+    "July 2026",
+    "June 2026",
+    "May 2026",
+    "April 2026",
+    "March 2026",
+    "February 2026",
+    "2026",
+    "December 2025",
+    "November 2025",
+    "September 2025"
+  ]
+}

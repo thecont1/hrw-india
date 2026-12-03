@@ -38,7 +38,11 @@ try {
 try {
   var savedView = localStorage.getItem("hrw-view");
   document.documentElement.setAttribute("data-view", savedView === "list" || savedView === "register" ? "register" : "timeline");
-} catch (e) { document.documentElement.setAttribute("data-view", "timeline"); }
+  var seenOpening = localStorage.getItem("hrw-opening-seen") === "1";
+  var reduceOpening = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var opening = !seenOpening && !reduceOpening && savedView !== "list" && savedView !== "register" && savedView !== "overview";
+  document.documentElement.setAttribute("data-opening", opening ? "pending" : "off");
+} catch (e) { document.documentElement.setAttribute("data-view", "timeline"); document.documentElement.setAttribute("data-opening", "off"); }
 </script>
 <link rel="preload" href="/fraunces.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
@@ -480,6 +484,17 @@ __FONTS__
     background:repeating-linear-gradient(135deg,transparent 0 8px,var(--rule-2) 8px 9px,transparent 9px 18px)}
 
   /* ---------- cards ---------- */
+  @keyframes opening-frame{from{opacity:0}to{opacity:1}}
+  @keyframes opening-card{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  html[data-opening="pending"] .scroller .lane,
+  html[data-opening="pending"] .scroller .stick-axis,
+  html[data-opening="pending"] .scroller .clip-bands{opacity:0;animation:opening-frame .26s var(--ease) .05s forwards}
+  html[data-opening="pending"] .scroller .card.opening-card{opacity:0;
+    animation:opening-card .3s cubic-bezier(.25,1,.5,1) calc(.22s + var(--opening-delay,0ms)) forwards}
+  @media (prefers-reduced-motion:reduce){
+    html[data-opening] .scroller .lane,html[data-opening] .scroller .stick-axis,
+    html[data-opening] .scroller .clip-bands,html[data-opening] .scroller .card.opening-card{animation:none!important;opacity:1!important;transform:none!important}
+  }
   .card{position:absolute;border-radius:0;background:var(--surface);border:1px solid var(--rule);
     overflow:hidden;cursor:pointer;box-shadow:0 1px 2px var(--sh-sm);
     transition:box-shadow var(--fast) var(--ease),border-color var(--fast) var(--ease),opacity var(--fast) var(--ease);z-index:3;

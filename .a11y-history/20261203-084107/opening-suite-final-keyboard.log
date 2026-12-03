@@ -1,0 +1,21 @@
+{
+  "skipFirst": {
+    "cls": "skip-link",
+    "text": "Skip to timeline — use arrow keys to pan"
+  },
+  "skipTarget": {
+    "id": "timeline-content",
+    "cls": "scroller"
+  },
+  "timelineArrows": {
+    "x0": 182,
+    "x1": 642,
+    "x2": 182,
+    "rightMoves": true,
+    "leftMoves": true
+  },
+  "overviewYearKeyboard": {
+    "hairline": true,
+    "active": "2014"
+  }
+}
