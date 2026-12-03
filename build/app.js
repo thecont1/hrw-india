@@ -2120,7 +2120,7 @@
           <div class="mmenu-sec">
             <h3 class="mmenu-title" id="mmenu-time-title">${T["menu-time"]}</h3>
             <ul role="radiogroup" aria-labelledby="mmenu-time-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
-              ${flow([["back", T["time-back"]], ["fwd", T["time-fwd"]]].map(function (d) {
+              ${flow([["fwd", T["time-fwd"]], ["back", T["time-back"]]].map(function (d) {
                 return html`<li key=${d[0]} role="presentation"><button class=${"mmenu-link" + (props.timeDir === d[0] ? " active" : "")}
                     role="radio" aria-checked=${props.timeDir === d[0] ? "true" : "false"}
                     onClick=${function () { props.onSetTime(d[0]); props.onClose(); }}>
@@ -2145,25 +2145,14 @@
               <div class="mmenu-view">
                 <dt>${T["timeline-open"]}</dt>
                 <dd>
-                  <p class="mmenu-view-copy">${T["views-timeline"]}</p>
-                  <div class="mmenu-source">
-                    <div class="rail-logo"><${HrwMark} size=${40} /></div>
-                    <p class="colophon" dir="ltr">
-                      <strong>${T["colophon-source"]}</strong>:${" "}
-                      <span style=${{ whiteSpace: "nowrap" }}>Human Rights Watch,</span>${" "}
-                      <a href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a> (Nov 2026).
-                    </p>
-                  </div>
+                  <p class="mmenu-view-copy">${fillNodes(T["views-timeline"], { hrw: html`<span class="mmenu-inline-name" dir="ltr"><a class="mmenu-inline-link" href="https://www.hrw.org" target="_blank" rel="noopener">Human Rights Watch<span class="sr-only"> ${T["opens-new-tab"]}</span></a></span>` })}</p>
+                  <p class="mmenu-story">${fillNodes(T["views-story"], { story: html`<span class="mmenu-inline-name" dir="ltr"><a class="mmenu-inline-link mmenu-story-link" href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a></span>` })}</p>
                 </dd>
               </div>
               <div class="mmenu-view">
                 <dt>${T["overview-open"]}</dt>
                 <dd>
-                  <p class="mmenu-view-copy">${T["views-overview"]}</p>
-                  <div class="mmenu-source mmenu-source-vdem">
-                    <img class="mmenu-vdem-logo" src="/vdem-logo.png" width="860" height="260" alt="" />
-                    <p class="colophon"><strong>${T["colophon-source"]}</strong>: ${fillNodes(T["views-overview-vdem"], { vdem: html`<span class="mmenu-vdem-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</p>
-                  </div>
+                  <p class="mmenu-view-copy">${fillNodes(T["views-overview"], { vdem: html`<span class="mmenu-inline-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem ↗<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</p>
                 </dd>
               </div>
               <div class="mmenu-view">
@@ -2173,6 +2162,24 @@
             </dl>
           </div>
           <div class="mmenu-foot">
+            <div class="mmenu-credit" dir="ltr">
+              <div class="mmenu-credit-item">
+                <a class="mmenu-credit-link" href=${REPORT_URL} target="_blank" rel="noopener">
+                  <span class="mmenu-credit-mark" aria-hidden="true"><${HrwMark} size=${48} /></span>
+                  <span class="sr-only">Human Rights Watch report (${T["opens-new-tab"]})</span>
+                </a>
+                <p class="mmenu-copyline">Report © 2026 Human Rights Watch /${" "}
+                  <a class="mmenu-copylink" href="https://creativecommons.org/licenses/by-nc-nd/3.0/us/" target="_blank" rel="noopener">CC BY-NC-ND 3.0 US<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
+              </div>
+              <div class="mmenu-credit-item">
+                <a class="mmenu-credit-link" href="https://v-dem.net" target="_blank" rel="noopener">
+                  <img class="mmenu-credit-vdem" src="/vdem-logo.png" width="860" height="260" alt="" />
+                  <span class="sr-only">Varieties of Democracy (V-Dem) (${T["opens-new-tab"]})</span>
+                </a>
+                <p class="mmenu-copyline">V-Dem dataset © 2026 Varieties of Democracy /${" "}
+                  <a class="mmenu-copylink" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
+              </div>
+            </div>
             <p class="mmenu-cr" dir="ltr">${T["cr-label"]} © Mahesh Shantaram /${" "}
               <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
           </div>

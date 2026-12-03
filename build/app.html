@@ -242,13 +242,20 @@ __FONTS__
   .mmenu-tick{font-weight:700}
   .mmenu-foot{margin-top:6px;padding:16px 6px 4px;
     display:flex;flex-direction:column;gap:12px}
-  .mmenu-source{display:flex;align-items:center;gap:var(--s-2);margin-top:var(--s-3)}
-  .mmenu-source .rail-logo svg{width:40px;height:40px;flex:0 0 auto}
-  .mmenu-source .colophon{margin:0;display:block;font-family:var(--label);font-size:var(--t-cap);
-    line-height:1.45;color:var(--ink-3)}
-  .mmenu-source .colophon strong{font-weight:700;color:var(--ink-2)}
-  .mmenu-vdem-logo{display:block;box-sizing:border-box;width:112px;height:auto;margin:0 0 6px;
-    padding:2px 5px;border-radius:2px;background:#fff}
+  .mmenu-credit{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-3);margin:0}
+  .mmenu-credit-item{display:flex;align-items:center;gap:var(--s-3);min-width:0}
+  .mmenu-credit-link{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;
+    flex:0 0 auto;border-radius:3px;color:inherit;text-decoration:none}
+  .mmenu-credit-link:focus-visible{outline:2px solid var(--hrw);outline-offset:3px}
+  .mmenu-credit-mark{display:inline-flex;line-height:0}
+  .mmenu-credit-mark svg{width:48px;height:48px;display:block}
+  .mmenu-credit-vdem{display:block;width:auto;height:36px;padding:3px 6px;border-radius:2px;background:#fff}
+  .mmenu-copyline{margin:0;font-family:var(--label);font-size:var(--t-cap);line-height:1.45;color:var(--ink-3)}
+  .mmenu-copylink{color:inherit;text-decoration:underline;text-underline-offset:2px}
+  .mmenu-copylink:focus-visible{outline:2px solid var(--hrw);outline-offset:2px}
+  @media (min-width:700px){
+    .mmenu-credit{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3) var(--s-5)}
+  }
   .mmenu-cr{margin:0;font-family:var(--label);font-size:var(--t-cap);line-height:1.55;color:var(--ink-2)}
   .mmenu-views{display:grid;gap:var(--s-5);margin:6px 8px 8px}
   .mmenu-view{min-width:0}
@@ -257,14 +264,12 @@ __FONTS__
   .mmenu-view dd{margin:0;font-family:var(--sans);font-size:var(--t-small);
     line-height:1.55;color:var(--ink-2)}
   .mmenu-view-copy{margin:0}
+  .mmenu-story{margin:4px 0 0;font-family:var(--sans);font-size:var(--t-small);line-height:1.45;color:var(--ink-3)}
+  .mmenu-story .mmenu-story-link{white-space:normal}
   @media (min-width:900px){
     .mmenu-views{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:var(--s-6);row-gap:var(--s-5)}
   }
-  .mmenu-source-vdem{display:block}
-  @media (min-width:900px){
-    .mmenu-vdem-logo{width:128px;margin-bottom:8px}
-  }
-  .mmenu-vdem-name{direction:ltr;unicode-bidi:isolate}
+  .mmenu-inline-name{direction:ltr;unicode-bidi:isolate}
   .mmenu-inline-link{color:var(--hrw);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 
   /* ---------- frozen category rail (the only category key + the filter) ---------- */
