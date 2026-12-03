@@ -242,20 +242,25 @@ __FONTS__
   .mmenu-search .search-wrap{width:100%;height:100%}
   .mmenu-search input.search{height:100%;box-sizing:border-box}
   .mmenu-tick{font-weight:700}
-  .mmenu-foot{margin-top:6px;padding:16px 6px 4px;
+  .mmenu-foot{--credit-mark-inline:112px;--credit-measure:40ch;
+    --credit-inline:calc(var(--credit-mark-inline) + var(--s-3) + var(--credit-measure));
+    margin-top:6px;padding:16px 6px 4px;
     display:flex;flex-direction:column;gap:12px}
   .mmenu-credit{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-3);margin:0}
-  .mmenu-credit-item{display:flex;align-items:center;gap:var(--s-3);min-width:0}
-  .mmenu-credit-link{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;
-    flex:0 0 auto;border-radius:3px;color:inherit;text-decoration:none}
+  .mmenu-credit-item{display:grid;grid-template-columns:var(--credit-mark-inline) minmax(0,1fr);
+    column-gap:var(--s-3);align-items:center;min-width:0}
+  .mmenu-credit-link{display:inline-flex;align-items:center;justify-content:center;justify-self:start;
+    min-width:24px;min-height:24px;border-radius:3px;color:inherit;text-decoration:none}
   .mmenu-credit-link:focus-visible{outline:2px solid var(--hrw);outline-offset:3px}
   .mmenu-credit-mark{display:inline-flex;line-height:0}
   .mmenu-credit-mark svg{width:48px;height:48px;display:block}
   .mmenu-credit-vdem{display:block;width:auto;height:36px;padding:3px 6px;border-radius:2px;background:#fff}
   .mmenu-copyline,.mmenu-disclaimer{margin:0;font-family:var(--label);font-size:var(--t-cap);line-height:1.45;color:var(--ink-3)}
-  .mmenu-copylink{color:inherit;text-decoration:underline;text-underline-offset:2px}
+  .mmenu-copyline{max-inline-size:var(--credit-measure)}
+  .mmenu-copylink{color:inherit;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
   .mmenu-copylink:focus-visible{outline:2px solid var(--hrw);outline-offset:2px}
   .mmenu-cr{margin:0;font-family:var(--label);font-size:var(--t-cap);line-height:1.55;color:var(--ink-2)}
+  .mmenu-disclaimer,.mmenu-cr{max-inline-size:var(--credit-inline)}
   .mmenu-views{display:grid;gap:var(--s-5);margin:6px 8px 8px}
   .mmenu-view{min-width:0}
   .mmenu-view dt{margin:0 0 4px;font-family:var(--label);font-size:var(--t-cap);font-weight:700;
