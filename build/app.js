@@ -847,7 +847,21 @@
     return html`
       <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
         <defs>
-          <pattern id="axis-chev-pat" width="68" height=${props.bandH} patternUnits="userSpaceOnUse">
+          <pattern id="axis-chev-pat" width="68" height=${props.bandH} patternUnits="userSpaceOnUse"
+            ref=${function (el) {
+              /* the arrows are the fixed current the record glides over: the
+                 pattern phase counter-translates with horizontal scroll, so
+                 the chevrons hold their place in the viewport while the month
+                 stamps travel across them */
+              if (!el || el.__sync) return;
+              var sc = el.closest(".scroller");
+              if (!sc) return; el.__sync = 1;
+              var sync = function () {
+                el.setAttribute("patternTransform", "translate(" + vGet(sc) + ",0)");
+              };
+              sc.addEventListener("scroll", sync, { passive: true });
+              sync();
+            }}>
             <path class="axis-chev" transform=${"translate(22,3.5) scale(1.9)"} d=${chev} />
             <path class="axis-chev" transform=${"translate(31.5,3.5) scale(1.9)"} d=${chev} />
           </pattern>
