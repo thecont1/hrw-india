@@ -837,8 +837,21 @@
     /* the rule stops where the category margin begins, so the end is a
        parameter too */
     var xEnd = props.right != null ? props.right : L.totalWidth;
+    /* the chevron strip is the axis's direction of time made visible: the
+       arrows always point toward the future — rightward when time runs
+       forward, leftward when the record reads backwards — a quiet texture
+       behind the ticks, never interactive, never animated */
+    var chev = TIME_FWD
+      ? "M2.5 0L1 1.5 3.5 4 1 6.5 2.5 8l4-4-4-4z"
+      : "M5 0L1 4l4 4 1.5-1.5L4 4l2.5-2.5L5 0z";
     return html`
       <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
+        <defs>
+          <pattern id="axis-chev-pat" width="40" height=${props.bandH} patternUnits="userSpaceOnUse">
+            <path class="axis-chev" transform=${"translate(16," + (props.bandH - 8) / 2 + ")"} d=${chev} />
+          </pattern>
+        </defs>
+        <rect class="axis-chev-strip" x=${props.left} y="0" width=${xEnd - props.left} height=${props.bandH} fill="url(#axis-chev-pat)" />
         <line class="axis-line" x1=${props.left} y1=${props.lineY} x2=${xEnd} y2=${props.lineY} />
         <g transform=${"translate(0," + props.lineY + ")"}>
           ${ticks.map(function (i) {
