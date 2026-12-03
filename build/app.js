@@ -2061,7 +2061,7 @@
            hidden button would strand the clones at the origin */
         if (hb && !hb.getBoundingClientRect().width) { props.onClose(); return; }
         var sheet = sheetRef.current;
-        var desktop = window.matchMedia("(min-width:1025px)").matches;
+        var desktop = window.matchMedia("(min-width:768px)").matches;
         function clearFixed(el) {
           if (!el) return;
           el.style.position = "";

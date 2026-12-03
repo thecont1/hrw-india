@@ -1,0 +1,64 @@
+[
+  {
+    "name": "en-desktop",
+    "panel": true,
+    "menuW": 600,
+    "menuH": 800,
+    "buttonW": 95,
+    "scrollExtra": 518
+  },
+  {
+    "name": "en-narrow-desktop",
+    "panel": true,
+    "menuW": 600,
+    "menuH": 560,
+    "buttonW": 95,
+    "scrollExtra": 758
+  },
+  {
+    "name": "en-tablet",
+    "panel": true,
+    "menuW": 600,
+    "menuH": 640,
+    "buttonW": 44,
+    "scrollExtra": 678
+  },
+  {
+    "name": "en-767-sheet",
+    "panel": false,
+    "menuW": 767,
+    "menuH": 800,
+    "buttonW": 44,
+    "scrollExtra": 515
+  },
+  {
+    "name": "en-768-panel",
+    "panel": true,
+    "menuW": 600,
+    "menuH": 640,
+    "buttonW": 44,
+    "scrollExtra": 678
+  },
+  {
+    "name": "en-mobile",
+    "panel": false,
+    "menuW": 390,
+    "menuH": 844,
+    "buttonW": 44,
+    "scrollExtra": 845
+  },
+  {
+    "name": "ur-desktop",
+    "panel": true,
+    "menuW": 600,
+    "menuH": 800,
+    "buttonW": 77,
+    "scrollExtra": 680
+  },
+  {
+    "name": "resize-roundtrip",
+    "panel": true,
+    "menuW": 600,
+    "menuH": 800
+  }
+]
