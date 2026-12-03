@@ -1945,15 +1945,16 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * MobileMenu — the phone's options panel. One flat scrolling sheet:
-   * the three themes spelled out as direct links, every language in its
-   * own script, every jump year, and at the foot the brand mark, source
-   * and attribution that desktop carries in the rail. Reuses existing
-   * translated strings throughout, so it needs no new ones. */
+   * MobileMenu — the options menu at every width. On phones and tablets it
+   * is one flat scrolling sheet; at reading widths it becomes a compact panel
+   * anchored beneath its labelled trigger. One flat control order holds the
+   * three themes spelled out as direct links, every language in its own script,
+   * every jump year, and at the foot the source and attribution. */
   function MobileMenu(props) {
-    /* the sheet covers the whole screen, and its close control lands exactly
-       where the hamburger was — measured, not guessed, so any header
-       geometry is correct by construction */
+    /* phones and tablets keep the full-screen sheet: its close control lands
+       exactly where the hamburger was — measured, not guessed, so any header
+       geometry is correct by construction. Reading widths position a compact
+       panel beneath the labelled trigger instead. */
     var closeRef = useRef(null);
     var mastRef = useRef(null);
     var searchPosRef = useRef(null);
@@ -1972,6 +1973,56 @@
            does — the sheet has no business staying open, and measuring a
            hidden button would strand the clones at the origin */
         if (hb && !hb.getBoundingClientRect().width) { props.onClose(); return; }
+        var sheet = sheetRef.current;
+        var desktop = window.matchMedia("(min-width:1025px)").matches;
+        function clearFixed(el) {
+          if (!el) return;
+          el.style.position = "";
+          el.style.left = "";
+          el.style.top = "";
+          el.style.width = "";
+          el.style.height = "";
+          el.style.margin = "";
+          el.style.zIndex = "";
+        }
+        function clearSheetPosition() {
+          if (!sheet) return;
+          sheet.style.left = "";
+          sheet.style.top = "";
+          sheet.style.right = "";
+          sheet.style.bottom = "";
+          sheet.style.width = "";
+          sheet.style.maxHeight = "";
+        }
+        if (desktop) {
+          [x, searchPosRef.current, mastRef.current].forEach(clearFixed);
+          if (headRef.current) {
+            headRef.current.style.height = "";
+            headRef.current.style.boxSizing = "";
+            headRef.current.style.padding = "";
+          }
+          if (sheet && hb) {
+            var r0 = hb.getBoundingClientRect();
+            var margin = 12, gap = 8;
+            var width = Math.min(540, window.innerWidth - margin * 2);
+            var left = Math.max(margin, Math.min(r0.right - width, window.innerWidth - width - margin));
+            var top = r0.bottom + gap;
+            var maxH = Math.min(window.innerHeight * .8, window.innerHeight - top - margin);
+            if (maxH < 240) {
+              var preferred = Math.min(240, window.innerHeight - margin * 2);
+              top = Math.max(margin, window.innerHeight - margin - preferred);
+              maxH = Math.min(window.innerHeight * .8, window.innerHeight - top - margin);
+            }
+            sheet.style.left = left + "px";
+            sheet.style.top = top + "px";
+            sheet.style.right = "auto";
+            sheet.style.bottom = "auto";
+            sheet.style.width = width + "px";
+            sheet.style.maxHeight = maxH + "px";
+          }
+          return;
+        }
+        clearSheetPosition();
         var xw = 0;
         if (hb && x) {
           var r = hb.getBoundingClientRect();
@@ -2066,11 +2117,11 @@
     var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
-      <div class="mmenu" role="dialog" aria-modal="true" aria-labelledby="mmenu-title" tabIndex=${-1} ref=${sheetRef} onKeyDown=${onMenuKey}>
-        <h2 class="sr-only" id="mmenu-title">${T["menu-title"]}</h2>
+      <div class="mmenu" id="mmenu" role="dialog" aria-modal="true" aria-labelledby="mmenu-title" tabIndex=${-1} ref=${sheetRef} onKeyDown=${onMenuKey}>
         <div class="masthead mmenu-masthead" ref=${mastRef} aria-hidden="true"></div>
         <div class="mmenu-search" ref=${searchPosRef}>${searchBox(props, "mm")}</div>
         <div class="mmenu-head" ref=${headRef}>
+          <h2 class="mmenu-heading" id="mmenu-title">${T["menu-title"]}</h2>
           <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["menu-close"]}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -2307,10 +2358,12 @@ function TopBar(props) {
 
           ${props.view === "timeline" && props.anyCollapsed && window.innerWidth > 640 && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
           ${searchBox(props, "hdr")}
-          <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label=${T["menu-title"]}>
+          <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label=${T["menu-title"]}
+              aria-expanded=${props.menuOpen ? "true" : "false"} aria-controls=${props.menuOpen ? "mmenu" : null}>
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <path d="M1 1 H15 M1 6 H15 M1 11 H15" /></svg>
+            <span class="menu-btn-label">${T["menu-title"]}</span>
           </button>
           ${props.view === "timeline" && props.anyCollapsed && window.innerWidth <= 640 && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
         </div>
@@ -3655,7 +3708,7 @@ function TopBar(props) {
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
         citeOpen=${!collapsed["Citations"]} citeSort=${citeSort} onToggleCiteSort=${toggleCiteSort}
-        theme=${theme} onCycleTheme=${cycleTheme} onOpenMenu=${function () { setMenuOpen(true); }}
+        theme=${theme} onCycleTheme=${cycleTheme} onOpenMenu=${function () { setMenuOpen(true); }} menuOpen=${menuOpen}
         lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${pickSearchResult}

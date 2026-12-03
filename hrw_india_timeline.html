@@ -220,6 +220,8 @@ try {
     display:flex;flex-direction:column;background:var(--surface);
     box-shadow:0 18px 42px var(--sh-md)}
   .mmenu-head{display:flex;justify-content:flex-end;padding:8px 10px;height:var(--header-h,60px)}
+  .mmenu-heading{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
   .mmenu-body{flex:1 1 auto;overflow-y:auto;padding:6px 10px 20px}
   /* sections are comma-flows of links: compact, but each link padded to a
      ~44px line so taps do not stray onto neighbours */
@@ -267,6 +269,21 @@ try {
   }
   .mmenu-inline-name{direction:ltr;unicode-bidi:isolate}
   .mmenu-inline-link{color:var(--hrw);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+  .menu-btn-label{display:none}
+
+  @media (min-width:1025px){
+    .mmenu-backdrop{background:rgba(10,16,26,.16)}
+    .mmenu{border:1px solid var(--rule-2);border-radius:10px;box-shadow:0 18px 48px var(--sh-lg);overflow:hidden}
+    .mmenu-masthead,.mmenu-search{display:none}
+    .mmenu-head{height:auto;min-height:54px;align-items:center;justify-content:space-between;
+      padding:8px 10px 8px 14px;border-bottom:1px solid var(--rule)}
+    .mmenu-heading{position:static;width:auto;height:auto;margin:0;padding:0;overflow:visible;
+      clip:auto;clip-path:none;white-space:normal;font-family:var(--label);font-size:var(--t-cap);
+      font-weight:700;line-height:1.4;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3)}
+    .mmenu-body{min-height:0;padding:4px 10px 16px}
+    .mmenu-sec{padding:10px 2px 12px}
+    .mmenu-views{grid-template-columns:minmax(0,1fr)}
+  }
 
   /* ---------- frozen category rail (the only category key + the filter) ---------- */
   .rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:20;pointer-events:none}
@@ -796,6 +813,8 @@ try {
     .rail-foot{display:none}
     .copyright{display:none}
     .overview-btn{flex:0 0 auto}
+    .menu-btn{width:auto;min-width:44px;padding:0 12px;gap:7px}
+    .menu-btn-label{display:inline}
   }
 
   /* ---------- tablet band (641–1024px): narrower rail, calmer header ---------- */
@@ -3525,15 +3544,16 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   }
 
   /* ------------------------------------------------------------------ *
-   * MobileMenu — the phone's options panel. One flat scrolling sheet:
-   * the three themes spelled out as direct links, every language in its
-   * own script, every jump year, and at the foot the brand mark, source
-   * and attribution that desktop carries in the rail. Reuses existing
-   * translated strings throughout, so it needs no new ones. */
+   * MobileMenu — the options menu at every width. On phones and tablets it
+   * is one flat scrolling sheet; at reading widths it becomes a compact panel
+   * anchored beneath its labelled trigger. One flat control order holds the
+   * three themes spelled out as direct links, every language in its own script,
+   * every jump year, and at the foot the source and attribution. */
   function MobileMenu(props) {
-    /* the sheet covers the whole screen, and its close control lands exactly
-       where the hamburger was — measured, not guessed, so any header
-       geometry is correct by construction */
+    /* phones and tablets keep the full-screen sheet: its close control lands
+       exactly where the hamburger was — measured, not guessed, so any header
+       geometry is correct by construction. Reading widths position a compact
+       panel beneath the labelled trigger instead. */
     var closeRef = useRef(null);
     var mastRef = useRef(null);
     var searchPosRef = useRef(null);
@@ -3552,6 +3572,56 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
            does — the sheet has no business staying open, and measuring a
            hidden button would strand the clones at the origin */
         if (hb && !hb.getBoundingClientRect().width) { props.onClose(); return; }
+        var sheet = sheetRef.current;
+        var desktop = window.matchMedia("(min-width:1025px)").matches;
+        function clearFixed(el) {
+          if (!el) return;
+          el.style.position = "";
+          el.style.left = "";
+          el.style.top = "";
+          el.style.width = "";
+          el.style.height = "";
+          el.style.margin = "";
+          el.style.zIndex = "";
+        }
+        function clearSheetPosition() {
+          if (!sheet) return;
+          sheet.style.left = "";
+          sheet.style.top = "";
+          sheet.style.right = "";
+          sheet.style.bottom = "";
+          sheet.style.width = "";
+          sheet.style.maxHeight = "";
+        }
+        if (desktop) {
+          [x, searchPosRef.current, mastRef.current].forEach(clearFixed);
+          if (headRef.current) {
+            headRef.current.style.height = "";
+            headRef.current.style.boxSizing = "";
+            headRef.current.style.padding = "";
+          }
+          if (sheet && hb) {
+            var r0 = hb.getBoundingClientRect();
+            var margin = 12, gap = 8;
+            var width = Math.min(540, window.innerWidth - margin * 2);
+            var left = Math.max(margin, Math.min(r0.right - width, window.innerWidth - width - margin));
+            var top = r0.bottom + gap;
+            var maxH = Math.min(window.innerHeight * .8, window.innerHeight - top - margin);
+            if (maxH < 240) {
+              var preferred = Math.min(240, window.innerHeight - margin * 2);
+              top = Math.max(margin, window.innerHeight - margin - preferred);
+              maxH = Math.min(window.innerHeight * .8, window.innerHeight - top - margin);
+            }
+            sheet.style.left = left + "px";
+            sheet.style.top = top + "px";
+            sheet.style.right = "auto";
+            sheet.style.bottom = "auto";
+            sheet.style.width = width + "px";
+            sheet.style.maxHeight = maxH + "px";
+          }
+          return;
+        }
+        clearSheetPosition();
         var xw = 0;
         if (hb && x) {
           var r = hb.getBoundingClientRect();
@@ -3646,11 +3716,11 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
-      <div class="mmenu" role="dialog" aria-modal="true" aria-labelledby="mmenu-title" tabIndex=${-1} ref=${sheetRef} onKeyDown=${onMenuKey}>
-        <h2 class="sr-only" id="mmenu-title">${T["menu-title"]}</h2>
+      <div class="mmenu" id="mmenu" role="dialog" aria-modal="true" aria-labelledby="mmenu-title" tabIndex=${-1} ref=${sheetRef} onKeyDown=${onMenuKey}>
         <div class="masthead mmenu-masthead" ref=${mastRef} aria-hidden="true"></div>
         <div class="mmenu-search" ref=${searchPosRef}>${searchBox(props, "mm")}</div>
         <div class="mmenu-head" ref=${headRef}>
+          <h2 class="mmenu-heading" id="mmenu-title">${T["menu-title"]}</h2>
           <button class="icon-btn mmenu-x" ref=${closeRef} onClick=${props.onClose} aria-label=${T["menu-close"]}>
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -3887,10 +3957,12 @@ function TopBar(props) {
 
           ${props.view === "timeline" && props.anyCollapsed && window.innerWidth > 640 && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
           ${searchBox(props, "hdr")}
-          <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label=${T["menu-title"]}>
+          <button class="reset-btn menu-btn" onClick=${props.onOpenMenu} aria-label=${T["menu-title"]}
+              aria-expanded=${props.menuOpen ? "true" : "false"} aria-controls=${props.menuOpen ? "mmenu" : null}>
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"
                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <path d="M1 1 H15 M1 6 H15 M1 11 H15" /></svg>
+            <span class="menu-btn-label">${T["menu-title"]}</span>
           </button>
           ${props.view === "timeline" && props.anyCollapsed && window.innerWidth <= 640 && html`<button class="reset-btn" onClick=${props.onExpandAll}>${T["expand-all"]}</button>`}
         </div>
@@ -5235,7 +5307,7 @@ function TopBar(props) {
         results=${results.slice(0, 40)} dropOpen=${dropOpen} dropRef=${dropRef}
         activeIdx=${activeIdx} anyCollapsed=${anyCollapsed} onExpandAll=${expandAll}
         citeOpen=${!collapsed["Citations"]} citeSort=${citeSort} onToggleCiteSort=${toggleCiteSort}
-        theme=${theme} onCycleTheme=${cycleTheme} onOpenMenu=${function () { setMenuOpen(true); }}
+        theme=${theme} onCycleTheme=${cycleTheme} onOpenMenu=${function () { setMenuOpen(true); }} menuOpen=${menuOpen}
         lang=${lang} langLoading=${langLoading} onLang=${onLang}
         onQuery=${onQuery} onQueryKey=${onQueryKey} onSearchFocus=${onSearchFocus}
         onActive=${onActive} onPick=${pickSearchResult}

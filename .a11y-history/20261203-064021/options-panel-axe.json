@@ -1,0 +1,44 @@
+{
+  "en-desktop": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": []
+  },
+  "en-mobile": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": []
+  },
+  "hi-mobile": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": []
+  },
+  "ur-mobile": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": []
+  },
+  "ur-desktop": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": []
+  },
+  "en-dark-desktop": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": []
+  },
+  "en-bw-mobile": {
+    "violations": [],
+    "incomplete": 1,
+    "overflow": false,
+    "images": []
+  }
+}

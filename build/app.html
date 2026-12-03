@@ -221,6 +221,8 @@ __FONTS__
     display:flex;flex-direction:column;background:var(--surface);
     box-shadow:0 18px 42px var(--sh-md)}
   .mmenu-head{display:flex;justify-content:flex-end;padding:8px 10px;height:var(--header-h,60px)}
+  .mmenu-heading{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
   .mmenu-body{flex:1 1 auto;overflow-y:auto;padding:6px 10px 20px}
   /* sections are comma-flows of links: compact, but each link padded to a
      ~44px line so taps do not stray onto neighbours */
@@ -268,6 +270,21 @@ __FONTS__
   }
   .mmenu-inline-name{direction:ltr;unicode-bidi:isolate}
   .mmenu-inline-link{color:var(--hrw);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+  .menu-btn-label{display:none}
+
+  @media (min-width:1025px){
+    .mmenu-backdrop{background:rgba(10,16,26,.16)}
+    .mmenu{border:1px solid var(--rule-2);border-radius:10px;box-shadow:0 18px 48px var(--sh-lg);overflow:hidden}
+    .mmenu-masthead,.mmenu-search{display:none}
+    .mmenu-head{height:auto;min-height:54px;align-items:center;justify-content:space-between;
+      padding:8px 10px 8px 14px;border-bottom:1px solid var(--rule)}
+    .mmenu-heading{position:static;width:auto;height:auto;margin:0;padding:0;overflow:visible;
+      clip:auto;clip-path:none;white-space:normal;font-family:var(--label);font-size:var(--t-cap);
+      font-weight:700;line-height:1.4;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3)}
+    .mmenu-body{min-height:0;padding:4px 10px 16px}
+    .mmenu-sec{padding:10px 2px 12px}
+    .mmenu-views{grid-template-columns:minmax(0,1fr)}
+  }
 
   /* ---------- frozen category rail (the only category key + the filter) ---------- */
   .rail{position:fixed;left:0;top:0;bottom:0;width:var(--rail-w);z-index:20;pointer-events:none}
@@ -797,6 +814,8 @@ __FONTS__
     .rail-foot{display:none}
     .copyright{display:none}
     .overview-btn{flex:0 0 auto}
+    .menu-btn{width:auto;min-width:44px;padding:0 12px;gap:7px}
+    .menu-btn-label{display:inline}
   }
 
   /* ---------- tablet band (641–1024px): narrower rail, calmer header ---------- */
