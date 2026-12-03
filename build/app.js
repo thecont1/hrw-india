@@ -2180,6 +2180,7 @@
                   <a class="mmenu-copylink" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
               </div>
             </div>
+            <p class="mmenu-disclaimer">${T["cr-public-service"]}</p>
             <p class="mmenu-cr" dir="ltr">${T["cr-label"]} © Mahesh Shantaram /${" "}
               <a href="https://thecontrarian.in" target="_blank" rel="noopener">thecontrarian.in<span class="sr-only"> ${T["opens-new-tab"]}</span></a></p>
           </div>

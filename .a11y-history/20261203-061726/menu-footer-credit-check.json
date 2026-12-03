@@ -1,0 +1,50 @@
+[
+  {
+    "name": "en-320",
+    "gridCols": "288px",
+    "overflow": 0,
+    "hrwW": 48,
+    "vdemH": 36,
+    "disclaimer": "This is a public service project, not affiliated with or endorsed by Human Rights Watch or V-Dem."
+  },
+  {
+    "name": "en-390",
+    "gridCols": "358px",
+    "overflow": 0,
+    "hrwW": 48,
+    "vdemH": 36,
+    "disclaimer": "This is a public service project, not affiliated with or endorsed by Human Rights Watch or V-Dem."
+  },
+  {
+    "name": "en-768",
+    "gridCols": "736px",
+    "overflow": 0,
+    "hrwW": 48,
+    "vdemH": 36,
+    "disclaimer": "This is a public service project, not affiliated with or endorsed by Human Rights Watch or V-Dem."
+  },
+  {
+    "name": "en-1440",
+    "gridCols": "1408px",
+    "overflow": 0,
+    "hrwW": 48,
+    "vdemH": 36,
+    "disclaimer": "This is a public service project, not affiliated with or endorsed by Human Rights Watch or V-Dem."
+  },
+  {
+    "name": "hi-390",
+    "gridCols": "358px",
+    "overflow": 0,
+    "hrwW": 48,
+    "vdemH": 36,
+    "disclaimer": "This is a public service project, not affiliated with or endorsed by Human Rights Watch or V-Dem."
+  },
+  {
+    "name": "ur-390",
+    "gridCols": "358px",
+    "overflow": 0,
+    "hrwW": 48,
+    "vdemH": 36,
+    "disclaimer": "This is a public service project, not affiliated with or endorsed by Human Rights Watch or V-Dem."
+  }
+]

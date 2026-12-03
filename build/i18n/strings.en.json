@@ -49,6 +49,7 @@
  "colophon-source": "Source",
  "cr-label": "Interactive timeline",
  "cr-report": "Report",
+ "cr-public-service": "This is a public service project, not affiliated with or endorsed by Human Rights Watch or V-Dem.",
  "lang-aria": "Language",
  "empty-none-title": "Nothing to show",
  "empty-none-body": "No events dated {min} or later were found in the embedded dataset.",
