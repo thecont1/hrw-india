@@ -845,7 +845,16 @@
       ? "M2.5 0L1 1.5 3.5 4 1 6.5 2.5 8l4-4-4-4z"
       : "M5 0L1 4l4 4 1.5-1.5L4 4l2.5-2.5L5 0z";
     return html`
-      <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
+      <svg class="axis" ref=${function (el) {
+          if (!el || el.__chips) return; el.__chips = 1;
+          el.querySelectorAll(".tick").forEach(function (g) {
+            var t = g.querySelector("text"), r = g.querySelector(".month-chip");
+            if (!t || !r) return;
+            var b = t.getBBox(), px = 7, py = 5;
+            r.setAttribute("x", b.x - px); r.setAttribute("y", b.y - py);
+            r.setAttribute("width", b.width + px * 2); r.setAttribute("height", b.height + py * 2);
+          });
+        }} width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
         <defs>
           <pattern id="axis-chev-pat" width="34" height=${props.bandH} patternUnits="userSpaceOnUse">
             <path class="axis-chev" transform=${"translate(9,6) scale(1.25)"} d=${chev} />
@@ -864,6 +873,7 @@
             var opening = m.abs === (TIME_FWD ? L.earliestAbs : L.latestAbs);
             return html`<g class="tick" key=${i} transform=${"translate(" + m.center + ",0)"}>
               <line class="month-tick" y2="4"></line>
+              <rect class="month-chip" rx="3" />
               <text class=${(m.jan ? "month-label year-label" : "month-label") + (opening ? " edge-start" : "")}
                   x=${opening ? -m.width / 2 : 0} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
             </g>`;
