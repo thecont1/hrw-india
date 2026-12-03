@@ -477,7 +477,7 @@ try {
   .axis-chev{fill:var(--ink-3);opacity:.32}
   .axis-chev-strip{pointer-events:none}
   .axis .clip-axis-count,.axis-clip .clip-axis-label{paint-order:stroke;stroke:var(--paper);stroke-width:6px;stroke-linejoin:round}
-  .axis .month-chip{fill:var(--paper);stroke:var(--rule-2);stroke-width:1}
+  .axis .month-chip{fill:var(--paper);stroke:var(--ink);stroke-width:1}
   .axis-clip{pointer-events:none}
   .axis-clip .clip-axis-label,.axis-clip .clip-axis-count{font-family:var(--sans);font-size:var(--t-micro);fill:var(--ink-3);
     text-anchor:middle;font-weight:600;letter-spacing:.03em}
@@ -2503,7 +2503,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             var t = g.querySelector("text"), r = g.querySelector(".month-chip");
             if (!t || !r) return;
             var b = t.getBBox(), px = 7, py = 5;
-            r.setAttribute("x", b.x - px); r.setAttribute("y", b.y - py);
+            r.setAttribute("x", b.x - px); r.setAttribute("y", b.y - py + 2);
             r.setAttribute("width", b.width + px * 2); r.setAttribute("height", b.height + py * 2);
           });
         }} width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
@@ -2525,7 +2525,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
             var opening = m.abs === (TIME_FWD ? L.earliestAbs : L.latestAbs);
             return html`<g class="tick" key=${i} transform=${"translate(" + m.center + ",0)"}>
               <line class="month-tick" y2="4"></line>
-              <rect class="month-chip" rx="3" />
+              <rect class="month-chip" />
               <text class=${(m.jan ? "month-label year-label" : "month-label") + (opening ? " edge-start" : "")}
                   x=${opening ? -m.width / 2 : 0} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
             </g>`;
