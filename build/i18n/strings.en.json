@@ -60,6 +60,8 @@
  "views-indices-label": "Indices used:",
  "views-logbook": "The accessible view: every event in chronological order, designed for continuous reading.",
  "vdem-overview-caption": "V-Dem democratic health scores ({y0}–{y1}); vertical scale {a}–{b}",
+ "vdem-index-name": "{vdem} {index} index",
+ "vdem-index-reference": "V-Dem codebook reference",
  "vdem-idx-courts": "Judicial Constraints",
  "vdem-idx-elections": "Clean Elections",
  "vdem-idx-investigations": "Predictable Law Enforcement",

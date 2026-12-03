@@ -1,0 +1,7 @@
+PASS mobile-card-stack-320x700
+PASS mobile-card-stack-390x844
+PASS mobile-card-stack-844x390
+PASS mobile-card-stack-hi-320
+PASS mobile-card-stack-ur-320
+PASS desktop-overview-remains-interactive-miniature
+SUMMARY 6/6 passed

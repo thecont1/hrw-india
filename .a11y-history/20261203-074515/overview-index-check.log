@@ -1,0 +1,38 @@
+[
+  {
+    "name": "desktop",
+    "overflow": 0,
+    "labels": [
+      {
+        "text": "V-Dem Legislative Constraints index",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=54"
+      },
+      {
+        "text": "V-Dem Predictable Law Enforcement index",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=197"
+      }
+    ]
+  },
+  {
+    "name": "mobile",
+    "overflow": 0,
+    "labels": [
+      "V-Dem Legislative Constraints index",
+      "V-Dem Predictable Law Enforcement index"
+    ]
+  },
+  {
+    "name": "tablet",
+    "overflow": 0,
+    "labels": [
+      {
+        "text": "V-Dem Legislative Constraints index",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=54"
+      },
+      {
+        "text": "V-Dem Predictable Law Enforcement index",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=197"
+      }
+    ]
+  }
+]

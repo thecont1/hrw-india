@@ -356,6 +356,14 @@
     ["media-speech", "https://v-dem.net/documents/70/codebook_v16.pdf#page=50"],
     ["religious-minorities", "https://v-dem.net/documents/70/codebook_v16.pdf#page=201"]
   ];
+  var VDEM_INDEX_URL = {};
+  VDEM_INDEX_INFO.forEach(function (item) { VDEM_INDEX_URL[item[0]] = item[1]; });
+  function vdemIndexNameNodes(idxLabel) {
+    return fillNodes(T["vdem-index-name"] || "{vdem} {index} index", {
+      vdem: html`<span class="vdem-idx-src">V-Dem</span>`,
+      index: html`<span class="vdem-idx-name">${idxLabel}</span>`
+    });
+  }
   function fx(v) { return Math.round(v * 100) / 100; }
   function monotonePath(pts) {
     var n = pts.length, i;
@@ -1149,7 +1157,7 @@
                 <span class="ovm-stripe" style=${{ background: cat.color }}></span>
                 <div class="ovm-heading">
                   <h3 class="ovm-title" id=${"ovm-title-" + safeCat}>${cat.plain}</h3>
-                  ${idxLabel && html`<p class="ovm-index">V-Dem · ${idxLabel}</p>`}
+                  ${idxLabel && html`<p class="ovm-index">${vdemIndexNameNodes(idxLabel)}</p>`}
                 </div>
               </header>
               ${d != null && html`<div class="ovm-change">
@@ -1557,9 +1565,10 @@
         tipTimer.current = null;
         var tipEl = document.querySelector(".ov-tip");
         if (tipEl && tipEl.matches(":hover")) return;
-        if (document.querySelector(".ov-cat-idx:hover")) return;
+        if (document.querySelector(".ov-cat:hover")) return;
         var active = document.activeElement;
         if (active && active.classList && active.classList.contains("ov-cat-idx")) return;
+        if (active && active.closest && active.closest(".ov-tip")) return;
         setTip(function (t) { return t && t.key === key ? null : t; });
       }
       if (!wait) { check(); return; }
@@ -1681,6 +1690,25 @@
     var vdemKeys = Object.keys(VDEM.lanes);
     var vdemYears = vdemKeys.length ? Object.keys(VDEM.lanes[vdemKeys[0]].values).sort() : [];
 
+    function renderIndexTip() {
+      if (!tip) return null;
+      return html`<div class="ov-tip" id="ov-idx-tip" role="tooltip"
+          onMouseEnter=${function () { cancelTipHide(); }}
+          onMouseLeave=${function () { hideTip(tip.key, true); }}
+          style=${Object.assign({ left: tip.left + "px", width: OV_TIP_W + "px" }, tip.pos)}>
+        <span class="ovt-name">${tip.label}</span>
+        ${tip.change && html`<span class="ovt-change">
+          <span class="ovt-change-label">${fill(T["vdem-tip-change"], { y0: fmtYearNum(tip.change.y0), y1: fmtYearNum(tip.change.y1) })}</span>
+          <span class="ovt-change-delta">${(Math.abs(tip.change.d) < 0.005 ? "±0.00" : (tip.change.d < 0 ? "−" : "+") + Math.abs(tip.change.d).toFixed(2))}</span>
+          <span class="ovt-change-values">${tip.change.a.toFixed(2) + " → " + tip.change.b.toFixed(2)}</span>
+        </span>`}
+        <span class="ovt-body">${T["vdem-tip-" + tip.key]}</span>
+        <span class="ovt-scale">${T["vdem-tip-scale"]}</span>
+        <a class="ovt-link" href=${VDEM_INDEX_URL[tip.key]} target="_blank" rel="noopener"
+            onBlur=${function () { hideTip(tip.key, true); }}>${T["vdem-index-reference"]}<span class="sr-only"> ${T["opens-new-tab"]}</span></a>
+      </div>`;
+    }
+
     return html`
       <div class="ov-region" id="timeline-overview" role="region" tabIndex=${-1}
            aria-label=${T["overview-region"]}>
@@ -1692,8 +1720,8 @@
               var cat = CATMAP[lm.lane.cat] || { color: "var(--c-cites)", plain: lm.lane.cat };
               /* the lane's V-Dem index, named under the category and marked
                  as a separate reading: the curve behind the marks is one
-                 expert-coded index, not the event record itself. hover or
-                 focus raises a brief tooltip saying what it measures */
+                 expert-coded index, not the event record itself. hovering the
+                 cell or focusing its reference link raises what it measures */
               var idxKey = VDEM_LANE[lm.lane.cat];
               var idxSeries = idxKey ? VDEM.lanes[idxKey] : null;
               var idxLabel = idxSeries ? (T["vdem-idx-" + idxKey] || idxSeries.label) : null;
@@ -1703,19 +1731,20 @@
               var compact = narrow || lm.h * scale < 56;
               var showIdx = lm.h * scale >= (narrow ? 44 : 56);
               return html`<div key=${lm.lane.cat} class=${"ov-cat" + (compact ? " compact" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
-                  style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}>
+                  style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}
+                  onMouseEnter=${idxLabel ? function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); } : undefined}
+                  onMouseLeave=${idxLabel ? function () { hideTip(idxKey, true); } : undefined}>
                 <span class="ov-cat-stripe" style=${{ background: cat.color }}></span>
                 <span class="ov-cat-text">
                   <span class="ov-cat-name">${compact ? cat.short : cat.plain}</span>
-                  ${idxLabel && showIdx && html`<span class="ov-cat-idx" tabindex="0"
+                  ${idxLabel && showIdx && html`<a class="ov-cat-idx" href=${VDEM_INDEX_URL[idxKey]} target="_blank" rel="noopener"
                       aria-describedby=${tip && tip.key === idxKey ? "ov-idx-tip" : undefined}
-                      onMouseEnter=${function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); }}
-                      onMouseLeave=${function () { hideTip(idxKey, true); }}
-                      onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget, idxChange); }}
-                      onBlur=${function () { hideTip(idxKey); }}>
-                    <span class="ov-cat-idx-src">V-Dem</span>${!compact && html`<span class="ov-cat-idx-name">${"· " + idxLabel}</span>`}
-                  </span>`}
+                      onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget.closest(".ov-cat") || e.currentTarget, idxChange); }}
+                      onBlur=${function () { hideTip(idxKey, true); }}>
+                    ${compact ? html`<span class="vdem-idx-src">V-Dem</span>` : vdemIndexNameNodes(idxLabel)}<span class="sr-only"> ${T["opens-new-tab"]}</span>
+                  </a>`}
                 </span>
+                ${tip && tip.key === idxKey && renderIndexTip()}
                 <span class="ov-cat-count">${lm.lane.cards.length}</span>
               </div>`;
             })}
@@ -1833,19 +1862,6 @@
               <span class="ovs-values">${row.a.toFixed(2) + " → " + row.b.toFixed(2)}</span>
             </span>`;
           })}
-        </div>`}
-        ${tip && html`<div class="ov-tip" id="ov-idx-tip" role="tooltip"
-            onMouseEnter=${function () { cancelTipHide(); }}
-            onMouseLeave=${function () { hideTip(tip.key, true); }}
-            style=${Object.assign({ left: tip.left + "px", width: OV_TIP_W + "px" }, tip.pos)}>
-          <span class="ovt-name">${tip.label}</span>
-          ${tip.change && html`<span class="ovt-change">
-            <span class="ovt-change-label">${fill(T["vdem-tip-change"], { y0: fmtYearNum(tip.change.y0), y1: fmtYearNum(tip.change.y1) })}</span>
-            <span class="ovt-change-delta">${(Math.abs(tip.change.d) < 0.005 ? "±0.00" : (tip.change.d < 0 ? "−" : "+") + Math.abs(tip.change.d).toFixed(2))}</span>
-            <span class="ovt-change-values">${tip.change.a.toFixed(2) + " → " + tip.change.b.toFixed(2)}</span>
-          </span>`}
-          <span class="ovt-body">${T["vdem-tip-" + tip.key]}</span>
-          <span class="ovt-scale">${T["vdem-tip-scale"]}</span>
         </div>`}
       </div>`;
   }
