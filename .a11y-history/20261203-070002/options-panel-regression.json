@@ -1,0 +1,48 @@
+[
+  {
+    "name": "en-desktop",
+    "panel": true,
+    "menuW": 540,
+    "menuH": 800,
+    "buttonW": 95,
+    "scrollExtra": 567
+  },
+  {
+    "name": "en-narrow-desktop",
+    "panel": true,
+    "menuW": 540,
+    "menuH": 560,
+    "buttonW": 95,
+    "scrollExtra": 807
+  },
+  {
+    "name": "en-tablet",
+    "panel": false,
+    "menuW": 1024,
+    "menuH": 800,
+    "buttonW": 44,
+    "scrollExtra": 356
+  },
+  {
+    "name": "en-mobile",
+    "panel": false,
+    "menuW": 390,
+    "menuH": 844,
+    "buttonW": 44,
+    "scrollExtra": 845
+  },
+  {
+    "name": "ur-desktop",
+    "panel": true,
+    "menuW": 540,
+    "menuH": 800,
+    "buttonW": 77,
+    "scrollExtra": 522
+  },
+  {
+    "name": "resize-roundtrip",
+    "panel": true,
+    "menuW": 540,
+    "menuH": 800
+  }
+]

@@ -1,0 +1,90 @@
+{
+  "widths": {
+    "320": {
+      "searchBottom": 98,
+      "firstTop": 110,
+      "gap": 12,
+      "overflow": 0
+    },
+    "360": {
+      "searchBottom": 98,
+      "firstTop": 110,
+      "gap": 12,
+      "overflow": 0
+    },
+    "390": {
+      "searchBottom": 98,
+      "firstTop": 110,
+      "gap": 12,
+      "overflow": 0
+    },
+    "430": {
+      "searchBottom": 98,
+      "firstTop": 110,
+      "gap": 12,
+      "overflow": 0
+    },
+    "768": {
+      "searchBottom": 90.328125,
+      "firstTop": 103,
+      "gap": 12.671875,
+      "overflow": 0
+    },
+    "1024": {
+      "searchBottom": 52.5,
+      "firstTop": 65,
+      "gap": 12.5,
+      "overflow": 0
+    }
+  },
+  "content": {
+    "timelineText": "Human Rights Watch is an independent organisation investigating human-rights abuses worldwide. This timeline is a full visual record, arranged by category and month, of the HRW report “So What’s This Democracy We’re Talking About?” Modi's Authoritarian Playbook in India",
+    "overviewText": "The whole timeline at once. Its curves track annual democracy scores (0–1) from Varieties of Democracy (V-Dem), a global research institute based in Sweden that tracks the health of democracies worldwide using assessments from thousands of independent scholars and country experts. Indices used: Legislative Constraints, Predictable Law Enforcement, Judicial Constraints, Clean Elections, Core Civil Society, Freedom of Expression, Social Group Equality",
+    "timelineLinks": [
+      {
+        "text": "Human Rights Watch",
+        "href": "https://www.hrw.org/"
+      },
+      {
+        "text": "“So What’s This Democracy We’re Talking About?”",
+        "href": "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india"
+      }
+    ],
+    "overviewLinks": [
+      {
+        "text": "V-Dem",
+        "href": "https://v-dem.net/"
+      },
+      {
+        "text": "Legislative Constraints",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=54"
+      },
+      {
+        "text": "Predictable Law Enforcement",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=197"
+      },
+      {
+        "text": "Judicial Constraints",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=54"
+      },
+      {
+        "text": "Clean Elections",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=52"
+      },
+      {
+        "text": "Core Civil Society",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=340"
+      },
+      {
+        "text": "Freedom of Expression",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=50"
+      },
+      {
+        "text": "Social Group Equality",
+        "href": "https://v-dem.net/documents/70/codebook_v16.pdf#page=201"
+      }
+    ],
+    "overflow": 0
+  },
+  "errors": []
+}

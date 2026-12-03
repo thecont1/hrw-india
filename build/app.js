@@ -347,6 +347,15 @@
     "Media & Speech":               "media-speech",
     "Religious Minorities":         "religious-minorities"
   };
+  var VDEM_INDEX_INFO = [
+    ["laws-parliament", "https://v-dem.net/documents/70/codebook_v16.pdf#page=54"],
+    ["investigations", "https://v-dem.net/documents/70/codebook_v16.pdf#page=197"],
+    ["courts", "https://v-dem.net/documents/70/codebook_v16.pdf#page=54"],
+    ["elections", "https://v-dem.net/documents/70/codebook_v16.pdf#page=52"],
+    ["rights-groups", "https://v-dem.net/documents/70/codebook_v16.pdf#page=340"],
+    ["media-speech", "https://v-dem.net/documents/70/codebook_v16.pdf#page=50"],
+    ["religious-minorities", "https://v-dem.net/documents/70/codebook_v16.pdf#page=201"]
+  ];
   function fx(v) { return Math.round(v * 100) / 100; }
   function monotonePath(pts) {
     var n = pts.length, i;
@@ -2196,14 +2205,21 @@
               <div class="mmenu-view">
                 <dt>${T["timeline-open"]}</dt>
                 <dd>
-                  <p class="mmenu-view-copy">${fillNodes(T["views-timeline"], { hrw: html`<span class="mmenu-inline-name" dir="ltr"><a class="mmenu-inline-link" href="https://www.hrw.org" target="_blank" rel="noopener">Human Rights Watch<span class="sr-only"> ${T["opens-new-tab"]}</span></a></span>` })}</p>
-                  <p class="mmenu-story">${fillNodes(T["views-story"], { story: html`<span class="mmenu-inline-name" dir="ltr"><a class="mmenu-inline-link mmenu-story-link" href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a></span>` })}</p>
+                  <p class="mmenu-view-copy">${fillNodes(T["views-timeline"], {
+                    hrw: html`<span class="mmenu-inline-name" dir="ltr"><a class="mmenu-inline-link" href="https://www.hrw.org" target="_blank" rel="noopener">Human Rights Watch<span class="sr-only"> ${T["opens-new-tab"]}</span></a></span>`,
+                    story: html`<span class="mmenu-inline-name" dir="ltr"><a class="mmenu-inline-link mmenu-story-link" href=${REPORT_URL} target="_blank" rel="noopener"><em>“So What’s This Democracy We’re Talking About?”</em><span class="sr-only"> ${T["opens-new-tab"]}</span></a></span>`
+                  })}</p>
                 </dd>
               </div>
               <div class="mmenu-view">
                 <dt>${T["overview-open"]}</dt>
                 <dd>
-                  <p class="mmenu-view-copy">${fillNodes(T["views-overview"], { vdem: html`<span class="mmenu-inline-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>` })}</p>
+                  <p class="mmenu-view-copy">${fillNodes(T["views-overview"], {
+                    vdem: html`<span class="mmenu-inline-name" dir="ltr">Varieties of Democracy (<a class="mmenu-inline-link" href="https://v-dem.net" target="_blank" rel="noopener" dir="ltr">V-Dem<span class="sr-only"> ${T["opens-new-tab"]}</span></a>)</span>`
+                  })}${" "}<span class="mmenu-index-label">${T["views-indices-label"]}</span>${" "}<span class="mmenu-index-list">${VDEM_INDEX_INFO.map(function (item, i) {
+                    var key = item[0], url = item[1];
+                    return html`<span key=${key}><a class="mmenu-index-link" href=${url} target="_blank" rel="noopener">${T["vdem-idx-" + key] || VDEM.lanes[key].label}<span class="sr-only"> ${T["opens-new-tab"]}</span></a>${i < VDEM_INDEX_INFO.length - 1 ? ", " : ""}</span>`;
+                  })}</span></p>
                 </dd>
               </div>
               <div class="mmenu-view">
