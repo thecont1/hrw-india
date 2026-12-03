@@ -847,9 +847,9 @@
     return html`
       <svg class="axis" width=${L.totalWidth} height=${props.bandH} style=${{ top: props.top + "px" }}>
         <defs>
-          <pattern id="axis-chev-pat" width="34" height=${props.bandH} patternUnits="userSpaceOnUse">
-            <path class="axis-chev" transform=${"translate(9,6) scale(1.25)"} d=${chev} />
-            <path class="axis-chev" transform=${"translate(14,6) scale(1.25)"} d=${chev} />
+          <pattern id="axis-chev-pat" width="68" height=${props.bandH} patternUnits="userSpaceOnUse">
+            <path class="axis-chev" transform=${"translate(23,3.5) scale(1.9)"} d=${chev} />
+            <path class="axis-chev" transform=${"translate(30,3.5) scale(1.9)"} d=${chev} />
           </pattern>
         </defs>
         <rect class="axis-chev-strip" x=${props.left} y="0" width=${xEnd - props.left} height=${props.bandH} fill="url(#axis-chev-pat)" />
