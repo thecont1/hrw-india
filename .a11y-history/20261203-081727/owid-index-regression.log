@@ -1,0 +1,17 @@
+PASS [
+  {
+    "w": 1440,
+    "second": "V-Dem Individual Liberties and Equality Before the Law index opens in a new tab",
+    "overflow": 0
+  },
+  {
+    "w": 768,
+    "second": "V-Dem opens in a new tab",
+    "overflow": 0
+  },
+  {
+    "w": 390,
+    "second": "V-Dem Individual Liberties and Equality Before the Law index",
+    "overflow": 0
+  }
+]

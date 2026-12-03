@@ -349,13 +349,13 @@
     "Religious Minorities":         "religious-minorities"
   };
   var VDEM_INDEX_INFO = [
-    ["laws-parliament", "https://v-dem.net/documents/70/codebook_v16.pdf#page=54"],
-    ["investigations", "https://v-dem.net/documents/70/codebook_v16.pdf#page=197"],
-    ["courts", "https://v-dem.net/documents/70/codebook_v16.pdf#page=54"],
-    ["elections", "https://v-dem.net/documents/70/codebook_v16.pdf#page=52"],
-    ["rights-groups", "https://v-dem.net/documents/70/codebook_v16.pdf#page=340"],
-    ["media-speech", "https://v-dem.net/documents/70/codebook_v16.pdf#page=50"],
-    ["religious-minorities", "https://v-dem.net/documents/70/codebook_v16.pdf#page=201"]
+    ["laws-parliament", "https://ourworldindata.org/grapher/legislative-constraints-on-the-executive-index"],
+    ["investigations", "https://ourworldindata.org/grapher/individual-liberties-and-equality-before-the-law-index"],
+    ["courts", "https://ourworldindata.org/grapher/judicial-constraints-on-the-executive-index"],
+    ["elections", "https://ourworldindata.org/grapher/free-and-fair-elections-index"],
+    ["rights-groups", "https://ourworldindata.org/grapher/strong-civil-society-index"],
+    ["media-speech", "https://ourworldindata.org/grapher/freedom-of-expression-index"],
+    ["religious-minorities", "https://ourworldindata.org/grapher/equality-of-civil-liberties-across-social-groups-score"]
   ];
   var VDEM_INDEX_URL = {};
   VDEM_INDEX_INFO.forEach(function (item) { VDEM_INDEX_URL[item[0]] = item[1]; });
@@ -1747,7 +1747,7 @@
               var idxA = idxSeries ? idxSeries.values[String(firstVdemDataYear)] : null;
               var idxB = idxSeries ? idxSeries.values[String(layout.vdemLast)] : null;
               var idxChange = idxA != null && idxB != null ? { y0: firstVdemDataYear, y1: layout.vdemLast, a: idxA, b: idxB, d: idxB - idxA } : null;
-              var compact = narrow || lm.h * scale < 56;
+              var compact = narrow || lm.h * scale < 92;
               var showIdx = lm.h * scale >= (narrow ? 44 : 56);
               return html`<div key=${lm.lane.cat} class=${"ov-cat" + (compact ? " compact" : "") + (lm.lane.cat === "Citations" ? " cite" : "")}
                   style=${{ top: (ty + lm.y * scale) + "px", height: (lm.h * scale) + "px" }}
@@ -1755,7 +1755,10 @@
                   onMouseLeave=${idxLabel ? function () { hideTip(idxKey, true); } : undefined}>
                 <span class="ov-cat-stripe" style=${{ background: cat.color }}></span>
                 <span class="ov-cat-text">
-                  <span class="ov-cat-name">${compact ? cat.short : cat.plain}</span>
+                  <span class="ov-cat-topline">
+                    <span class="ov-cat-name">${compact ? cat.short : cat.plain}</span>
+                    <span class="ov-cat-count">${lm.lane.cards.length}</span>
+                  </span>
                   ${idxLabel && showIdx && html`<a class="ov-cat-idx" href=${VDEM_INDEX_URL[idxKey]} target="_blank" rel="noopener"
                       aria-describedby=${tip && tip.key === idxKey ? "ov-idx-tip" : undefined}
                       onFocus=${function (e) { showTip(idxKey, idxLabel, e.currentTarget.closest(".ov-cat") || e.currentTarget, idxChange); }}
@@ -1764,7 +1767,6 @@
                   </a>`}
                 </span>
                 ${tip && tip.key === idxKey && renderIndexTip()}
-                <span class="ov-cat-count">${lm.lane.cards.length}</span>
               </div>`;
             })}
           </div>

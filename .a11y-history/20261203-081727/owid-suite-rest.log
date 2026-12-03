@@ -1,0 +1,37 @@
+=== overview-tip-click-regression
+{
+  "bridgeHover": true,
+  "cursor": "pointer",
+  "opened": "https://ourworldindata.org/grapher/legislative-constraints-on-the-executive-index"
+}
+exit=0
+=== overview-tip-keyboard-regression
+PASS keyboard trigger → popover link → next trigger, with Escape dismissal
+exit=0
+=== mobile-overview-regression
+PASS mobile-card-stack-320x700
+PASS mobile-card-stack-390x844
+PASS mobile-card-stack-844x390
+PASS mobile-card-stack-hi-320
+PASS mobile-card-stack-ur-320
+PASS desktop-overview-remains-interactive-miniature
+SUMMARY 6/6 passed
+exit=0
+=== interaction-regression
+PASS register-opens-at-top
+PASS citations-collapse-across-register-roundtrip
+PASS citation-sort-lives-in-pane-and-toggle-keeps-pane-open
+PASS menu-year-order-follows-time-direction
+PASS forward-register-to-timeline-starts-at-crop-rail-edge
+SUMMARY 5/5 passed
+exit=0
+=== overview-index-all-langs
+    "overflow": 0
+  },
+  {
+    "lang": "ur",
+    "first": "V-Dem قانون سازی کی پابندیاں index",
+    "overflow": 0
+  }
+]
+exit=0

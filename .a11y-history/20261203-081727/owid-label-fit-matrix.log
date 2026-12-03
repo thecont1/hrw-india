@@ -1,0 +1,98 @@
+[
+  {
+    "cfg": {
+      "w": 1440,
+      "h": 1000,
+      "lang": "en"
+    },
+    "second": {
+      "cat": "Inves­ti­ga­tions",
+      "shown": true,
+      "inside": true,
+      "labelH": 43,
+      "cellH": 122,
+      "clipped": false
+    },
+    "hidden": 0
+  },
+  {
+    "cfg": {
+      "w": 1024,
+      "h": 700,
+      "lang": "en"
+    },
+    "second": {
+      "cat": "Probes",
+      "shown": true,
+      "inside": true,
+      "labelH": 24,
+      "cellH": 80,
+      "clipped": false
+    },
+    "hidden": 0
+  },
+  {
+    "cfg": {
+      "w": 768,
+      "h": 700,
+      "lang": "en"
+    },
+    "second": {
+      "cat": "Probes",
+      "shown": true,
+      "inside": true,
+      "labelH": 24,
+      "cellH": 77,
+      "clipped": false
+    },
+    "hidden": 0
+  },
+  {
+    "cfg": {
+      "w": 1440,
+      "h": 1000,
+      "lang": "hi"
+    },
+    "second": {
+      "cat": "जाँच एजेंसियाँ",
+      "shown": true,
+      "inside": true,
+      "labelH": 43,
+      "cellH": 122,
+      "clipped": false
+    },
+    "hidden": 0
+  },
+  {
+    "cfg": {
+      "w": 1440,
+      "h": 1000,
+      "lang": "ur"
+    },
+    "second": {
+      "cat": "تحقیقات",
+      "shown": true,
+      "inside": true,
+      "labelH": 53,
+      "cellH": 122,
+      "clipped": false
+    },
+    "hidden": 0
+  },
+  {
+    "cfg": {
+      "w": 768,
+      "h": 700,
+      "lang": "ur"
+    },
+    "second": {
+      "cat": "جانچ پڑتال",
+      "shown": true,
+      "inside": true,
+      "labelH": 24,
+      "cellH": 76,
+      "clipped": false
+    },
+    "hidden": 0
+  }
+]

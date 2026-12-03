@@ -1,0 +1,34 @@
+=== overview-menu-link-parity
+    "https://ourworldindata.org/grapher/individual-liberties-and-equality-before-the-law-index",
+    "https://ourworldindata.org/grapher/judicial-constraints-on-the-executive-index",
+    "https://ourworldindata.org/grapher/free-and-fair-elections-index",
+    "https://ourworldindata.org/grapher/strong-civil-society-index",
+    "https://ourworldindata.org/grapher/freedom-of-expression-index",
+    "https://ourworldindata.org/grapher/equality-of-civil-liberties-across-social-groups-score"
+  ]
+}
+exit=0
+=== overview-cell-hover-regression
+desktop PASS [{"i":0,"name":"Legislative Constraints","href":"https://ourworldindata.org/grapher/legislative-constraints-on-the-executive-index"},{"i":1,"name":"Individual Liberties and Equality Before the Law","href":"https://ourworldindata.org/grapher/individual-liberties-and-equality-before-the-law-index"},{"i":2,"name":"Judicial Constraints","href":"https://ourworldindata.org/grapher/judicial-constraints-on-the-executive-index"},{"i":3,"name":"Clean Elections","href":"https://ourworldindata.org/grapher/free-and-fair-elections-index"},{"i":4,"name":"Core Civil Society","href":"https://ourworldindata.org/grapher/strong-civil-society-index"},{"i":5,"name":"Freedom of Expression","href":"https://ourworldindata.org/grapher/freedom-of-expression-index"},{"i":6,"name":"Social Group Equality","href":"https://ourworldindata.org/grapher/equality-of-civil-liberties-across-social-groups-score"}]
+tablet PASS [{"i":0,"name":"Legislative Constraints","href":"https://ourworldindata.org/grapher/legislative-constraints-on-the-executive-index"},{"i":1,"name":"Individual Liberties and Equality Before the Law","href":"https://ourworldindata.org/grapher/individual-liberties-and-equality-before-the-law-index"},{"i":2,"name":"Judicial Constraints","href":"https://ourworldindata.org/grapher/judicial-constraints-on-the-executive-index"},{"i":3,"name":"Clean Elections","href":"https://ourworldindata.org/grapher/free-and-fair-elections-index"},{"i":4,"name":"Core Civil Society","href":"https://ourworldindata.org/grapher/strong-civil-society-index"},{"i":5,"name":"Freedom of Expression","href":"https://ourworldindata.org/grapher/freedom-of-expression-index"},{"i":6,"name":"Social Group Equality","href":"https://ourworldindata.org/grapher/equality-of-civil-liberties-across-social-groups-score"}]
+exit=0
+=== overview-tip-adjacency-regression
+    "cell": 7,
+    "gap": 10,
+    "overlap": 62,
+    "bottom": 592,
+    "cursor": "pointer",
+    "hit": "A.ovt-link"
+  }
+]
+exit=0
+=== overview-tip-click-regression
+waiting for navigation until "load"
+  navigated to "https://ourworldindata.org/grapher/legislative-constraints-on-the-executive-index"
+============================================================
+    at /private/tmp/hrw-a11y/overview-tip-click-regression.mjs:26:13 {
+  name: 'TimeoutError'
+}
+
+Node.js v26.13.1
+exit=1

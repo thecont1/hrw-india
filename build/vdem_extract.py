@@ -10,11 +10,10 @@ src/data/vdemIndia.json. The extra lead-in year (2013) sits outside the
 timeline's crop and is never plotted; it travels with the data so the extract
 stays a faithful slice of the source.
 
-Scales: the v2x* indices are already bounded [0, 1]. The two measurement-model
-scales (Transparent & Predictable Enforcement, Social Group Equality) are taken
-from their rescaled _osp variants (bounded 0-4) and divided by 4, so every lane
-shares one vertical coordinate scale. Indices round to 3 decimals, the
-normalized osp scores to 4.
+Scales: the v2x* indices are already bounded [0, 1]. Social Group Equality is
+taken from its rescaled _osp variant (bounded 0-4) and divided by 4, so every
+lane shares one vertical coordinate scale. Indices round to 3 decimals, the
+normalized osp score to 4.
 
 The build (build.py) validates and embeds the JSON; this script only runs when
 the source dataset changes.
@@ -37,7 +36,7 @@ MACRO = [
 # lane key -> (variable, reader-facing label, normalized?)
 LANES = [
     ("laws-parliament",      "v2xlg_legcon",        "Legislative Constraints",     False),
-    ("investigations",       "v2cltrnslw_osp",      "Predictable Law Enforcement", True),
+    ("investigations",       "v2xcl_rol",           "Individual Liberties and Equality Before the Law", False),
     ("courts",               "v2x_jucon",           "Judicial Constraints",        False),
     ("elections",            "v2xel_frefair",       "Clean Elections",             False),
     ("rights-groups",        "v2xcs_ccsi",          "Core Civil Society",          False),
