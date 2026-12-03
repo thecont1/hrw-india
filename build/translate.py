@@ -144,6 +144,69 @@ UI_OVERRIDES = {
         "ta": "அணுகக்கூடிய பார்வை: தொடர்ச்சியான வாசிப்பிற்காக காலவரிசையில் ஒவ்வொரு நிகழ்வும்.",
         "te": "ప్రాప్యత కలిగిన వ్యూ: నిరంతర చదువు కోసం కాలక్రమానుగుణంగా ప్రతీ సంఘటన.",
         "ur": "قابلِ رسائی ویو: مسلسل مطالعے کے لیے زمانی ترتیب میں ہر واقعہ۔"
+    },
+    # Brand fidelity (user decision): "Our World in Data" stays in Latin in
+    # every language — sarvam literally translates it ("डेटा में हमारी दुनिया"),
+    # which destroys the publication's name. Only the verb phrase translates.
+    "vdem-index-reference": {
+        "as": "Our World in Data-ত চাওক",
+        "bn": "Our World in Data-তে ঘুরে দেখুন",
+        "gu": "Our World in Data પર અન્વેષણ કરો",
+        "hi": "Our World in Data पर देखें",
+        "kn": "Our World in Data ನಲ್ಲಿ ಅನ್ವೇಷಿಸಿ",
+        "ml": "Our World in Data-യിൽ പര്യവേക്ഷണം ചെയ്യുക",
+        "mr": "Our World in Data वर पहा",
+        "or": "Our World in Dataରେ ଅନୁସନ୍ଧାନ କରନ୍ତୁ",
+        "pa": "Our World in Data 'ਤੇ ਵੇਖੋ",
+        "ta": "Our World in Data இல் ஆராயுங்கள்",
+        "te": "Our World in Data లో అన్వేషించండి",
+        "ur": "Our World in Data پر دریافت کریں",
+    },
+    # Document-title fidelity: the report subtitle "Modi's Authoritarian
+    # Playbook in India" is the name of an English publication — it stays in
+    # Latin, exactly as the user's approved English copy has it. Sarvam
+    # transliterated or semantically translated it in most packs. Postpositions
+    # that must follow the Latin title are spaced for mixed-script readability.
+    "views-timeline": {
+        "as": "{hrw} হৈছে এক স্বতন্ত্ৰ সংস্থা যি বিশ্বজুৰি মানৱ অধিকাৰ উলংঘনৰ তদন্ত কৰে। এই সময়ৰেখা হৈছে HRW ৰ প্ৰতিবেদন {story} Modi's Authoritarian Playbook in India ৰ সম্পূৰ্ণ দৃশ্যগত ৰেকৰ্ড, যাক শ্ৰেণী আৰু মাহ অনুসৰি সজোৱা হৈছে।",
+        "bn": "{hrw} একটি স্বাধীন সংস্থা, যা বিশ্বব্যাপী মানবাধিকার লঙ্ঘনের তদন্ত করে। এই টাইমলাইনটি HRW-এর রিপোর্ট {story} Modi's Authoritarian Playbook in India-এর একটি সম্পূর্ণ ভিজ্যুয়াল রেকর্ড, যা বিভাগ এবং মাস অনুসারে সাজানো হয়েছে।",
+        "gu": "{hrw} એ વિશ્વભરમાં માનવ અધિકારોના ભંગની તપાસ કરતી એક સ્વતંત્ર સંસ્થા છે. આ સમયરેખા એચઆરડબલ્યુના અહેવાલ {story} Modi's Authoritarian Playbook in India નો સંપૂર્ણ દ્રશ્ય રેકોર્ડ છે, જે શ્રેણી અને મહિના દ્વારા ગોઠવાયેલ છે.",
+        "hi": "{hrw} एक स्वतंत्र संगठन है जो दुनिया भर में मानवाधिकारों के हनन की जाँच करता है। यह टाइमलाइन एचआरडब्ल्यू रिपोर्ट {story} Modi's Authoritarian Playbook in India का पूरा दृश्य अभिलेख है, जो श्रेणी और महीने के अनुसार व्यवस्थित है।",
+        "kn": "{hrw} ಒಂದು ಸ್ವತಂತ್ರ ಸಂಸ್ಥೆಯಾಗಿದ್ದು, ಇದು ಪ್ರಪಂಚದಾದ್ಯಂತ ಮಾನವ ಹಕ್ಕುಗಳ ಉಲ್ಲಂಘನೆಗಳ ಬಗ್ಗೆ ತನಿಖೆ ನಡೆಸುತ್ತದೆ. ಈ ಟೈಮ್‌ಲೈನ್ HRW ವರದಿ {story} Modi's Authoritarian Playbook in India ಯ ಸಂಪೂರ್ಣ ದೃಶ್ಯ ದಾಖಲೆಯಾಗಿದ್ದು, ವರ್ಗ ಮತ್ತು ತಿಂಗಳ ಪ್ರಕಾರ ಜೋಡಿಸಲಾಗಿದೆ.",
+        "ml": "{hrw} എന്നത് ലോകമെമ്പാടുമുള്ള മനുഷ്യാവകാശ ലംഘനങ്ങളെക്കുറിച്ച് അന്വേഷിക്കുന്ന ഒരു സ്വതന്ത്ര സംഘടനയാണ്. ഈ ടൈംലൈൻ HRW റിപ്പോർട്ട് {story} Modi's Authoritarian Playbook in India എന്നതിന്റെ പൂർണ്ണ വിഷ്വൽ രേഖയാണ്, വിഭാഗം മാസം എന്നിവ അനുസരിച്ച് ക്രമീകരിച്ചിരിക്കുന്നത്.",
+        "mr": "{hrw} ही जगभरातील मानवाधिकार उल्लंघनांची तपासणी करणारी एक स्वतंत्र संस्था आहे. ही टाइमलाइन एचआरडब्ल्यूच्या {story} Modi's Authoritarian Playbook in India या अहवालाचा संपूर्ण दृश्य रेकॉर्ड आहे, जो श्रेणी आणि महिन्यानुसार मांडलेला आहे.",
+        "or": "{hrw} ହେଉଛି ଏକ ସ୍ୱାଧୀନ ସଂଗଠନ ଯାହା ସାରା ବିଶ୍ୱରେ ମାନବିକ ଅଧିକାର ଉଲ୍ଲଂଘନର ଅନୁସନ୍ଧାନ କରେ। ଏହି ଟାଇମଲାଇନ HRW ରିପୋର୍ଟ {story} Modi's Authoritarian Playbook in India ର ଏକ ସମ୍ପୂର୍ଣ୍ଣ ଭିଜୁଆଲ ରେକର୍ଡ, ଯାହା ବର୍ଗ ଏବଂ ମାସ ଅନୁସାରେ ସଜାଯାଇଛି।",
+        "pa": "{hrw} ਇੱਕ ਸੁਤੰਤਰ ਸੰਸਥਾ ਹੈ ਜੋ ਦੁਨੀਆ ਭਰ ਵਿੱਚ ਮਨੁੱਖੀ ਅਧਿਕਾਰਾਂ ਦੀ ਉਲੰਘਣਾ ਦੀ ਜਾਂਚ ਕਰਦੀ ਹੈ। ਇਹ ਟਾਈਮਲਾਈਨ HRW ਦੀ ਰਿਪੋਰਟ {story} Modi's Authoritarian Playbook in India ਦਾ ਪੂਰਾ ਵਿਜ਼ੂਅਲ ਰਿਕਾਰਡ ਹੈ, ਜੋ ਕਿ ਸ਼੍ਰੇਣੀ ਅਤੇ ਮਹੀਨੇ ਅਨੁਸਾਰ ਵਿਵਸਥਿਤ ਹੈ।",
+        "ta": "{hrw} என்பது உலகளவில் மனித உரிமை மீறல்களை விசாரிக்கும் ஒரு சுயாதீன அமைப்பு. இந்த காலவரிசை HRW அறிக்கை {story} Modi's Authoritarian Playbook in India இன் முழுமையான காட்சிப் பதிவாகும், வகை மற்றும் மாதத்தின்படி வரிசைப்படுத்தப்பட்டது.",
+        "te": "{hrw} అనేది ప్రపంచవ్యాప్తంగా మానవ హక్కుల ఉల్లంఘనలపై దర్యాప్తు చేసే ఒక స్వతంత్ర సంస్థ. ఈ కాలక్రమం HRW నివేదిక {story} Modi's Authoritarian Playbook in India యొక్క పూర్తి దృశ్య రికార్డు, ఇది వర్గం మరియు నెల ప్రకారం అమర్చబడింది.",
+        "ur": "{hrw} ایک آزاد تنظیم ہے جو دنیا بھر میں انسانی حقوق کی خلاف ورزیوں کی تحقیق کرتی ہے۔ یہ ٹائم لائن HRW رپورٹ {story} Modi's Authoritarian Playbook in India کا مکمل بصری ریکارڈ ہے، جو زمرے اور مہینے کے مطابق ترتیب دی گئی ہے۔",
+    },
+    # Targeted repairs of clear sarvam errors (the rest of each machine
+    # translation was acceptable and is left as-is):
+    #  - bn disclaimer said "approved or not approved", losing "affiliated"
+    #  - mr/ta/or disclaimer half-translated or genericised the HRW brand
+    "cr-public-service": {
+        "bn": "এটি একটি জনসেবামূলক প্রকল্প; এটি হিউম্যান রাইটস ওয়াচ বা ভি-ডেম-এর সঙ্গে অধিভুক্ত নয় বা তাদের দ্বারা অনুমোদিতও নয়।",
+        "mr": "हा एक सार्वजनिक सेवा प्रकल्प आहे, जो ह्युमन राइट्स वॉच किंवा व्ही-डेमशी संलग्न नाही किंवा त्यांच्याकडून समर्थित नाही.",
+        "or": "ଏହା ଏକ ଜନସେବା ପ୍ରକଳ୍ପ, ଯାହା ହ୍ୟୁମନ୍ ରାଇଟ୍ସ ଓ୍ୱାଚ୍ ବା ଭି-ଡେମ୍ ସହ ସଂପୃକ୍ତ ନୁହେଁ କିମ୍ବା ସେମାନଙ୍କ ଦ୍ବାରା ସମର୍ଥିତ ନୁହେଁ।",
+        "ta": "இது ஒரு பொதுச் சேவைத் திட்டம்; இது ஹ்யூமன் ரைட்ஸ் வாட்ச் அல்லது வி-டெம் உடன் இணைக்கப்படவில்லை அல்லது அவற்றால் அங்கீகரிக்கப்படவில்லை.",
+    },
+    # mr had a gender-agreement error (त्या for ते)
+    "vdem-tip-investigations": {
+        "mr": "लोकांना नागरी स्वातंत्र्ये किती प्रमाणात मिळतात आणि कायद्यासमोर ते किती समान आहेत.",
+    },
+    # hi/pa: match each pack's own established word for "index" (सूचकांक /
+    # ਸੂਚਕਾਂਕ, already used in vdem-data-caption and views-indices-label)
+    "vdem-index-name": {
+        "hi": "{vdem} {index} सूचकांक",
+        "pa": "{vdem} {index} ਸੂਚਕਾਂਕ",
+    },
+    # bn/pa/as misread "annual" as a noun ('সাল থেকে', 'ਸਾਲ {vdem} ਤੋਂ',
+    # '{vdem} চনৰ পৰা') — the scores come *from* V-Dem, not from a year
+    "views-overview": {
+        "as": "গোটেই সময়ৰেখা একেলগে। ইয়াৰ বক্ৰৰেখাবোৰে {vdem} ৰ পৰা বাৰ্ষিক গণতন্ত্ৰৰ নম্বৰ (0–1) অনুসৰণ কৰে — ই ছুইডেনত অৱস্থিত এক গোলকীয় গৱেষণা প্ৰতিষ্ঠান, যিয়ে হাজাৰ হাজাৰ স্বতন্ত্ৰ পণ্ডিত আৰু দেশৰ বিশেষজ্ঞৰ মূল্যায়ন ব্যৱহাৰ কৰি বিশ্বজুৰি গণতন্ত্ৰৰ স্বাস্থ্য নিৰীক্ষণ কৰে।",
+        "bn": "পুরো টাইমলাইনটি একবারে। এর বক্ররেখাগুলি {vdem} থেকে বার্ষিক গণতন্ত্রের স্কোর (0–1) ট্র্যাক করে — এটি সুইডেন-ভিত্তিক একটি বৈশ্বিক গবেষণা প্রতিষ্ঠান, যা হাজার হাজার স্বাধীন পণ্ডিত ও দেশ বিশেষজ্ঞদের মূল্যায়ন ব্যবহার করে বিশ্বব্যাপী গণতন্ত্রের স্বাস্থ্য পর্যবেক্ষণ করে।",
+        "pa": "ਪੂਰੀ ਟਾਈਮਲਾਈਨ ਇਕੱਠੀ। ਇਸਦੇ ਕਰਵ {vdem} ਤੋਂ ਸਲਾਨਾ ਲੋਕਤੰਤਰ ਸਕੋਰ (0–1) ਨੂੰ ਟਰੈਕ ਕਰਦੇ ਹਨ — ਇਹ ਸਵੀਡਨ ਵਿੱਚ ਸਥਿਤ ਇੱਕ ਗਲੋਬਲ ਰਿਸਰਚ ਇੰਸਟੀਚਿਊਟ ਹੈ ਜੋ ਹਜ਼ਾਰਾਂ ਸੁਤੰਤਰ ਵਿਦਵਾਨਾਂ ਅਤੇ ਦੇਸ਼ ਦੇ ਮਾਹਿਰਾਂ ਦੇ ਮੁਲਾਂਕਣਾਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਦੁਨੀਆ ਭਰ ਵਿੱਚ ਲੋਕਤੰਤਰਾਂ ਦੀ ਸਿਹਤ ਨੂੰ ਟਰੈਕ ਕਰਦਾ ਹੈ।",
     }
 }
 
@@ -237,7 +300,8 @@ PLACEHOLDERS = {"{n}": "770001", "{total}": "770002", "{cat}": "770003",
                 "{q}": "770004", "{min}": "770005", "{a}": "770006",
                 "{b}": "770007", "{y0}": "770008", "{y1}": "770009",
                 "{lang}": "770010", "{view}": "770011", "{start}": "770012",
-                "{end}": "770013", "{vdem}": "770014"}
+                "{end}": "770013", "{vdem}": "770014", "{index}": "770015",
+                "{hrw}": "770016", "{story}": "770017"}
 
 
 def shield(lines):

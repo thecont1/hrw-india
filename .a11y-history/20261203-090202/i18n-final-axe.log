@@ -1,0 +1,27 @@
+PASS [
+  {
+    "n": "desktop-light",
+    "violations": [],
+    "incomplete": 1
+  },
+  {
+    "n": "desktop-dark",
+    "violations": [],
+    "incomplete": 1
+  },
+  {
+    "n": "mobile-light",
+    "violations": [],
+    "incomplete": 1
+  },
+  {
+    "n": "mobile-bw",
+    "violations": [],
+    "incomplete": 1
+  },
+  {
+    "n": "mobile-reduced",
+    "violations": [],
+    "incomplete": 1
+  }
+]
