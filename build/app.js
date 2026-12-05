@@ -830,6 +830,31 @@
    * measured positions on the clipped month scale and the tick groups
    * rendered in htm like everything else (no post-render mutation pass)
    * ------------------------------------------------------------------ */
+  /* every month chip needs its label's box, but measuring one rect at a time
+     interleaved layout reads with attribute writes — a forced reflow per tick
+     (64ms in Lighthouse). Refs only queue; a single animation frame reads
+     every box first, then writes every rect, so the whole axis costs two
+     layouts no matter how many months the record holds */
+  var chipQueue = [], chipFrame = 0;
+  function measureChip(r) {
+    if (!r) return;
+    chipQueue.push(r);
+    if (chipFrame) return;
+    chipFrame = requestAnimationFrame(function () {
+      chipFrame = 0;
+      var jobs = [], px = 7, pt = 5, pb = 2;
+      while (chipQueue.length) {
+        var r = chipQueue.shift(), t = r.parentNode && r.parentNode.querySelector("text");
+        if (t) jobs.push({ r: r, b: t.getBBox() });
+      }
+      for (var i = 0; i < jobs.length; i++) {
+        var b = jobs[i].b, r2 = jobs[i].r;
+        r2.setAttribute("x", b.x - px); r2.setAttribute("y", b.y - pt + 2);
+        r2.setAttribute("width", b.width + px * 2); r2.setAttribute("height", b.height + pt + pb);
+      }
+    });
+  }
+
   function Axis(props) {
     var L = props.layout;
     var ticks = [];
@@ -878,14 +903,7 @@
             var opening = m.abs === (TIME_FWD ? L.earliestAbs : L.latestAbs);
             return html`<g class="tick" key=${i} transform=${"translate(" + m.center + ",0)"}>
               <line class="month-tick" y2="4"></line>
-              <rect class="month-chip" ref=${function (r) {
-                if (!r) return;
-                var t = r.parentNode.querySelector("text");
-                if (!t) return;
-                var b = t.getBBox(), px = 7, pt = 5, pb = 2;
-                r.setAttribute("x", b.x - px); r.setAttribute("y", b.y - pt + 2);
-                r.setAttribute("width", b.width + px * 2); r.setAttribute("height", b.height + pt + pb);
-              }} />
+              <rect class="month-chip" ref=${measureChip} />
               <text class=${(m.jan ? "month-label year-label" : "month-label") + (opening ? " edge-start" : "")}
                   x=${opening ? -m.width / 2 : 0} y="7" dy="0.71em">${m.jan ? m.year : m.label}</text>
             </g>`;
@@ -1011,7 +1029,7 @@
     }
     return html`
       <button type="button" class=${"card" + (isCite && !ev.url ? " nolink" : "") + (props.flow ? " flow" : "") + (props.opening ? " opening-card" : "")}
-           aria-label=${(ev._disp || ev.date) + ". " + cat.plain + ". " + (isCite ? ev.summary : ev.title) + (isCite && ev.url ? ". " + T["opens-new-tab"] : "")}
+           aria-label=${(ev._disp || ev.date) + ". " + cat.short + ". " + (isCite ? ev.summary : ev.title) + (isCite && ev.url ? ". " + T["opens-new-tab"] : "")}
            aria-describedby=${props.previewed ? "ov-preview" : undefined}
            data-abs=${props.flow ? ev._abs : undefined}
            data-evid=${ev.id}
