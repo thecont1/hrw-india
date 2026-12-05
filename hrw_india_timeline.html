@@ -1135,7 +1135,19 @@ try {
   :lang(ur) .masthead-title{padding:.42em 0;margin:-.42em 0}
 </style>
 
-<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3caa65be34d14c7d9bc9c02f24e91e39"}'></script><!-- End Cloudflare Web Analytics -->
+<!-- Cloudflare Web Analytics --><script>
+/* the beacon is measurement, not content: it is injected only after the
+   load event, so its fetch, parse, and execution never compete with the
+   record's first paint — no pageview is lost, since the beacon reports
+   the load it was injected after */
+window.addEventListener("load", function () {
+  var s = document.createElement("script");
+  s.type = "module";
+  s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.setAttribute("data-cf-beacon", '{"token": "3caa65be34d14c7d9bc9c02f24e91e39"}');
+  document.head.appendChild(s);
+});
+</script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
 <div id="root"></div>
