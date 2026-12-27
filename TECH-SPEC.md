@@ -14,8 +14,12 @@ packs. The same build produces the lean hosted entry pages that the Cloudflare
 Worker serves: `/` for the interactive timeline, `/overview/` for the overview,
 and `/logbook/` for the chronological register. Each hosted page carries
 meaningful semantic HTML inside `#root` before JavaScript runs, plus its own
-title, description, canonical URL and OpenGraph URL; React replaces that first
-render with the interactive application when it starts. Everything else —
+title, description, canonical URL, OpenGraph URL and schema.org JSON-LD graph;
+React replaces that first render with the interactive application when it
+starts. The structured data deliberately keeps the entities distinct: Mahesh
+Shantaram is the creator and publisher of the independent timeline, while
+Human Rights Watch and V-Dem are represented only as the sources on which it
+is based. Everything else —
 layout, swimlanes, search, i18n, the citations directory — is plain JavaScript
 in `build/app.js` running against the embedded data. No D3, no bundler, no
 network dependency at runtime.
@@ -92,6 +96,10 @@ includes:
   series present with its variable id and label, scores inside [0, 1],
   consecutive years with no gaps
 - sources containing `</script`, which would break the page
+- metadata and structured-data integrity — exactly one canonical link, author
+  meta, independent-project `og:site_name`, one parseable JSON-LD graph with
+  unique entity ids, correct creator/publisher and social attribution, page
+  URLs matching their canonical URLs, and a complete contiguous logbook `ItemList`
 - unbalanced or missing script elements in the output; the application
   JavaScript itself is syntax-checked with `node --check` when node is present
 - `--check` drift detection — committed outputs are compared against a fresh
@@ -110,6 +118,7 @@ an interrupted run can never leave a truncated page.
 | fonts | embedded as base64 data URIs | root-relative files, preloaded |
 | language packs | all 12 embedded in `__EMBEDDED_PACKS__` | fetched once per switch from `/i18n/` |
 | static first render | timeline introduction | per-page introduction, tables, or the complete logbook |
+| structured data | timeline graph only | page-specific graph, updated again during client-side navigation |
 
 `loadLang` checks the embedded table before touching the network, so the
 standalone file genuinely opens from disk in every language. Hosted language

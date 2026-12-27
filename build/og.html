@@ -16,11 +16,22 @@
   .q.dark .qt{color:#0d1b2a}
   /* white pass, visible only inside the 200px square centred on the canvas */
   .q.white{color:#ffffff;clip-path:inset(185px 470px)}
+  .kicker,.foot{position:absolute;left:80px;right:80px;text-align:center;color:#0d1b2a;
+    text-transform:uppercase;font-weight:700}
+  .kicker{top:58px;font-size:18px;letter-spacing:.16em}
+  .foot{bottom:48px;display:flex;flex-direction:column;gap:10px}
+  .foot .line1{font-size:22px;letter-spacing:.115em}
+  .foot .line2{font-size:16px;letter-spacing:.105em;color:#53657a;font-weight:600}
 </style>
 </head>
 <body>
+  <div class="kicker">An independent public-service project</div>
   <div class="box"></div>
   <div class="q dark"><div class="qt">So What&rsquo;s This Democracy We&rsquo;re Talking About?</div></div>
   <div class="q white" aria-hidden="true"><div class="qt">So What&rsquo;s This Democracy We&rsquo;re Talking About?</div></div>
+  <div class="foot">
+    <div class="line1">Modi&rsquo;s Authoritarian Playbook in India — Interactive Timeline</div>
+    <div class="line2">By Mahesh Shantaram · Based on the Human Rights Watch report</div>
+  </div>
 </body>
 </html>

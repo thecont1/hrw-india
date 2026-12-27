@@ -278,6 +278,7 @@
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
   var SITE_ORIGIN = "https://hrw.thecontrarian.in";
   var PAGE_DESCRIPTIONS = __PAGE_DESCRIPTIONS__;
+  var PAGE_JSONLD_NODES = __PAGE_JSONLD_NODES__;
   /* the hosted site has three real HTML entry points. once one is loaded the
      app keeps navigation client-side, but every view still has a canonical
      URL a crawler, share sheet or reader can open directly. the portable
@@ -2661,12 +2662,37 @@ function TopBar(props) {
       if (og) og.setAttribute("content", canonical);
       var ogTitle = document.querySelector('meta[property="og:title"]');
       if (ogTitle) ogTitle.setAttribute("content", documentTitleFor(view));
+      var twitterTitle = document.querySelector('meta[name="twitter:title"]');
+      if (twitterTitle) twitterTitle.setAttribute("content", documentTitleFor(view));
       var description = PAGE_DESCRIPTIONS[view] || PAGE_DESCRIPTIONS.timeline;
       var metaDescription = document.querySelector('meta[name="description"]');
       if (metaDescription) metaDescription.setAttribute("content", description);
       var ogDescription = document.querySelector('meta[property="og:description"]');
       if (ogDescription) ogDescription.setAttribute("content", description);
+      var twitterDescription = document.querySelector('meta[name="twitter:description"]');
+      if (twitterDescription) twitterDescription.setAttribute("content", description);
     }, [lang, view]);
+
+    /* the initial HTML carries the structured data for its own canonical URL.
+       when navigation becomes client-side, replace only the page-specific node;
+       the shared person, project, report and dataset identities remain intact */
+    useEffect(function () {
+      if (!MULTI_PAGE) return;
+      var nodes = PAGE_JSONLD_NODES[view];
+      var script = document.getElementById("structured-data");
+      if (!nodes || !script) return;
+      try {
+        var data = JSON.parse(script.textContent);
+        if (!data || !Array.isArray(data["@graph"])) return;
+        data["@graph"] = data["@graph"].filter(function (node) {
+          var id = node && node["@id"] || "";
+          return id.indexOf("#webpage") === -1 && id.indexOf("#event-logbook") === -1;
+        });
+        data["@graph"].push(nodes.webpage);
+        (nodes.extra || []).forEach(function (node) { data["@graph"].push(node); });
+        script.textContent = JSON.stringify(data).replace(/</g, "\\u003c");
+      } catch (e) {}
+    }, [view]);
 
     useEffect(function () {
       function onFocus(e) {

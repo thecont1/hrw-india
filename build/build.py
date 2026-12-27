@@ -56,6 +56,17 @@ PUBLIC_HTML = os.path.join(PUBLIC_DIR, "index.html")   # what the Worker serves 
 PUBLIC_OVERVIEW_HTML = os.path.join(PUBLIC_DIR, "overview", "index.html")
 PUBLIC_LOGBOOK_HTML = os.path.join(PUBLIC_DIR, "logbook", "index.html")
 BASE_URL = "https://hrw.thecontrarian.in"
+REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india"
+SITE_NAME = "India's Authoritarian Playbook Timeline"
+PROJECT_NAME = "India's Authoritarian Playbook — Interactive Timeline"
+PERSON_URL = "https://thecontrarian.in/"
+GITHUB_REPO_URL = "https://github.com/thecont1/hrw-india"
+VDEM_URL = "https://www.v-dem.net/"
+VDEM_DATASET_URL = "https://www.v-dem.net/data/the-v-dem-dataset/"
+VDEM_DOI_URL = "https://doi.org/10.23696/vdemds26"
+OG_IMAGE_URL = BASE_URL + "/og.png"
+OG_IMAGE_ALT = ("“So What’s This Democracy We’re Talking About?” — independent interactive "
+                "timeline by Mahesh Shantaram, based on the Human Rights Watch report.")
 MIN_DATE = "2014-04-01"
 
 EVENT_COLUMNS = ["Date", "Date Precision", "Event Title", "Category",
@@ -470,13 +481,13 @@ PAGE_META = {
         "view": "overview",
         "path": "/overview/",
         "title": "Overview | India's Authoritarian Playbook — Interactive Timeline",
-        "description": "A static-readable overview of event distribution and V-Dem democratic health scores behind the independent HRW report timeline.",
+        "description": "Event distribution and V-Dem democratic-health scores in Mahesh Shantaram's independent visual companion to Human Rights Watch's India report.",
     },
     "logbook": {
         "view": "register",
         "path": "/logbook/",
         "title": "Logbook | India's Authoritarian Playbook — Interactive Timeline",
-        "description": "A chronological, machine-readable logbook of the interactive event record drawn from Human Rights Watch's report on India's authoritarian turn, with citations.",
+        "description": "A machine-readable chronology in Mahesh Shantaram's independent visual companion to Human Rights Watch's India report, with report citations.",
     },
 }
 
@@ -504,6 +515,259 @@ def static_events(events):
             chosen.append((rec["Date"], i, rec))
     chosen.sort()
     return [rec for _, _, rec in chosen]
+
+
+def json_for_script(value, indent=None):
+    """JSON safe to embed inside an HTML script element or JavaScript source."""
+    kwargs = {"ensure_ascii": False}
+    if indent is None:
+        kwargs["separators"] = (",", ":")
+    else:
+        kwargs["indent"] = indent
+    text = json.dumps(value, **kwargs)
+    return (text.replace("&", "\\u0026")
+                .replace("<", "\\u003c")
+                .replace(">", "\\u003e")
+                .replace(chr(0x2028), "\\u2028")
+                .replace(chr(0x2029), "\\u2029"))
+
+
+def structured_data(events):
+    """Build schema.org entities that keep the project and its sources distinct."""
+    person_id = PERSON_URL + "#mahesh-shantaram"
+    hrw_id = "https://www.hrw.org/"
+    vdem_id = VDEM_URL + "#organization"
+    india_id = BASE_URL + "/#india"
+    report_id = REPORT_URL
+    dataset_id = VDEM_DOI_URL
+    site_id = BASE_URL + "/#website"
+    project_id = BASE_URL + "/#interactive-timeline"
+    image_id = OG_IMAGE_URL + "#image"
+    copyright_notice = ("Interactive timeline © Mahesh Shantaram. "
+                        "Report text and endnotes © Human Rights Watch. "
+                        "V-Dem data © 2026 Varieties of Democracy.")
+    person_ref = {"@type": "Person", "@id": person_id}
+    hrw_ref = {"@type": "NGO", "@id": hrw_id}
+    vdem_ref = {"@type": "Organization", "@id": vdem_id}
+    india_ref = {"@type": "Country", "@id": india_id}
+    report_ref = {"@type": "Report", "@id": report_id}
+    dataset_ref = {"@type": "Dataset", "@id": dataset_id}
+    site_ref = {"@type": "WebSite", "@id": site_id}
+    project_ref = {"@type": "WebApplication", "@id": project_id}
+    image_ref = {"@type": "ImageObject", "@id": image_id}
+
+    person = {
+        "@type": "Person",
+        "@id": person_id,
+        "name": "Mahesh Shantaram",
+        "url": PERSON_URL,
+        "jobTitle": "Documentary photographer and data scientist",
+        "sameAs": [
+            "https://x.com/thecontrarian",
+            "https://www.instagram.com/thesquarerootofindia/",
+            "https://www.linkedin.com/in/mahesh-shantaram/",
+            "https://github.com/thecont1",
+        ],
+    }
+    hrw = {
+        "@type": "NGO",
+        "@id": hrw_id,
+        "name": "Human Rights Watch",
+        "url": "https://www.hrw.org/",
+    }
+    vdem = {
+        "@type": "Organization",
+        "@id": vdem_id,
+        "name": "Varieties of Democracy (V-Dem)",
+        "alternateName": "V-Dem",
+        "url": VDEM_URL,
+    }
+    india = {
+        "@type": "Country",
+        "@id": india_id,
+        "name": "India",
+        "sameAs": "https://www.wikidata.org/wiki/Q668",
+    }
+    report = {
+        "@type": "Report",
+        "@id": report_id,
+        "name": "“So What’s This Democracy We’re Talking About?”: Modi’s Authoritarian Playbook in India",
+        "headline": "“So What’s This Democracy We’re Talking About?”",
+        "alternativeHeadline": "Modi’s Authoritarian Playbook in India",
+        "description": ("Human Rights Watch's report on how the BJP government has undermined "
+                         "human rights and democratic institutions in India since 2014."),
+        "url": REPORT_URL,
+        "inLanguage": "en",
+        "datePublished": "2026-11-23T20:30:00-0500",
+        "dateModified": "2026-11-23T20:30:00-0500",
+        "author": hrw_ref,
+        "publisher": hrw_ref,
+        "copyrightHolder": hrw_ref,
+        "copyrightYear": 2026,
+        "copyrightNotice": "© 2026 Human Rights Watch",
+        "license": "https://creativecommons.org/licenses/by-nc-nd/3.0/us/",
+        "usageInfo": "https://www.hrw.org/permissions",
+        "isAccessibleForFree": True,
+        "mainEntityOfPage": REPORT_URL,
+        "about": india_ref,
+        "contentLocation": india_ref,
+        "temporalCoverage": "2014/2026",
+    }
+    dataset = {
+        "@type": "Dataset",
+        "@id": dataset_id,
+        "name": "V-Dem Dataset v16",
+        "url": VDEM_DATASET_URL,
+        "identifier": {
+            "@type": "PropertyValue",
+            "propertyID": "DOI",
+            "value": "10.23696/vdemds26",
+            "url": VDEM_DOI_URL,
+        },
+        "version": "16",
+        "datePublished": "2026-03",
+        "inLanguage": "en",
+        "creator": vdem_ref,
+        "publisher": vdem_ref,
+        "copyrightHolder": vdem_ref,
+        "copyrightYear": 2026,
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "isAccessibleForFree": True,
+    }
+    image = {
+        "@type": "ImageObject",
+        "@id": image_id,
+        "url": OG_IMAGE_URL,
+        "width": 1200,
+        "height": 630,
+        "representativeOfPage": True,
+        "caption": OG_IMAGE_ALT,
+        "creator": person_ref,
+        "copyrightHolder": person_ref,
+    }
+
+    webpage_refs = [
+        {
+            "@type": "CollectionPage" if key == "logbook" else "WebPage",
+            "@id": BASE_URL + meta["path"] + "#webpage",
+        }
+        for key, meta in PAGE_META.items()
+    ]
+    source_refs = [dict(report_ref), dict(dataset_ref)]
+    website = {
+        "@type": "WebSite",
+        "@id": site_id,
+        "url": BASE_URL + "/",
+        "name": SITE_NAME,
+        "alternateName": "The Modi Years",
+        "description": PAGE_META["timeline"]["description"],
+        "inLanguage": "en",
+        "creator": person_ref,
+        "author": person_ref,
+        "publisher": person_ref,
+        "copyrightNotice": copyright_notice,
+        "isBasedOn": source_refs,
+        "citation": source_refs,
+        "hasPart": webpage_refs,
+    }
+    project = {
+        "@type": "WebApplication",
+        "@id": project_id,
+        "name": PROJECT_NAME,
+        "alternateName": "The Modi Years",
+        "url": BASE_URL + "/",
+        "description": PAGE_META["timeline"]["description"],
+        "applicationCategory": "ReferenceApplication",
+        "applicationSubCategory": "Data visualization",
+        "operatingSystem": "Web",
+        "offers": {"@type": "Offer", "price": 0},
+        "featureList": [
+            "Interactive swimlane timeline of report events",
+            "Chronological logbook with report citations",
+            "Democratic-health overview using V-Dem scores",
+            "Search across titles, entities, categories and summaries",
+            "Interfaces in English and twelve additional languages",
+        ],
+        "browserRequirements": ("JavaScript is required for the interactive visual timeline; "
+                                 "the Overview and Logbook are readable as static HTML without JavaScript."),
+        "inLanguage": ["en", "hi", "bn", "ta", "te", "mr", "gu", "kn", "ml", "pa", "or", "as", "ur"],
+        "isAccessibleForFree": True,
+        "creator": person_ref,
+        "author": person_ref,
+        "publisher": person_ref,
+        "copyrightNotice": copyright_notice,
+        "isPartOf": site_ref,
+        "isBasedOn": source_refs,
+        "citation": source_refs,
+        "about": india_ref,
+        "contentLocation": india_ref,
+        "temporalCoverage": "2014/2026",
+        "keywords": ("India, human rights, democratic backsliding, Narendra Modi, "
+                     "authoritarianism, institutions, interactive timeline"),
+        "sameAs": [GITHUB_REPO_URL],
+        "image": image_ref,
+    }
+
+    page_nodes = {}
+    listed_events = static_events(events)
+    event_count = len(listed_events)
+    event_anchors = static_anchors(listed_events)
+    for key, meta in PAGE_META.items():
+        canonical = BASE_URL + meta["path"]
+        sources = list(source_refs) if key in ("timeline", "overview") else [report_ref]
+        about = [project_ref, report_ref, india_ref]
+        if key == "overview":
+            about.append(dataset_ref)
+        main_entity = project_ref
+        extra = []
+        if key == "logbook":
+            list_id = canonical + "#event-logbook"
+            main_entity = {"@type": "ItemList", "@id": list_id}
+            extra = [{
+                "@type": "ItemList",
+                "@id": list_id,
+                "name": "Chronological logbook of documented events",
+                "description": "Every event in the interactive record in chronological order.",
+                "numberOfItems": event_count,
+                "itemListOrder": "https://schema.org/ItemListOrderAscending",
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": index + 1,
+                        "url": canonical + "#" + anchor,
+                        "name": rec["Event Title"],
+                    }
+                    for index, (rec, anchor) in enumerate(zip(listed_events, event_anchors))
+                ],
+            }]
+        webpage = {
+            "@type": "CollectionPage" if key == "logbook" else "WebPage",
+            "@id": canonical + "#webpage",
+            "url": canonical,
+            "name": meta["title"],
+            "description": meta["description"],
+            "inLanguage": "en",
+            "isPartOf": site_ref,
+            "about": about,
+            "mainEntity": main_entity,
+            "creator": person_ref,
+            "author": person_ref,
+            "publisher": person_ref,
+            "primaryImageOfPage": image_ref,
+            "isBasedOn": sources,
+            "citation": sources,
+        }
+        page_nodes[meta["view"]] = {"webpage": webpage, "extra": extra}
+
+    shared = [person, hrw, vdem, india, report, dataset, image, website, project]
+    graphs = {}
+    for key, meta in PAGE_META.items():
+        parts = page_nodes[meta["view"]]
+        graphs[key] = {
+            "@context": "https://schema.org",
+            "@graph": shared + [parts["webpage"]] + parts["extra"],
+        }
+    return graphs, page_nodes
 
 
 def static_display_date(rec):
@@ -870,10 +1134,14 @@ def static_fallbacks(events, notes, vdem_json):
     }
 
 
-def render_page(base, key, fallback, multi_page, embedded_packs):
-    """Fill page-specific metadata, route state and the no-JavaScript HTML."""
+def render_page(base, key, fallback, multi_page, embedded_packs, page_jsonld, jsonld_nodes):
+    """Fill page-specific metadata, structured data, route state and static HTML."""
     meta = PAGE_META[key]
     canonical = BASE_URL + meta["path"]
+    if multi_page:
+        embedded_nodes = jsonld_nodes
+    else:
+        embedded_nodes = {"timeline": jsonld_nodes["timeline"]}
     replacements = {
         "__PAGE_VIEW__": meta["view"],
         "__PAGE_TITLE__": hesc(meta["title"]),
@@ -882,10 +1150,12 @@ def render_page(base, key, fallback, multi_page, embedded_packs):
         "__OG_URL__": hesc(canonical),
         "__OG_TITLE__": hesc(meta["title"]),
         "__OG_DESCRIPTION__": hesc(meta["description"]),
+        "__OG_IMAGE_ALT__": hesc(OG_IMAGE_ALT),
+        "__PAGE_JSONLD__": json_for_script(page_jsonld, indent=2),
+        "__PAGE_JSONLD_NODES__": json_for_script(embedded_nodes),
         "__STATIC_FALLBACK__": fallback,
         "__MULTI_PAGE__": "true" if multi_page else "false",
-        "__PAGE_DESCRIPTIONS__": json.dumps({meta["view"]: meta["description"] for meta in PAGE_META.values()},
-                                            ensure_ascii=False),
+        "__PAGE_DESCRIPTIONS__": json_for_script({meta["view"]: meta["description"] for meta in PAGE_META.values()}),
         "__EMBEDDED_PACKS__": embedded_packs,
     }
     out = base
@@ -909,22 +1179,178 @@ class PageParser(HTMLParser):
         self.script_ends = 0
         self.app = ""
         self.in_script = False
+        self.in_jsonld = False
+        self.jsonld_buffer = []
+        self.jsonld_blocks = []
+        self.canonicals = []
+        self.meta_tags = []
 
     def handle_starttag(self, tag, attrs):
+        attrs_dict = dict(attrs)
         if tag == "script":
             self.scripts += 1
             # only real JavaScript feeds the syntax check — the csv-data
             # block is text/plain and would fail node --check as raw CSV
             self.in_script = not any(a[0] == "type" for a in attrs)
+            self.in_jsonld = attrs_dict.get("type", "").lower() == "application/ld+json"
+            if self.in_jsonld:
+                self.jsonld_buffer = []
+        elif tag == "link" and "canonical" in attrs_dict.get("rel", "").split():
+            self.canonicals.append(attrs_dict.get("href", ""))
+        elif tag == "meta":
+            self.meta_tags.append(attrs_dict)
 
     def handle_endtag(self, tag):
         if tag == "script":
             self.script_ends += 1
             self.in_script = False
+            if self.in_jsonld:
+                self.jsonld_blocks.append("".join(self.jsonld_buffer))
+                self.in_jsonld = False
 
     def handle_data(self, data):
         if self.in_script:
             self.app += data
+        if self.in_jsonld:
+            self.jsonld_buffer.append(data)
+
+
+def is_reference(value, target):
+    if isinstance(value, dict):
+        return value.get("@id") == target
+    if isinstance(value, list):
+        return any(is_reference(item, target) for item in value)
+    return False
+
+
+def check_structured_data(parser, problems):
+    """Validate the machine-readable entity graph generated into the page."""
+    if len(parser.jsonld_blocks) != 1:
+        problems.add("output", "the page has %d JSON-LD blocks, expected 1" % len(parser.jsonld_blocks))
+        return
+    try:
+        data = json.loads(parser.jsonld_blocks[0])
+    except ValueError as exc:
+        problems.add("output", "the JSON-LD block does not parse: %s" % exc)
+        return
+    if data.get("@context") != "https://schema.org":
+        problems.add("output", "the JSON-LD block does not use the schema.org context")
+    graph = data.get("@graph")
+    if not isinstance(graph, list):
+        problems.add("output", "the JSON-LD block has no graph")
+        return
+
+    ids = [node.get("@id") for node in graph if isinstance(node, dict) and node.get("@id")]
+    if len(ids) != len(set(ids)):
+        problems.add("output", "the JSON-LD graph contains duplicate @id values")
+    bare_refs = []
+    def collect_bare_refs(value):
+        if isinstance(value, dict):
+            if set(value) == {"@id"}:
+                bare_refs.append(value["@id"])
+            for child in value.values():
+                collect_bare_refs(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect_bare_refs(child)
+    collect_bare_refs(graph)
+    if bare_refs:
+        problems.add("output", "the JSON-LD graph contains untyped @id-only references")
+    by_id = {}
+    for node in graph:
+        if isinstance(node, dict) and node.get("@id"):
+            by_id[node["@id"]] = node
+
+    person_id = PERSON_URL + "#mahesh-shantaram"
+    hrw_id = "https://www.hrw.org/"
+    vdem_id = VDEM_URL + "#organization"
+    report_id = REPORT_URL
+    dataset_id = VDEM_DOI_URL
+    image_id = OG_IMAGE_URL + "#image"
+    site_id = BASE_URL + "/#website"
+    project_id = BASE_URL + "/#interactive-timeline"
+    required = {
+        person_id: "Person",
+        hrw_id: "NGO",
+        vdem_id: "Organization",
+        report_id: "Report",
+        dataset_id: "Dataset",
+        image_id: "ImageObject",
+        site_id: "WebSite",
+        project_id: "WebApplication",
+    }
+    for entity_id, entity_type in required.items():
+        node = by_id.get(entity_id)
+        if node is None:
+            problems.add("output", "the JSON-LD graph is missing %s" % entity_id)
+        elif node.get("@type") != entity_type:
+            problems.add("output", "%s is typed %s, expected %s"
+                         % (entity_id, node.get("@type"), entity_type))
+
+    report = by_id.get(report_id, {})
+    for prop in ("author", "publisher", "copyrightHolder"):
+        if not is_reference(report.get(prop), hrw_id):
+            problems.add("output", "the report's %s is not Human Rights Watch" % prop)
+    if report.get("license") != "https://creativecommons.org/licenses/by-nc-nd/3.0/us/":
+        problems.add("output", "the report license is missing or incorrect")
+
+    for entity_id in (site_id, project_id):
+        node = by_id.get(entity_id, {})
+        for prop in ("creator", "author", "publisher"):
+            if not is_reference(node.get(prop), person_id):
+                problems.add("output", "%s has an incorrect %s" % (entity_id, prop))
+        if is_reference(node.get("publisher"), hrw_id) or is_reference(node.get("creator"), hrw_id):
+            problems.add("output", "%s misattributes the project to Human Rights Watch" % entity_id)
+
+    image = by_id.get(image_id, {})
+    for prop in ("creator", "copyrightHolder"):
+        if not is_reference(image.get(prop), person_id):
+            problems.add("output", "the OpenGraph image has an incorrect %s" % prop)
+
+    webpages = [node for node in graph
+                if isinstance(node, dict) and str(node.get("@id", "")).endswith("#webpage")]
+    if len(webpages) != 1:
+        problems.add("output", "the JSON-LD graph has %d webpage nodes, expected 1" % len(webpages))
+        return
+    webpage = webpages[0]
+    canonical = parser.canonicals[0] if parser.canonicals else ""
+    if canonical and webpage.get("url") != canonical:
+        problems.add("output", "the JSON-LD webpage URL does not match the canonical URL")
+    if webpage.get("@id") != canonical + "#webpage":
+        problems.add("output", "the JSON-LD webpage @id does not derive from the canonical URL")
+    for prop in ("creator", "author", "publisher"):
+        if not is_reference(webpage.get(prop), person_id):
+            problems.add("output", "the webpage has an incorrect %s" % prop)
+
+    if webpage.get("@type") == "CollectionPage":
+        list_id = canonical + "#event-logbook"
+        if not is_reference(webpage.get("mainEntity"), list_id):
+            problems.add("output", "the logbook's main entity is not its event list")
+        item_list = by_id.get(list_id)
+        if item_list is None:
+            problems.add("output", "the logbook event ItemList is missing")
+        else:
+            elements = item_list.get("itemListElement")
+            if not isinstance(elements, list):
+                problems.add("output", "the logbook ItemList has no itemListElement list")
+            else:
+                if item_list.get("numberOfItems") != len(elements):
+                    problems.add("output", "the logbook ItemList count does not match its elements")
+                positions = [item.get("position") for item in elements if isinstance(item, dict)]
+                if positions != list(range(1, len(elements) + 1)):
+                    problems.add("output", "the logbook ItemList positions are not contiguous")
+                for item in elements:
+                    if not isinstance(item, dict) or item.get("@type") != "ListItem":
+                        problems.add("output", "a logbook list element is not a ListItem")
+                        break
+                    if not str(item.get("url", "")).startswith(canonical + "#event-"):
+                        problems.add("output", "a logbook list element URL does not use an event anchor")
+                        break
+                    if not item.get("name"):
+                        problems.add("output", "a logbook list element has no event name")
+                        break
+    elif not is_reference(webpage.get("mainEntity"), project_id):
+        problems.add("output", "the webpage's main entity is not the interactive timeline project")
 
 
 def check_output(html, problems):
@@ -935,7 +1361,8 @@ def check_output(html, problems):
                                "__VDEM__", "__STR_EN__", "__I18N_V__", "__LANGS__", "__EMBEDDED_PACKS__",
                                "__PAGE_VIEW__", "__PAGE_TITLE__", "__META_DESCRIPTION__",
                                "__CANONICAL_URL__", "__OG_URL__", "__OG_TITLE__", "__OG_DESCRIPTION__",
-                               "__STATIC_FALLBACK__", "__MULTI_PAGE__", "__PAGE_DESCRIPTIONS__"]:
+                               "__STATIC_FALLBACK__", "__MULTI_PAGE__", "__PAGE_DESCRIPTIONS__",
+                               "__OG_IMAGE_ALT__", "__PAGE_JSONLD__", "__PAGE_JSONLD_NODES__"]:
         if slot in html:
             problems.add("output", "placeholder %s was not filled in" % slot)
     if not html.lstrip().startswith("<!DOCTYPE html>"):
@@ -946,10 +1373,23 @@ def check_output(html, problems):
     except Exception as exc:
         problems.add("output", "the page does not parse: %s" % exc)
         return
-    if p.scripts != 7:
-        problems.add("output", "the page has %d script elements, expected 7" % p.scripts)
-    if p.script_ends != 7:
-        problems.add("output", "the page closes %d script elements, expected 7" % p.script_ends)
+    if len(p.canonicals) != 1:
+        problems.add("output", "the page has %d canonical links, expected 1" % len(p.canonicals))
+    authors = [m.get("content", "") for m in p.meta_tags if m.get("name") == "author"]
+    if authors != ["Mahesh Shantaram"]:
+        problems.add("output", "the page does not carry exactly one Mahesh Shantaram author meta")
+    site_names = [m.get("content", "") for m in p.meta_tags if m.get("property") == "og:site_name"]
+    if site_names != [SITE_NAME]:
+        problems.add("output", "the page does not identify the independent project as og:site_name")
+    twitter_sites = [m.get("content", "") for m in p.meta_tags if m.get("name") == "twitter:site"]
+    twitter_creators = [m.get("content", "") for m in p.meta_tags if m.get("name") == "twitter:creator"]
+    if twitter_sites != ["@thecontrarian"] or twitter_creators != ["@thecontrarian"]:
+        problems.add("output", "the page does not carry the correct Twitter site and creator")
+    check_structured_data(p, problems)
+    if p.scripts != 8:
+        problems.add("output", "the page has %d script elements, expected 8" % p.scripts)
+    if p.script_ends != 8:
+        problems.add("output", "the page closes %d script elements, expected 8" % p.script_ends)
     node = shutil.which("node")
     if node:
         fd, tmp = tempfile.mkstemp(suffix=".js")
@@ -981,6 +1421,7 @@ def run(check_only=False):
         base_html = build_html(events_raw, notes, cite_meta, vdem_json, problems)
         if base_html is not None:
             fallbacks = static_fallbacks(events, notes, vdem_json)
+            jsonld_graphs, jsonld_nodes = structured_data(events)
             # the standalone file is the whole paper in one document: fonts
             # travel inside it as data, and every advertised language pack is
             # embedded, so it opens from disk with no network at all. the
@@ -995,11 +1436,14 @@ def run(check_only=False):
                     except ValueError:
                         pass
             standalone = render_page(base_html, "timeline", fallbacks["timeline"], False,
-                                     json.dumps(packs_obj, ensure_ascii=False))
+                                     json_for_script(packs_obj), jsonld_graphs["timeline"], jsonld_nodes)
             pages = {
-                "timeline": render_page(base_html, "timeline", fallbacks["timeline"], True, "{}"),
-                "overview": render_page(base_html, "overview", fallbacks["overview"], True, "{}"),
-                "logbook": render_page(base_html, "logbook", fallbacks["logbook"], True, "{}"),
+                "timeline": render_page(base_html, "timeline", fallbacks["timeline"], True, "{}",
+                                        jsonld_graphs["timeline"], jsonld_nodes),
+                "overview": render_page(base_html, "overview", fallbacks["overview"], True, "{}",
+                                        jsonld_graphs["overview"], jsonld_nodes),
+                "logbook": render_page(base_html, "logbook", fallbacks["logbook"], True, "{}",
+                                       jsonld_graphs["logbook"], jsonld_nodes),
             }
             for fn in ("fraunces.woff2", "dm-sans.woff2", "jetbrains-mono.woff2"):
                 fp = os.path.join(ASSETS, fn)
