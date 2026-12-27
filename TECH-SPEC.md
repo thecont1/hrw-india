@@ -6,14 +6,19 @@ How the timeline is built, verified and deployed. For the project itself, see
 ## Architecture in one paragraph
 
 There is no app server and no framework runtime beyond what ships inside the
-page. The deliverable is a **generated static HTML file**: a Python build reads
+page. The deliverables are **generated static HTML files**: a Python build reads
 two source CSVs, validates them hard, and stamps out the timeline by filling a
 template with the vendored React 18 + htm runtime, the application code, the
 data, the fonts, and — in the standalone variant — all twelve translation
-packs. The same build produces the lean hosted copy that the Cloudflare Worker
-serves. Everything else — layout, swimlanes, search, i18n, the citations
-directory — is plain JavaScript in `build/app.js` running against the embedded
-data. No D3, no bundler, no network dependency at runtime.
+packs. The same build produces the lean hosted entry pages that the Cloudflare
+Worker serves: `/` for the interactive timeline, `/overview/` for the overview,
+and `/logbook/` for the chronological register. Each hosted page carries
+meaningful semantic HTML inside `#root` before JavaScript runs, plus its own
+title, description, canonical URL and OpenGraph URL; React replaces that first
+render with the interactive application when it starts. Everything else —
+layout, swimlanes, search, i18n, the citations directory — is plain JavaScript
+in `build/app.js` running against the embedded data. No D3, no bundler, no
+network dependency at runtime.
 
 **Never hand-edit the generated files** — `hrw_india_timeline.html`,
 `hrw_india_timeline.md` and everything in `public/` are overwritten on every
@@ -64,7 +69,7 @@ anti-hallucination guard.
 ## The build
 
 ```
-python3 build/build.py          # write hrw_india_timeline.html + public/index.html + .md
+python3 build/build.py          # write hrw_india_timeline.html + public/ entry pages + .md
 python3 build/build.py --check  # validate everything, write nothing, fail on stale outputs
 python3 build/build.py --watch  # rebuild when a source CSV changes
 python3 build/vdem_extract.py   # regenerate src/data/vdemIndia.json from the V-Dem CSV
@@ -95,17 +100,20 @@ includes:
 Output is written through a temporary file and moved into place atomically, so
 an interrupted run can never leave a truncated page.
 
-### Two output variants from one template
+### Output variants from one template
 
-| | `hrw_india_timeline.html` | `public/index.html` |
+| | `hrw_india_timeline.html` | `public/index.html`, `public/overview/index.html`, `public/logbook/index.html` |
 |---|---|---|
-| purpose | the portable artifact | what the Worker serves |
+| purpose | the portable artifact | the three hosted entry pages |
+| routing | inline view state only | real canonical URLs, then client-side navigation |
+| view control | radio-style buttons | crawlable links enhanced with `pushState`/`popstate` |
 | fonts | embedded as base64 data URIs | root-relative files, preloaded |
-| language packs | all 12 embedded in `__EMBEDDED_PACKS__` | fetched once per switch from `i18n/` |
-| size | ~3.2 MB | ~0.5 MB |
+| language packs | all 12 embedded in `__EMBEDDED_PACKS__` | fetched once per switch from `/i18n/` |
+| static first render | timeline introduction | per-page introduction, tables, or the complete logbook |
 
 `loadLang` checks the embedded table before touching the network, so the
-standalone file genuinely opens from disk in every language.
+standalone file genuinely opens from disk in every language. Hosted language
+pack URLs are root-relative because Overview and Logbook live in directories.
 
 ### Markdown export
 
@@ -450,9 +458,11 @@ code.
 ## Verifying changes
 
 1. `python3 build/build.py --check` — sources clean, outputs fresh
-2. serve locally (`python3 -m http.server 8792` in `public/`) and exercise the
-   page at 390 / 800 / 1000 / 1280 px widths, in English and Urdu, with the
-   rail fold, the citations cover, and keyboard-only search
+2. serve locally (`python3 -m http.server 8792` in `public/`) and exercise `/`,
+   `/overview/` and `/logbook/` at 390 / 800 / 1000 / 1280 px widths, in
+   English and Urdu, with the rail fold, the citations cover, and keyboard-only
+   search. Test each route with JavaScript disabled and enabled, direct loads,
+   client-side view navigation, browser back/forward, and the standalone file
 3. for direction work, exercise both time directions in English and Urdu: the
    opening end holds the right year, the axis positions are identical across
    languages, a switch keeps the same month under the eye, the choice survives

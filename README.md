@@ -31,6 +31,8 @@ pattern — the sheer accumulation of it, year after year — lands all at once.
 ## Links
 
 - **The timeline** — [hrw.thecontrarian.in](https://hrw.thecontrarian.in)
+- **The overview** — [hrw.thecontrarian.in/overview/](https://hrw.thecontrarian.in/overview/)
+- **The logbook** — [hrw.thecontrarian.in/logbook/](https://hrw.thecontrarian.in/logbook/)
 - **The report** — [HRW report page](https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india)
   · [full PDF](https://www.hrw.org/sites/default/files/media_2026/11/india1126web.pdf)
 - **Human Rights Watch** — [hrw.org](https://www.hrw.org)

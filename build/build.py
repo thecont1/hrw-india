@@ -23,6 +23,7 @@ import base64
 import csv
 import datetime
 import hashlib
+import html as html_lib
 import io
 import json
 import os
@@ -32,6 +33,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,7 +51,12 @@ I18N = os.path.join(BUILD, "i18n")       # strings.en.json is the source of trut
                                          # from public/i18n/ and fetched once per switch
 OUT_HTML = os.path.join(ROOT, "hrw_india_timeline.html")
 OUT_MD = os.path.join(ROOT, "hrw_india_timeline.md")
-PUBLIC_HTML = os.path.join(ROOT, "public", "index.html")   # what the Worker serves
+PUBLIC_DIR = os.path.join(ROOT, "public")
+PUBLIC_HTML = os.path.join(PUBLIC_DIR, "index.html")   # what the Worker serves at /
+PUBLIC_OVERVIEW_HTML = os.path.join(PUBLIC_DIR, "overview", "index.html")
+PUBLIC_LOGBOOK_HTML = os.path.join(PUBLIC_DIR, "logbook", "index.html")
+BASE_URL = "https://hrw.thecontrarian.in"
+MIN_DATE = "2014-04-01"
 
 EVENT_COLUMNS = ["Date", "Date Precision", "Event Title", "Category",
                   "Key Entities", "Event Summary", "Citation Numbers"]
@@ -446,6 +453,447 @@ def build_markdown(events, problems):
     return "\n".join(lines) + "\n"
 
 
+# ------------------------------------------------------------- static rendering
+def hesc(value):
+    """Escape text or an attribute value for generated static HTML."""
+    return html_lib.escape(str(value if value is not None else ""), quote=True)
+
+
+PAGE_META = {
+    "timeline": {
+        "view": "timeline",
+        "path": "/",
+        "title": "India's Authoritarian Playbook — Interactive Timeline",
+        "description": "An independent interactive timeline by Mahesh Shantaram visualising events documented in Human Rights Watch's report on India's authoritarian turn, 2014–2026.",
+    },
+    "overview": {
+        "view": "overview",
+        "path": "/overview/",
+        "title": "Overview | India's Authoritarian Playbook — Interactive Timeline",
+        "description": "A static-readable overview of event distribution and V-Dem democratic health scores behind the independent HRW report timeline.",
+    },
+    "logbook": {
+        "view": "register",
+        "path": "/logbook/",
+        "title": "Logbook | India's Authoritarian Playbook — Interactive Timeline",
+        "description": "A chronological, machine-readable logbook of the interactive event record drawn from Human Rights Watch's report on India's authoritarian turn, with citations.",
+    },
+}
+
+STATIC_CATS = [
+    ("Parliament & Legislation", "Laws & Parliament", "laws"),
+    ("Investigative Agencies", "Investigations", "probes"),
+    ("Judiciary", "Courts", "courts"),
+    ("Election Commission", "Elections", "elections"),
+    ("Human Rights & Civil Society", "Rights Groups", "rights"),
+    ("Media & Speech", "Media & Speech", "media"),
+    ("Religious Minorities", "Religious Minorities", "minorities"),
+]
+STATIC_CATMAP = {key: {"plain": plain, "token": token}
+                 for key, plain, token in STATIC_CATS}
+MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
+               "July", "August", "September", "October", "November", "December"]
+STATIC_URL_RE = re.compile(r"https?://[^\s<>\"”]+")
+
+
+def static_events(events):
+    """Events in the interactive record: real events at or after the timeline crop."""
+    chosen = []
+    for i, rec in enumerate(events):
+        if rec["Date"] >= MIN_DATE:
+            chosen.append((rec["Date"], i, rec))
+    chosen.sort()
+    return [rec for _, _, rec in chosen]
+
+
+def static_display_date(rec):
+    y, m, d = int(rec["Date"][:4]), int(rec["Date"][5:7]), int(rec["Date"][8:10])
+    precision = rec.get("Date Precision", "Year")
+    if precision == "Year":
+        return str(y)
+    if precision == "Month":
+        return "%s %d" % (MONTH_NAMES[m - 1], y)
+    return "%d %s %d" % (d, MONTH_NAMES[m - 1], y)
+
+
+def static_datetime(rec):
+    precision = rec.get("Date Precision", "Year")
+    if precision == "Year":
+        return rec["Date"][:4]
+    if precision == "Month":
+        return rec["Date"][:7]
+    return rec["Date"]
+
+
+def static_time_html(rec):
+    """Machine-readable time markup without inventing false precision.
+
+    HTML <time> has a year-month form but no year-only form, so a year-precision
+    event is plain text with explicit precision metadata rather than a false
+    January or first-of-month date.
+    """
+    precision = rec.get("Date Precision", "Year")
+    label = hesc(static_display_date(rec))
+    if precision == "Year":
+        return '<span class="event-time" data-precision="Year">%s</span>' % label
+    return '<time class="event-time" datetime="%s" data-precision="%s">%s</time>' % (
+        hesc(static_datetime(rec)), hesc(precision), label)
+
+
+def slugify(text):
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    if len(slug) > 72:
+        slug = slug[:72].rsplit("-", 1)[0]
+    return slug or "event"
+
+
+def static_anchor_date(rec):
+    precision = rec.get("Date Precision", "Year")
+    if precision == "Year":
+        return rec["Date"][:4]
+    if precision == "Month":
+        return rec["Date"][:7]
+    return rec["Date"]
+
+
+def static_anchors(events):
+    """Stable, human-readable event anchors, unique within the logbook."""
+    seen = {}
+    out = []
+    for rec in events:
+        base = "event-%s-%s" % (static_anchor_date(rec), slugify(rec["Event Title"]))
+        n = seen.get(base, 0) + 1
+        seen[base] = n
+        out.append(base if n == 1 else "%s-%d" % (base, n))
+    return out
+
+
+def trim_static_url(raw):
+    url = raw.rstrip(".,;:")
+    while len(url) > 1 and url.endswith(")") and url.count(")") > url.count("("):
+        url = url[:-1]
+    return url, raw[len(url):]
+
+
+def linkify_static(text):
+    """Escape plain text and turn URLs inside it into real links."""
+    text = str(text or "")
+    out, last = [], 0
+    for match in STATIC_URL_RE.finditer(text):
+        raw = match.group(0)
+        url, trail = trim_static_url(raw)
+        out.append(hesc(text[last:match.start()]))
+        if url:
+            out.append('<a class="static-cite-link" href="%s">%s</a>'
+                       % (hesc(url), hesc(url)))
+        out.append(hesc(trail))
+        last = match.end()
+    out.append(hesc(text[last:]))
+    return "".join(out)
+
+
+def render_static_nav(current):
+    items = (("timeline", "Timeline", "/"),
+             ("overview", "Overview", "/overview/"),
+             ("logbook", "Logbook", "/logbook/"))
+    links = []
+    for key, label, href in items:
+        current_attr = ' aria-current="page"' if key == current else ""
+        active = " active" if key == current else ""
+        links.append('<li><a class="static-nav-link%s" href="%s"%s>%s</a></li>'
+                     % (active, href, current_attr, hesc(label)))
+    return ('<nav class="static-nav" aria-label="Primary views"><ul>'
+            + "".join(links) + "</ul></nav>")
+
+
+def static_shell(current, body):
+    report = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india"
+    return (
+        '<a class="skip-link" href="#static-main">Skip to content</a>'
+        '<div class="static-fallback">'
+        '<header class="static-header">'
+        '<p class="static-kicker">An independent public-service project</p>'
+        + render_static_nav(current) +
+        '</header>'
+        '<main class="static-main" id="static-main">'
+        + body +
+        '</main>'
+        '<footer class="static-footer">'
+        '<p>Interactive timeline © Mahesh Shantaram / '
+        '<a href="https://thecontrarian.in">thecontrarian.in</a>. '
+        'Report © Human Rights Watch / '
+        '<a href="' + report + '">read the original report</a>.</p>'
+        '<p>This project is not affiliated with or endorsed by Human Rights Watch or V-Dem.</p>'
+        '</footer>'
+        '</div>'
+    )
+
+
+def render_static_home(events, notes):
+    evs = static_events(events)
+    report = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india"
+    body = (
+        '<h1>The Modi Years</h1>'
+        '<p class="static-lede">An independent interactive timeline visualising '
+        '<em>“So What’s This Democracy We’re Talking About?”</em>, Human Rights Watch’s '
+        'report on India’s authoritarian turn.</p>'
+        '<ul class="static-facts">'
+        '<li><strong>' + str(len(evs)) + '</strong> timeline events since April 2014</li>'
+        '<li><strong>' + str(len(notes)) + '</strong> numbered report endnotes</li>'
+        '</ul>'
+        '<p>The interactive visual timeline needs JavaScript. The interactive chronology '
+        'remains readable without it in the <a href="/logbook/">Logbook</a>, while the '
+        '<a href="/overview/">Overview</a> carries static tables of event distribution '
+        'and democratic-health scores.</p>'
+        '<p class="static-actions">'
+        '<a class="static-primary" href="/logbook/">Read the complete logbook</a>'
+        '<a class="static-secondary" href="' + report + '">Read the original HRW report</a>'
+        '</p>'
+    )
+    return static_shell("timeline", body)
+
+
+def static_event_counts_table(events):
+    years = sorted({int(rec["Date"][:4]) for rec in events})
+    counts = {year: {key: 0 for key, _, _ in STATIC_CATS} for year in years}
+    for rec in events:
+        counts[int(rec["Date"][:4])][rec["Category"]] += 1
+    head = "".join('<th scope="col">%s</th>' % hesc(STATIC_CATMAP[key]["plain"])
+                   for key, _, _ in STATIC_CATS)
+    rows = []
+    for year in years:
+        cells = "".join('<td>%d</td>' % counts[year][key] for key, _, _ in STATIC_CATS)
+        total = sum(counts[year].values())
+        rows.append('<tr><th scope="row">%d</th>%s<td class="static-total">%d</td></tr>'
+                    % (year, cells, total))
+    return (
+        '<h2>Event distribution</h2>'
+        '<p>This table is the text equivalent of the overview’s event distribution: '
+        'how many documented events fall in each year and category.</p>'
+        '<div class="static-table-wrap" role="region" aria-labelledby="static-event-counts-caption" tabindex="0">'
+        '<table class="static-table">'
+        '<caption id="static-event-counts-caption">Documented events by year and category</caption>'
+        '<thead><tr><th scope="col">Year</th>' + head + '<th scope="col">Total</th></tr></thead>'
+        '<tbody>' + "".join(rows) + '</tbody>'
+        '</table></div>'
+    )
+
+
+def format_score(value):
+    text = ("%.3f" % value).rstrip("0").rstrip(".")
+    return text if text else "0"
+
+
+def static_vdem_table(vdem_json):
+    doc = json.loads(vdem_json)
+    lane_order = ["laws-parliament", "investigations", "courts", "elections",
+                  "rights-groups", "media-speech", "religious-minorities"]
+    lanes = doc.get("lanes", {})
+    years = sorted({int(year) for key in lane_order
+                    for year in lanes.get(key, {}).get("values", {})})
+    head = "".join('<th scope="col">%s</th>' % hesc(lanes[key]["label"])
+                   for key in lane_order if key in lanes)
+    rows = []
+    for year in years:
+        ys = str(year)
+        cells = "".join('<td>%s</td>' % hesc(format_score(lanes[key]["values"].get(ys, "")))
+                        if ys in lanes[key]["values"] else '<td>—</td>'
+                        for key in lane_order if key in lanes)
+        rows.append('<tr><th scope="row">%d</th>%s</tr>' % (year, cells))
+    return (
+        '<h2>V-Dem democratic health scores</h2>'
+        '<p>Annual expert-coded scores for India from the '
+        '<a href="https://v-dem.net">Varieties of Democracy</a> dataset, on a 0–1 scale '
+        'where higher values indicate stronger democratic institutions. The interactive '
+        'overview draws these series as background curves.</p>'
+        '<div class="static-table-wrap" role="region" aria-labelledby="static-vdem-caption" tabindex="0">'
+        '<table class="static-table">'
+        '<caption id="static-vdem-caption">V-Dem annual index values for India</caption>'
+        '<thead><tr><th scope="col">Year</th>' + head + '</tr></thead>'
+        '<tbody>' + "".join(rows) + '</tbody>'
+        '</table></div>'
+        '<p class="static-note">V-Dem Dataset v16 (March 2026), licensed '
+        '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. '
+        'Scores for 2026 are released with the following dataset.</p>'
+    )
+
+
+def render_static_overview(events, vdem_json):
+    evs = static_events(events)
+    body = (
+        '<h1>Timeline overview</h1>'
+        '<p class="static-lede">The overview compresses the whole record into one annual '
+        'chart: documented events by category, set against V-Dem’s annual democratic-health '
+        'scores for India. Its static equivalent below keeps the underlying distribution '
+        'readable without JavaScript.</p>'
+        '<p><a href="/logbook/">Read the event-by-event logbook</a> for dates, summaries, '
+        'key entities and citations.</p>'
+        + static_event_counts_table(evs)
+        + static_vdem_table(vdem_json)
+    )
+    return static_shell("overview", body)
+
+
+def is_static_ibid(text):
+    return re.match(r"^\s*Ibid\.?\s*$", str(text or ""), re.I) is not None
+
+
+def resolve_static_ibid(n, notes):
+    chain, cur, guard = [], n, 0
+    while guard < 500:
+        guard += 1
+        text = notes.get(cur)
+        if text is None:
+            return None
+        if not is_static_ibid(text):
+            return {"target": cur, "text": text, "chain": chain}
+        chain.append(cur)
+        cur -= 1
+        if cur < 1:
+            return None
+    return None
+
+
+def static_citation_groups(raw, notes):
+    nums = []
+    for part in str(raw or "").split(";"):
+        part = part.strip()
+        if part.isdigit():
+            nums.append(int(part))
+    entries, index = [], {}
+    for n in nums:
+        text = notes.get(n)
+        missing = unresolved = False
+        resolved = None
+        if text is None:
+            key, missing = "x%d" % n, True
+        elif is_static_ibid(text):
+            resolved = resolve_static_ibid(n, notes)
+            if resolved:
+                key = "r%d" % resolved["target"]
+            else:
+                key, unresolved = "x%d" % n, True
+        else:
+            key, resolved = "r%d" % n, {"text": text}
+        if key not in index:
+            index[key] = {"nums": [], "text": resolved["text"] if resolved else None,
+                          "missing": missing, "unresolved": unresolved}
+            entries.append(index[key])
+        index[key]["nums"].append(n)
+    return nums, entries
+
+
+def render_static_citations(raw, notes):
+    nums, entries = static_citation_groups(raw, notes)
+    if not nums:
+        return '<p class="static-no-cites">No specific endnote cited in the report.</p>'
+    items = []
+    for entry in entries:
+        nums_label = ", ".join(str(n) for n in entry["nums"])
+        if entry["missing"]:
+            body = '<span class="cite-text">Citation text not present in the report endnotes.</span>'
+        elif entry["unresolved"]:
+            body = ('<span class="cite-text"><em>Ibid.</em> — refers to an endnote '
+                    'that could not be resolved.</span>')
+        else:
+            body = '<span class="cite-text">' + linkify_static(entry["text"]) + '</span>'
+        items.append('<li><span class="cite-num">[%s]</span> %s</li>' % (hesc(nums_label), body))
+    return (
+        '<details class="event-citations">'
+        '<summary>Sources &amp; citations (' + str(len(nums)) + ')</summary>'
+        '<ol class="static-cite-list">' + "".join(items) + '</ol>'
+        '</details>'
+    )
+
+
+def render_static_logbook(events, notes):
+    evs = static_events(events)
+    anchors = static_anchors(evs)
+    groups = {}
+    for rec, anchor in zip(evs, anchors):
+        year = int(rec["Date"][:4])
+        groups.setdefault(year, []).append((rec, anchor))
+    years = sorted(groups)
+    year_links = "".join('<li><a href="#event-year-%d">%d</a></li>' % (year, year)
+                         for year in years)
+    sections = []
+    for year in years:
+        items = []
+        for rec, anchor in groups[year]:
+            cat = STATIC_CATMAP.get(rec["Category"], {"plain": rec["Category"], "token": "cites"})
+            token = cat["token"]
+            badge_style = ("color:var(--c-%s-ink);background:var(--c-%s-tint);"
+                           "border-color:color-mix(in srgb, var(--c-%s) 25%%, transparent)"
+                           % (token, token, token))
+            entities = ""
+            if rec.get("Key Entities", "").strip():
+                entities = ('<p class="event-entities"><span>Key entities:</span> '
+                            + hesc(rec["Key Entities"]) + '</p>')
+            items.append(
+                '<li class="event-item"><article class="static-event" id="%s">' % hesc(anchor)
+                + '<div class="event-meta">'
+                + static_time_html(rec)
+                + '<span class="badge" style="%s">%s</span>' % (badge_style, hesc(cat["plain"]))
+                + '</div>'
+                + '<h3 class="event-title"><a class="event-anchor" href="#%s">%s</a></h3>'
+                  % (hesc(anchor), hesc(rec["Event Title"]))
+                + '<p class="event-summary">' + hesc(rec["Event Summary"]) + '</p>'
+                + entities
+                + render_static_citations(rec.get("Citation Numbers", ""), notes)
+                + '</article></li>'
+            )
+        sections.append(
+            '<section class="event-year" data-year="%d">' % year
+            + '<h2 class="event-year-title" id="event-year-%d">%d</h2>' % (year, year)
+            + '<ol role="list" class="event-items">' + "".join(items) + '</ol>'
+            + '</section>'
+        )
+    body = (
+        '<h1>Logbook</h1>'
+        '<p class="static-lede">Every event in the interactive record in chronological order, '
+        'with its date, category, key entities, summary and the report endnotes attached '
+        'to it. This page is complete HTML before JavaScript runs.</p>'
+        '<p class="event-list-count">' + str(len(evs)) + ' events</p>'
+        '<nav class="event-year-nav" aria-label="Jump to a year"><ul role="list">'
+        + year_links + '</ul></nav>'
+        + "".join(sections)
+    )
+    return static_shell("logbook", body)
+
+
+def static_fallbacks(events, notes, vdem_json):
+    return {
+        "timeline": render_static_home(events, notes),
+        "overview": render_static_overview(events, vdem_json),
+        "logbook": render_static_logbook(events, notes),
+    }
+
+
+def render_page(base, key, fallback, multi_page, embedded_packs):
+    """Fill page-specific metadata, route state and the no-JavaScript HTML."""
+    meta = PAGE_META[key]
+    canonical = BASE_URL + meta["path"]
+    replacements = {
+        "__PAGE_VIEW__": meta["view"],
+        "__PAGE_TITLE__": hesc(meta["title"]),
+        "__META_DESCRIPTION__": hesc(meta["description"]),
+        "__CANONICAL_URL__": hesc(canonical),
+        "__OG_URL__": hesc(canonical),
+        "__OG_TITLE__": hesc(meta["title"]),
+        "__OG_DESCRIPTION__": hesc(meta["description"]),
+        "__STATIC_FALLBACK__": fallback,
+        "__MULTI_PAGE__": "true" if multi_page else "false",
+        "__PAGE_DESCRIPTIONS__": json.dumps({meta["view"]: meta["description"] for meta in PAGE_META.values()},
+                                            ensure_ascii=False),
+        "__EMBEDDED_PACKS__": embedded_packs,
+    }
+    out = base
+    for token, value in replacements.items():
+        out = out.replace(token, value)
+    return out
+
+
 # --------------------------------------------------------------------- checking
 class PageParser(HTMLParser):
     """Counts the real elements of the page.
@@ -484,7 +932,10 @@ def check_output(html, problems):
     if html is None:
         return
     for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__CSV__",
-                               "__VDEM__", "__STR_EN__", "__I18N_V__", "__LANGS__", "__EMBEDDED_PACKS__"]:
+                               "__VDEM__", "__STR_EN__", "__I18N_V__", "__LANGS__", "__EMBEDDED_PACKS__",
+                               "__PAGE_VIEW__", "__PAGE_TITLE__", "__META_DESCRIPTION__",
+                               "__CANONICAL_URL__", "__OG_URL__", "__OG_TITLE__", "__OG_DESCRIPTION__",
+                               "__STATIC_FALLBACK__", "__MULTI_PAGE__", "__PAGE_DESCRIPTIONS__"]:
         if slot in html:
             problems.add("output", "placeholder %s was not filled in" % slot)
     if not html.lstrip().startswith("<!DOCTYPE html>"):
@@ -523,15 +974,17 @@ def run(check_only=False):
     used = check_references(events, notes, problems)
     vdem_json = parse_vdem(problems)
 
-    html = None
+    base_html = None
     standalone = None
+    pages = {}
     if not len(problems):
-        html = build_html(events_raw, notes, cite_meta, vdem_json, problems)
-        if html is not None:
+        base_html = build_html(events_raw, notes, cite_meta, vdem_json, problems)
+        if base_html is not None:
+            fallbacks = static_fallbacks(events, notes, vdem_json)
             # the standalone file is the whole paper in one document: fonts
             # travel inside it as data, and every advertised language pack is
             # embedded, so it opens from disk with no network at all. the
-            # hosted copy stays lean and fetches packs once per switch
+            # hosted copies stay lean and fetch packs once per switch
             packs_obj = {}
             if os.path.isdir(I18N):
                 for name in sorted(os.listdir(I18N)):
@@ -541,8 +994,13 @@ def run(check_only=False):
                         packs_obj[name[:-5]] = json.loads(read(os.path.join(I18N, name)))
                     except ValueError:
                         pass
-            standalone = html.replace("__EMBEDDED_PACKS__",
-                                      json.dumps(packs_obj, ensure_ascii=False), 1)
+            standalone = render_page(base_html, "timeline", fallbacks["timeline"], False,
+                                     json.dumps(packs_obj, ensure_ascii=False))
+            pages = {
+                "timeline": render_page(base_html, "timeline", fallbacks["timeline"], True, "{}"),
+                "overview": render_page(base_html, "overview", fallbacks["overview"], True, "{}"),
+                "logbook": render_page(base_html, "logbook", fallbacks["logbook"], True, "{}"),
+            }
             for fn in ("fraunces.woff2", "dm-sans.woff2", "jetbrains-mono.woff2"):
                 fp = os.path.join(ASSETS, fn)
                 if not os.path.isfile(fp):
@@ -560,18 +1018,25 @@ def run(check_only=False):
                     uri = "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
                 standalone = standalone.replace('src="/vdem-logo.png"', 'src="%s"' % uri)
             standalone = re.sub(r'<link rel="preload" href="/[a-z-]+\.woff2"[^>]*/>\n?', "", standalone)
-            html = html.replace("__EMBEDDED_PACKS__", "{}", 1)
-        check_output(html, problems)
         check_output(standalone, problems)
+        for key in ("timeline", "overview", "logbook"):
+            check_output(pages.get(key), problems)
 
     if len(problems):
         print("BUILD FAILED — %d problem(s):" % len(problems))
         problems.report()
         return 1
 
+    outputs = (
+        (OUT_HTML, standalone),
+        (PUBLIC_HTML, pages.get("timeline")),
+        (PUBLIC_OVERVIEW_HTML, pages.get("overview")),
+        (PUBLIC_LOGBOOK_HTML, pages.get("logbook")),
+    )
+
     if check_only:
         stale = []
-        for path, body in ((OUT_HTML, standalone), (PUBLIC_HTML, html)):
+        for path, body in outputs:
             if not os.path.exists(path):
                 stale.append("%s is missing" % os.path.relpath(path, ROOT))
             elif read(path) != body:
@@ -595,22 +1060,24 @@ def run(check_only=False):
         problems.report()
         return 1
 
-    atomic_write(OUT_HTML, standalone)
+    for path, body in outputs:
+        if body is None:
+            continue
+        directory = os.path.dirname(path)
+        if not os.path.isdir(directory):
+            os.makedirs(directory)
+        atomic_write(path, body)
     atomic_write(OUT_MD, md)
-    # the Worker serves public/ — keep the deploy copy in step with the page
-    if not os.path.isdir(os.path.dirname(PUBLIC_HTML)):
-        os.makedirs(os.path.dirname(PUBLIC_HTML))
-    atomic_write(PUBLIC_HTML, html)
     # brand assets (favicon, OG image) are committed under build/assets and
     # served from the site root alongside index.html
     if os.path.isdir(ASSETS):
         for name in sorted(os.listdir(ASSETS)):
             src = os.path.join(ASSETS, name)
             if os.path.isfile(src):
-                shutil.copyfile(src, os.path.join(os.path.dirname(PUBLIC_HTML), name))
+                shutil.copyfile(src, os.path.join(PUBLIC_DIR, name))
     # language packs are served from /i18n/ and fetched once per switch
     if os.path.isdir(I18N):
-        pack_dir = os.path.join(os.path.dirname(PUBLIC_HTML), "i18n")
+        pack_dir = os.path.join(PUBLIC_DIR, "i18n")
         if not os.path.isdir(pack_dir):
             os.makedirs(pack_dir)
         for name in sorted(os.listdir(I18N)):
@@ -618,9 +1085,11 @@ def run(check_only=False):
             if name == "strings.en.json" or not name.endswith(".json") or not os.path.isfile(src):
                 continue
             shutil.copyfile(src, os.path.join(pack_dir, name))
-    print("wrote %s (%d bytes)" % (os.path.relpath(OUT_HTML, ROOT), len(html)))
+    print("wrote %s (%d bytes)" % (os.path.relpath(OUT_HTML, ROOT), len(standalone)))
     print("wrote %s (%d events)" % (os.path.relpath(OUT_MD, ROOT), len(events)))
-    print("wrote %s (the copy the Worker serves)" % os.path.relpath(PUBLIC_HTML, ROOT))
+    for path, body in outputs[1:]:
+        print("wrote %s (%d bytes, the copy the Worker serves)"
+              % (os.path.relpath(path, ROOT), len(body)))
     print("      %d endnotes, %d of them cited by %d events"
           % (len(notes), len(used), sum(1 for e in events if e["Citation Numbers"].strip())))
     return 0
