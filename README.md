@@ -18,10 +18,12 @@ pattern — the sheer accumulation of it, year after year — lands all at once.
   backsliding as one continuous canvas, chronological by default
 - **Read it in your own order** — start in 2014 by default, or turn time
   around in the options menu; the timeline keeps your place and remembers the choice
-- **Read closely** — 202 events, each with its date, the institutions involved,
+- **Read closely** — 204 events, each with its date, the institutions involved,
   and a summary drawn from the report
 - **Follow the evidence** — every claim carries the report's own endnotes:
-  458 citations, each linking to its primary source
+  458 citations, each linking to its primary source. Events after the report's
+  publication carry endnotes 459 onward, written by this project in the
+  report's citation style
 - **Read it in your language** — English, हिन्दी, বাংলা, தமிழ், తెలుగు, मराठी,
   ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, অসমীয়া and اردو
 - **Carry it offline** — `hrw_india_timeline.html` in this repository is the
