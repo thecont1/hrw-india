@@ -19,7 +19,11 @@ React replaces that first render with the interactive application when it
 starts. The structured data deliberately keeps the entities distinct: Mahesh
 Shantaram is the creator and publisher of the independent timeline, while
 Human Rights Watch and V-Dem are represented only as the sources on which it
-is based. Everything else —
+is based. The same build also emits the machine-readable data endpoints under
+`public/data/` — the facts-only events dataset and the verbatim endnotes
+dataset as JSON, plus a short standalone documentation page — so researchers
+and agents can consume the record without scraping or JavaScript. Everything
+else —
 layout, swimlanes, search, i18n, the citations directory — is plain JavaScript
 in `build/app.js` running against the embedded data. No D3, no bundler, no
 network dependency at runtime.
@@ -46,6 +50,9 @@ build/
   vdem_extract.py          regenerates src/data/vdemIndia.json from the V-Dem CSV
   app.html                 the page template with __SLOT__ placeholders
   app.js                   the entire application
+  data.html                the standalone /data/ documentation page template —
+                           deliberately outside the React app: a few KB of
+                           semantic HTML for machines and researchers
   og.html                  OpenGraph image source (1200×630) — render it in
                            a browser and save the capture as assets/og.png
   assets/                  files served from the site root — favicon.svg + PNG
@@ -100,6 +107,13 @@ includes:
   meta, independent-project `og:site_name`, one parseable JSON-LD graph with
   unique entity ids, correct creator/publisher and social attribution, page
   URLs matching their canonical URLs, and a complete contiguous logbook `ItemList`
+- data endpoint integrity — both JSON files parse; counts match the sources;
+  event ids are exactly the logbook anchors in order; records carry only the
+  documented fields (no summaries, ever); every ibid resolves to the right
+  target; endnote text is verbatim; no time-dependent keys exist anywhere
+  (they would break byte-deterministic `--check`); the `/data/` page fills
+  every slot, links both endpoints and carries its canonical; `_headers`
+  allows cross-origin access to `/data/*`
 - unbalanced or missing script elements in the output; the application
   JavaScript itself is syntax-checked with `node --check` when node is present
 - `--check` drift detection — committed outputs are compared against a fresh
@@ -128,6 +142,32 @@ pack URLs are root-relative because Overview and Logbook live in directories.
 
 `hrw_india_timeline.md` is the event table for spreadsheet and plotting use,
 normalized so embedded newlines and pipes can't corrupt the grid.
+
+### Machine-readable data endpoints
+
+`public/data/` publishes the record in structured form, served by the Worker as
+static assets with `Access-Control-Allow-Origin: *` and a one-hour cache
+lifetime (the `/data/*` block in `build/assets/_headers`):
+
+| endpoint | contents | license |
+|---|---|---|
+| `/data/` | the documentation page — a standalone template, not part of the React app | — |
+| `/data/timeline.json` | the post-crop events as structured facts | CC BY-SA 4.0 |
+| `/data/citations.json` | the report endnotes, verbatim, with ibid resolution and extracted URLs | CC BY-NC-ND 3.0 US |
+
+The licensing split is deliberate and load-bearing. `timeline.json` carries
+facts only — dates, titles, categories, entity arrays, endnote references —
+because facts are not copyrightable, and the compilation is the project's own
+editorial work. **Event summaries are never in the data**: measured against the
+report corpus they are condensations of Human Rights Watch's expression
+(median 17-word verbatim runs), CC BY-NC-ND grants no adaptation rights, and
+you cannot license what you do not own. `citations.json` is the opposite case:
+verbatim, unmodified redistribution is exactly what the license permits, so the
+endnotes travel unchanged with their original numbering, `usageInfo` pointing
+at HRW's permissions page. Every event `id` is byte-identical to its anchor in
+the logbook page — reuse `static_anchors(static_events(events))` or the join
+breaks — and every ibid entry carries `resolvesTo`, pre-walked through chains.
+Nothing time-dependent may enter either file: `--check` byte-compares them.
 
 ## The application
 
@@ -496,4 +536,10 @@ attribution in the options menu. Both committed V-Dem files —
 `src/data/vdemIndia.json` — carry these terms: the extract is distributed
 under CC BY-SA 4.0, and any derivative product must use the same terms.
 React and htm carry their MIT licenses inside the embedded file.
-Interactive timeline © Mahesh Shantaram.
+Interactive timeline © Mahesh Shantaram. The published events dataset
+(`/data/timeline.json`) is licensed CC BY-SA 4.0 as the project's own factual
+compilation; the published endnotes (`/data/citations.json`) remain © Human
+Rights Watch under CC BY-NC-ND 3.0 US, reproduced verbatim. Event summaries
+are condensed from the report's expression, are not licensed for adaptation,
+and are therefore never redistributed in machine-readable form — see
+"Machine-readable data endpoints" above.
