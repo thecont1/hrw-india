@@ -168,6 +168,12 @@ at HRW's permissions page. Every event `id` is byte-identical to its anchor in
 the logbook page — reuse `static_anchors(static_events(events))` or the join
 breaks — and every ibid entry carries `resolvesTo`, pre-walked through chains.
 Nothing time-dependent may enter either file: `--check` byte-compares them.
+The same anchors reach the interactive runtime through `static_anchor_ids`,
+embedded as `__EVENT_ANCHORS__`: each interactive event `<li>` carries its
+published anchor as its `id`, and the logbook view re-resolves an initial URL
+fragment after mounting, so deep links survive the React handover. The map is
+keyed by CSV row, never by display text, so display-language switches cannot
+perturb it.
 
 ## The application
 

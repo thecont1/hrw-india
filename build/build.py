@@ -155,6 +155,8 @@ def parse_events(problems):
             problems.add(where, "has %d fields, expected %d" % (len(r), len(EVENT_COLUMNS)))
             continue
         rec = dict(zip(EVENT_COLUMNS, r))
+        for col in ("Date", "Date Precision", "Category"):
+            rec[col] = rec[col].strip()
         m = DATE_RE.match(rec["Date"].strip())
         if not m:
             problems.add(where, "date %r is not YYYY-MM-DD" % rec["Date"])
@@ -357,7 +359,7 @@ def parse_vdem(problems):
     return json.dumps(doc, ensure_ascii=False, sort_keys=True)
 
 
-def build_html(events_raw, notes, cite_meta, vdem_json, problems):
+def build_html(events, events_raw, notes, cite_meta, vdem_json, problems):
     """Assemble the single-file page from the template, the vendored assets and the data."""
     if not os.path.exists(TEMPLATE):
         problems.add("build", "missing template %s" % TEMPLATE)
@@ -449,12 +451,19 @@ def build_html(events_raw, notes, cite_meta, vdem_json, problems):
     if "</scr" in cite_events_json.lower():
         problems.add("build", "the citation events contain '</scr'")
 
+    # the interactive logbook deep-links exactly like the static one: every
+    # runtime event id joins to the same anchor the published JSON advertises
+    anchor_ids_json = json.dumps(static_anchor_ids(events), ensure_ascii=False)
+    if "</scr" in anchor_ids_json.lower():
+        problems.add("build", "the event anchor map contains '</scr'")
+
     out = template
     for slot, body in assets.items():
         out = out.replace(slot, body, 1)
     out = out.replace("__APP__", app, 1)
     out = out.replace("__CITATIONS__", cites_json, 1)
     out = out.replace("__CITE_EVENTS__", cite_events_json, 1)
+    out = out.replace("__EVENT_ANCHORS__", anchor_ids_json, 1)
     out = out.replace("__CSV__", events_raw, 1)
     out = out.replace("__VDEM__", vdem_json, 1)
     out = out.replace("__STR_EN__", strings_json, 1)
@@ -517,14 +526,30 @@ MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
 STATIC_URL_RE = re.compile(r"https?://[^\s<>\"”]+")
 
 
-def static_events(events):
-    """Events in the interactive record: real events at or after the timeline crop."""
+def static_events_indexed(events):
+    """The interactive record as (source row index, record) pairs, in display order."""
     chosen = []
     for i, rec in enumerate(events):
         if rec["Date"] >= MIN_DATE:
             chosen.append((rec["Date"], i, rec))
     chosen.sort()
-    return [rec for _, _, rec in chosen]
+    return [(i, rec) for _, i, rec in chosen]
+
+
+def static_events(events):
+    """Events in the interactive record: real events at or after the timeline crop."""
+    return [rec for _, rec in static_events_indexed(events)]
+
+
+def static_anchor_ids(events):
+    """Interactive event id ("e<csv row>") to logbook anchor, for the embedded runtime.
+
+    The app indexes its parsed rows from 1 (the header row is 0), so the source
+    row at Python index i carries the runtime id "e" + str(i + 1).
+    """
+    pairs = static_events_indexed(events)
+    anchors = static_anchors([rec for _, rec in pairs])
+    return {"e%d" % (i + 1): anchor for (i, _), anchor in zip(pairs, anchors)}
 
 
 def json_for_script(value, indent=None):
@@ -833,13 +858,20 @@ def static_anchor_date(rec):
 
 def static_anchors(events):
     """Stable, human-readable event anchors, unique within the logbook."""
-    seen = {}
+    counts = {}
+    used = set()
     out = []
     for rec in events:
         base = "event-%s-%s" % (static_anchor_date(rec), slugify(rec["Event Title"]))
-        n = seen.get(base, 0) + 1
-        seen[base] = n
-        out.append(base if n == 1 else "%s-%d" % (base, n))
+        n = counts.get(base, 0) + 1
+        counts[base] = n
+        candidate = base if n == 1 else "%s-%d" % (base, n)
+        while candidate in used:
+            n += 1
+            counts[base] = n
+            candidate = "%s-%d" % (base, n)
+        used.add(candidate)
+        out.append(candidate)
     return out
 
 
@@ -1640,7 +1672,7 @@ def check_output(html, problems):
     """The built page must be complete and syntactically valid."""
     if html is None:
         return
-    for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__CSV__",
+    for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__EVENT_ANCHORS__", "__CSV__",
                                "__VDEM__", "__STR_EN__", "__I18N_V__", "__LANGS__", "__EMBEDDED_PACKS__",
                                "__PAGE_VIEW__", "__PAGE_TITLE__", "__META_DESCRIPTION__",
                                "__CANONICAL_URL__", "__OG_URL__", "__OG_TITLE__", "__OG_DESCRIPTION__",
@@ -1701,7 +1733,7 @@ def run(check_only=False):
     standalone = None
     pages = {}
     if not len(problems):
-        base_html = build_html(events_raw, notes, cite_meta, vdem_json, problems)
+        base_html = build_html(events, events_raw, notes, cite_meta, vdem_json, problems)
         if base_html is not None:
             fallbacks = static_fallbacks(events, notes, vdem_json)
             jsonld_graphs, jsonld_nodes = structured_data(events)
@@ -1718,7 +1750,10 @@ def run(check_only=False):
                         packs_obj[name[:-5]] = json.loads(read(os.path.join(I18N, name)))
                     except ValueError:
                         pass
-            standalone = render_page(base_html, "timeline", fallbacks["timeline"], False,
+            # under file:// every root-relative link in the fallback is broken, so
+            # the standalone points its navigation and content links at the hosted site
+            standalone_fallback = fallbacks["timeline"].replace('href="/', 'href="' + BASE_URL + '/')
+            standalone = render_page(base_html, "timeline", standalone_fallback, False,
                                      json_for_script(packs_obj), jsonld_graphs["timeline"], jsonld_nodes)
             pages = {
                 "timeline": render_page(base_html, "timeline", fallbacks["timeline"], True, "{}",
