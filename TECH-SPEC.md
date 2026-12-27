@@ -6,14 +6,27 @@ How the timeline is built, verified and deployed. For the project itself, see
 ## Architecture in one paragraph
 
 There is no app server and no framework runtime beyond what ships inside the
-page. The deliverable is a **generated static HTML file**: a Python build reads
+page. The deliverables are **generated static HTML files**: a Python build reads
 two source CSVs, validates them hard, and stamps out the timeline by filling a
 template with the vendored React 18 + htm runtime, the application code, the
 data, the fonts, and — in the standalone variant — all twelve translation
-packs. The same build produces the lean hosted copy that the Cloudflare Worker
-serves. Everything else — layout, swimlanes, search, i18n, the citations
-directory — is plain JavaScript in `build/app.js` running against the embedded
-data. No D3, no bundler, no network dependency at runtime.
+packs. The same build produces the lean hosted entry pages that the Cloudflare
+Worker serves: `/` for the interactive timeline, `/overview/` for the overview,
+and `/logbook/` for the chronological register. Each hosted page carries
+meaningful semantic HTML inside `#root` before JavaScript runs, plus its own
+title, description, canonical URL, OpenGraph URL and schema.org JSON-LD graph;
+React replaces that first render with the interactive application when it
+starts. The structured data deliberately keeps the entities distinct: Mahesh
+Shantaram is the creator and publisher of the independent timeline, while
+Human Rights Watch and V-Dem are represented only as the sources on which it
+is based. The same build also emits the machine-readable data endpoints under
+`public/data/` — the facts-only events dataset and the verbatim endnotes
+dataset as JSON, plus a short standalone documentation page — so researchers
+and agents can consume the record without scraping or JavaScript. Everything
+else —
+layout, swimlanes, search, i18n, the citations directory — is plain JavaScript
+in `build/app.js` running against the embedded data. No D3, no bundler, no
+network dependency at runtime.
 
 **Never hand-edit the generated files** — `hrw_india_timeline.html`,
 `hrw_india_timeline.md` and everything in `public/` are overwritten on every
@@ -37,6 +50,9 @@ build/
   vdem_extract.py          regenerates src/data/vdemIndia.json from the V-Dem CSV
   app.html                 the page template with __SLOT__ placeholders
   app.js                   the entire application
+  data.html                the standalone /data/ documentation page template —
+                           deliberately outside the React app: a few KB of
+                           semantic HTML for machines and researchers
   og.html                  OpenGraph image source (1200×630) — render it in
                            a browser and save the capture as assets/og.png
   assets/                  files served from the site root — favicon.svg + PNG
@@ -64,7 +80,7 @@ anti-hallucination guard.
 ## The build
 
 ```
-python3 build/build.py          # write hrw_india_timeline.html + public/index.html + .md
+python3 build/build.py          # write hrw_india_timeline.html + public/ entry pages + .md
 python3 build/build.py --check  # validate everything, write nothing, fail on stale outputs
 python3 build/build.py --watch  # rebuild when a source CSV changes
 python3 build/vdem_extract.py   # regenerate src/data/vdemIndia.json from the V-Dem CSV
@@ -87,6 +103,17 @@ includes:
   series present with its variable id and label, scores inside [0, 1],
   consecutive years with no gaps
 - sources containing `</script`, which would break the page
+- metadata and structured-data integrity — exactly one canonical link, author
+  meta, independent-project `og:site_name`, one parseable JSON-LD graph with
+  unique entity ids, correct creator/publisher and social attribution, page
+  URLs matching their canonical URLs, and a complete contiguous logbook `ItemList`
+- data endpoint integrity — both JSON files parse; counts match the sources;
+  event ids are exactly the logbook anchors in order; records carry only the
+  documented fields (no summaries, ever); every ibid resolves to the right
+  target; endnote text is verbatim; no time-dependent keys exist anywhere
+  (they would break byte-deterministic `--check`); the `/data/` page fills
+  every slot, links both endpoints and carries its canonical; `_headers`
+  allows cross-origin access to `/data/*`
 - unbalanced or missing script elements in the output; the application
   JavaScript itself is syntax-checked with `node --check` when node is present
 - `--check` drift detection — committed outputs are compared against a fresh
@@ -95,22 +122,58 @@ includes:
 Output is written through a temporary file and moved into place atomically, so
 an interrupted run can never leave a truncated page.
 
-### Two output variants from one template
+### Output variants from one template
 
-| | `hrw_india_timeline.html` | `public/index.html` |
+| | `hrw_india_timeline.html` | `public/index.html`, `public/overview/index.html`, `public/logbook/index.html` |
 |---|---|---|
-| purpose | the portable artifact | what the Worker serves |
+| purpose | the portable artifact | the three hosted entry pages |
+| routing | inline view state only | real canonical URLs, then client-side navigation |
+| view control | radio-style buttons | crawlable links enhanced with `pushState`/`popstate` |
 | fonts | embedded as base64 data URIs | root-relative files, preloaded |
-| language packs | all 12 embedded in `__EMBEDDED_PACKS__` | fetched once per switch from `i18n/` |
-| size | ~3.2 MB | ~0.5 MB |
+| language packs | all 12 embedded in `__EMBEDDED_PACKS__` | fetched once per switch from `/i18n/` |
+| static first render | timeline introduction | per-page introduction, tables, or the complete logbook |
+| structured data | timeline graph only | page-specific graph, updated again during client-side navigation |
 
 `loadLang` checks the embedded table before touching the network, so the
-standalone file genuinely opens from disk in every language.
+standalone file genuinely opens from disk in every language. Hosted language
+pack URLs are root-relative because Overview and Logbook live in directories.
 
 ### Markdown export
 
 `hrw_india_timeline.md` is the event table for spreadsheet and plotting use,
 normalized so embedded newlines and pipes can't corrupt the grid.
+
+### Machine-readable data endpoints
+
+`public/data/` publishes the record in structured form, served by the Worker as
+static assets with `Access-Control-Allow-Origin: *` and a one-hour cache
+lifetime (the `/data/*` block in `build/assets/_headers`):
+
+| endpoint | contents | license |
+|---|---|---|
+| `/data/` | the documentation page — a standalone template, not part of the React app | — |
+| `/data/timeline.json` | the post-crop events as structured facts | CC BY-SA 4.0 |
+| `/data/citations.json` | the report endnotes, verbatim, with ibid resolution and extracted URLs | CC BY-NC-ND 3.0 US |
+
+The licensing split is deliberate and load-bearing. `timeline.json` carries
+facts only — dates, titles, categories, entity arrays, endnote references —
+because facts are not copyrightable, and the compilation is the project's own
+editorial work. **Event summaries are never in the data**: measured against the
+report corpus they are condensations of Human Rights Watch's expression
+(median 17-word verbatim runs), CC BY-NC-ND grants no adaptation rights, and
+you cannot license what you do not own. `citations.json` is the opposite case:
+verbatim, unmodified redistribution is exactly what the license permits, so the
+endnotes travel unchanged with their original numbering, `usageInfo` pointing
+at HRW's permissions page. Every event `id` is byte-identical to its anchor in
+the logbook page — reuse `static_anchors(static_events(events))` or the join
+breaks — and every ibid entry carries `resolvesTo`, pre-walked through chains.
+Nothing time-dependent may enter either file: `--check` byte-compares them.
+The same anchors reach the interactive runtime through `static_anchor_ids`,
+embedded as `__EVENT_ANCHORS__`: each interactive event `<li>` carries its
+published anchor as its `id`, and the logbook view re-resolves an initial URL
+fragment after mounting, so deep links survive the React handover. The map is
+keyed by CSV row, never by display text, so display-language switches cannot
+perturb it.
 
 ## The application
 
@@ -450,9 +513,11 @@ code.
 ## Verifying changes
 
 1. `python3 build/build.py --check` — sources clean, outputs fresh
-2. serve locally (`python3 -m http.server 8792` in `public/`) and exercise the
-   page at 390 / 800 / 1000 / 1280 px widths, in English and Urdu, with the
-   rail fold, the citations cover, and keyboard-only search
+2. serve locally (`python3 -m http.server 8792` in `public/`) and exercise `/`,
+   `/overview/` and `/logbook/` at 390 / 800 / 1000 / 1280 px widths, in
+   English and Urdu, with the rail fold, the citations cover, and keyboard-only
+   search. Test each route with JavaScript disabled and enabled, direct loads,
+   client-side view navigation, browser back/forward, and the standalone file
 3. for direction work, exercise both time directions in English and Urdu: the
    opening end holds the right year, the axis positions are identical across
    languages, a switch keeps the same month under the eye, the choice survives
@@ -477,4 +542,11 @@ attribution in the options menu. Both committed V-Dem files —
 `src/data/vdemIndia.json` — carry these terms: the extract is distributed
 under CC BY-SA 4.0, and any derivative product must use the same terms.
 React and htm carry their MIT licenses inside the embedded file.
-Interactive timeline © Mahesh Shantaram.
+Interactive timeline © Mahesh Shantaram. The published events dataset
+(`/data/timeline.json`) is licensed CC BY-SA 4.0 as the project's own factual
+compilation; the published endnotes (`/data/citations.json`) remain © Human
+Rights Watch under CC BY-NC-ND 3.0 US, reproduced verbatim. Event summaries
+are condensed from the report's expression and are not licensed for
+adaptation, so `/data/timeline.json` excludes them — see "Machine-readable
+data endpoints" above. They do remain in the Markdown export and in the
+source CSV embedded in the standalone HTML, which mirror the source table.

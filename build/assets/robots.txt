@@ -1,0 +1,17 @@
+# hrw.thecontrarian.in
+# Public content: responsible crawlers are welcome by default.
+User-agent: *
+Allow: /
+
+# Explicitly document access for crawlers used by AI search experiences.
+# Training and other AI-use policies can be added separately if desired.
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+Sitemap: https://hrw.thecontrarian.in/sitemap.xml

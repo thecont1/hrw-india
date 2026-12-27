@@ -1,24 +1,34 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-page-view="__PAGE_VIEW__" data-static-fallback="true">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>India's Authoritarian Playbook — Interactive Timeline | Human Rights Watch</title>
-<meta name="description" content="An interactive timeline of the events documented in Human Rights Watch's report “So What's This Democracy We're Talking About?”, tracing India's authoritarian turn from 2014 to 2026." />
+<title>__PAGE_TITLE__</title>
+<meta name="description" content="__META_DESCRIPTION__" />
+<meta name="author" content="Mahesh Shantaram" />
+<link rel="author" href="https://thecontrarian.in/" />
+<link rel="canonical" href="__CANONICAL_URL__" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
 <link rel="icon" href="/favicon-512.png" sizes="512x512" type="image/png" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="Human Rights Watch" />
-<meta property="og:title" content="So What's This Democracy We're Talking About? — Interactive Timeline" />
-<meta property="og:description" content="An interactive timeline of the events documented in Human Rights Watch's report on India's authoritarian turn, 2014–2026." />
-<meta property="og:url" content="https://hrw.thecontrarian.in/" />
+<meta property="og:site_name" content="India's Authoritarian Playbook Timeline" />
+<meta property="og:title" content="__OG_TITLE__" />
+<meta property="og:description" content="__OG_DESCRIPTION__" />
+<meta property="og:url" content="__OG_URL__" />
 <meta property="og:image" content="https://hrw.thecontrarian.in/og.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="So What's This Democracy We're Talking About? — Human Rights Watch" />
+<meta property="og:image:alt" content="__OG_IMAGE_ALT__" />
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@thecontrarian" />
+<meta name="twitter:creator" content="@thecontrarian" />
+<meta name="twitter:title" content="__OG_TITLE__" />
+<meta name="twitter:description" content="__OG_DESCRIPTION__" />
+<meta name="twitter:image" content="https://hrw.thecontrarian.in/og.png" />
+<meta name="twitter:image:alt" content="__OG_IMAGE_ALT__" />
+<script type="application/ld+json" id="structured-data">__PAGE_JSONLD__</script>
 <script>
 try {
   var t = localStorage.getItem("hrw-theme");
@@ -36,11 +46,15 @@ try {
   document.documentElement.setAttribute("data-time", d === "back" ? "back" : "fwd");
 } catch (e) { document.documentElement.setAttribute("data-time", "fwd"); }
 try {
+  var pageView = document.documentElement.getAttribute("data-page-view") || "timeline";
+  var multiPage = __MULTI_PAGE__;
   var savedView = localStorage.getItem("hrw-view");
-  document.documentElement.setAttribute("data-view", savedView === "list" || savedView === "register" ? "register" : "timeline");
+  var initialView = multiPage ? pageView : (savedView === "list" || savedView === "register" ? "register" : "timeline");
+  if (initialView !== "timeline" && initialView !== "overview" && initialView !== "register") initialView = "timeline";
+  document.documentElement.setAttribute("data-view", initialView);
   var seenOpening = localStorage.getItem("hrw-opening-seen") === "1";
   var reduceOpening = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var opening = !seenOpening && !reduceOpening && savedView !== "list" && savedView !== "register" && savedView !== "overview";
+  var opening = !seenOpening && !reduceOpening && initialView === "timeline";
   document.documentElement.setAttribute("data-opening", opening ? "pending" : "off");
 } catch (e) { document.documentElement.setAttribute("data-view", "timeline"); document.documentElement.setAttribute("data-opening", "off"); }
 </script>
@@ -92,6 +106,7 @@ __FONTS__
     --t-read:1.0625rem;   /* 17.0px — long-form reading (drawer summary)  */
     --t-sub:1.25rem;      /* 20.0px — sub-headings                        */
     --t-lead:1.5rem;      /* 24.0px — the masthead                        */
+    --t-display:2.35rem;  /* 37.6px — static page h1                      */
     /* spacing scale — every structural gap comes from here */
     --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px;
     /* motion */
@@ -244,7 +259,7 @@ __FONTS__
   .mmenu-list>li{display:inline-block;margin:0;padding:0}
   .mmenu-link{display:inline-block;padding:11px 8px;margin:2px 0;border:0;background:none;
     font-family:var(--label);font-size:var(--t-body);font-weight:500;line-height:1.25;
-    color:var(--ink-2);text-align:start;cursor:pointer;border-radius:6px}
+    color:var(--ink-2);text-align:start;cursor:pointer;border-radius:6px;text-decoration:none}
   .mmenu-link:hover{background:var(--paper-2);color:var(--ink)}
   .mmenu-link:focus-visible{outline:2px solid var(--hrw);outline-offset:-2px}
   .mmenu-link.active{color:var(--hrw);font-weight:700}
@@ -350,7 +365,8 @@ __FONTS__
     font-size:var(--t-cap);letter-spacing:.02em}
   .view-switch .reset-btn:first-child{margin-left:0;border-radius:6px 0 0 6px}
   .view-switch .reset-btn:last-child{border-radius:0 6px 6px 0}
-  .view-switch .reset-btn[aria-checked="true"]{position:relative;z-index:1;background:var(--hrw);
+  .view-switch a.reset-btn{text-decoration:none}
+  .view-switch .reset-btn[aria-checked="true"],.view-switch .reset-btn[aria-current="page"]{position:relative;z-index:1;background:var(--hrw);
     border-color:var(--hrw);color:var(--paper)}
   /* fixed width sized to the longest localized label — tamil கருப்பு-வெள்ளை
      measures 105px at this font size, plus slack for cross-platform font
@@ -839,7 +855,8 @@ __FONTS__
   .event-year-title{margin:0 0 var(--s-3);font-family:var(--serif);font-size:var(--t-lead);line-height:1.3;
     scroll-margin-top:calc(var(--header-h) + var(--s-4))}
   .event-items{margin:0;padding:0;list-style:none}
-  .event-item{padding:var(--s-5) 0;border-top:1px solid var(--rule)}
+  .event-item{padding:var(--s-5) 0;border-top:1px solid var(--rule);
+    scroll-margin-top:calc(var(--header-h) + var(--s-4))}
   .event-item.selected{background:linear-gradient(90deg,var(--hrw-veil),transparent)}
   .event-meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-2) var(--s-3);margin-bottom:var(--s-2)}
   .event-time{font-family:var(--mono);font-size:var(--t-cap);font-weight:600;color:var(--ink-2)}
@@ -849,6 +866,77 @@ __FONTS__
   .event-open:hover{color:var(--hrw);text-decoration:underline;text-underline-offset:3px}
   .event-summary{margin:0;max-width:70ch;color:var(--ink);font-size:var(--t-read);line-height:1.75;overflow-wrap:anywhere}
   #timeline-content{scroll-margin-top:var(--header-h)}
+
+  /* ---------- static first render ----------
+     every hosted page carries its meaningful HTML inside #root before the
+     React runtime starts. React replaces it on load; with JavaScript absent
+     the attribute remains and the document itself stays scrollable. */
+  html[data-static-fallback] body{height:auto;min-height:100%;overflow:auto}
+  html[data-static-fallback] #root{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+  .static-fallback{min-height:100vh;background:var(--paper);color:var(--ink);
+    font-size:var(--t-body);line-height:1.6}
+  .static-header{max-width:78ch;margin:0 auto;padding:var(--s-4) var(--s-5) 0;
+    display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap}
+  .static-kicker{margin:0;padding:var(--s-3) 0;font-family:var(--label);font-size:var(--t-cap);font-weight:700;
+    letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3)}
+  .static-nav ul{display:flex;flex-wrap:wrap;gap:var(--s-2);margin:0;padding:0;list-style:none}
+  .static-nav-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+    padding:var(--s-2) var(--s-3);border:1px solid var(--rule-2);border-radius:6px;color:var(--ink-2);
+    font-family:var(--label);font-size:var(--t-small);font-weight:700;text-decoration:none}
+  .static-nav-link:hover{background:var(--paper-2);color:var(--ink);border-color:var(--ink-3)}
+  .static-nav-link:focus-visible{outline:2px solid var(--hrw);outline-offset:2px}
+  .static-nav-link.active{background:var(--hrw);border-color:var(--hrw);color:var(--paper)}
+  .static-main{max-width:78ch;margin:0 auto;padding:var(--s-5)}
+  .static-main h1{margin:0 0 var(--s-3);font-family:var(--serif);font-size:var(--t-display);line-height:1.15;
+    letter-spacing:-.02em;color:var(--ink)}
+  .static-main h2{margin:var(--s-6) 0 var(--s-3);font-family:var(--serif);font-size:var(--t-lead);
+    line-height:1.3;color:var(--ink)}
+  .static-lede{margin:0 0 var(--s-4);max-width:72ch;font-size:var(--t-body);line-height:1.7;color:var(--ink-2)}
+  .static-main p{max-width:74ch}
+  .static-main a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:2px}
+  .static-facts{display:flex;flex-wrap:wrap;gap:var(--s-3);margin:var(--s-4) 0 var(--s-5);padding:0;list-style:none}
+  .static-facts strong{font-family:var(--mono);font-size:var(--t-lead);line-height:1;color:var(--ink)}
+  .static-actions{display:flex;flex-wrap:wrap;gap:var(--s-3);margin:var(--s-5) 0}
+  .static-actions a{display:inline-flex;align-items:center;min-height:44px;padding:var(--s-2) var(--s-4);border-radius:6px;
+    font-weight:700;text-decoration:none}
+  .static-primary{background:var(--ink);color:var(--paper)!important;border:1px solid var(--ink)}
+  .static-secondary{border:1px solid var(--rule-2);color:var(--ink-2)!important;background:transparent}
+  .static-note{font-size:var(--t-small);color:var(--ink-3)}
+  .static-table-wrap{margin:var(--s-4) 0 var(--s-6);overflow-x:auto;border:1px solid var(--rule);border-radius:8px}
+  .static-table-wrap:focus-visible{outline:2px solid var(--hrw);outline-offset:2px}
+  .static-table{width:100%;min-width:760px;border-collapse:collapse;font-size:var(--t-small);line-height:1.45}
+  .static-table caption{padding:var(--s-3) var(--s-4);text-align:left;font-weight:700;color:var(--ink);background:var(--paper-2)}
+  .static-table th,.static-table td{padding:var(--s-2) var(--s-3);border-top:1px solid var(--rule);text-align:right;
+    font-variant-numeric:tabular-nums}
+  .static-table th:first-child,.static-table td:first-child{text-align:left}
+  .static-table thead th{position:sticky;top:0;background:var(--paper);color:var(--ink-2);font-family:var(--label);
+    font-size:var(--t-cap);letter-spacing:.03em;vertical-align:bottom}
+  .static-table tbody tr:nth-child(even){background:var(--paper-2)}
+  .static-total{font-weight:700;color:var(--ink)}
+  .event-anchor{color:inherit;text-decoration:none}
+  .event-anchor:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  .event-anchor:focus-visible{outline:2px solid var(--hrw);outline-offset:3px}
+  .event-entities{margin:var(--s-2) 0 0;color:var(--ink-2);font-size:var(--t-small)}
+  .event-entities span{font-weight:700;color:var(--ink-3)}
+  .event-citations{margin-top:var(--s-3);font-size:var(--t-small)}
+  .event-citations summary{min-height:32px;cursor:pointer;color:var(--ink-2);font-weight:700}
+  .event-citations summary:focus-visible{outline:2px solid var(--hrw);outline-offset:3px}
+  .static-cite-list{margin:var(--s-2) 0 0;padding-inline-start:1.5rem;color:var(--ink-2)}
+  .static-cite-list li{margin:0 0 var(--s-2);line-height:1.6}
+  .cite-num{font-family:var(--mono);font-size:var(--t-micro);font-weight:700;color:var(--ink-3)}
+  .static-cite-link{overflow-wrap:anywhere}
+  .static-no-cites{margin:var(--s-2) 0 0;color:var(--ink-3);font-size:var(--t-small);font-style:italic}
+  .static-footer{max-width:78ch;margin:0 auto;padding:var(--s-5);border-top:1px solid var(--rule);
+    color:var(--ink-3);font-size:var(--t-small)}
+  .static-footer p{margin:0 0 var(--s-2);max-width:74ch}
+  /* the one place HRW blue still speaks: attribution back to the source */
+  .static-footer a{color:var(--hrw);text-decoration-thickness:1px;text-underline-offset:2px}
+  @media (max-width:640px){
+    .static-header{display:block}
+    .static-nav{margin-top:var(--s-3)}
+    .static-main{padding:var(--s-4) var(--s-3);--t-display:2rem}
+    .static-footer{padding:var(--s-4) var(--s-3)}
+  }
 
   /* the overview's margin is a desktop luxury. on tablets and large phones
      turned sideways it narrows, but the label column never disappears */
@@ -1032,7 +1120,7 @@ __FONTS__
     .rail,.rail::before,.rail .rail-text,.rail .rail-caret,.rail .rail-foot{transition:none}
   }
   @media (forced-colors:active){
-    .view-switch .reset-btn[aria-checked="true"],.mmenu-link.active{background:Highlight;color:HighlightText}
+    .view-switch .reset-btn[aria-checked="true"],.view-switch .reset-btn[aria-current="page"],.mmenu-link.active{background:Highlight;color:HighlightText}
     .event-item.selected{background:Canvas;outline:2px solid Highlight;outline-offset:-2px}
     .dd-item.active,.sr-item.active{outline:2px solid Highlight;outline-offset:-2px}
     .card,.event-open,.rail-toggle,.drawer,.mmenu,.cite-close,.cite-sort-cover{forced-color-adjust:auto}
@@ -1151,7 +1239,7 @@ window.addEventListener("load", function () {
 </script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
-<div id="root"></div>
+<div id="root">__STATIC_FALLBACK__</div>
 <script id="csv-data" type="text/plain">
 __CSV__</script>
 <script>__REACT__</script>

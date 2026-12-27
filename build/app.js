@@ -15,6 +15,12 @@
   var CITE_EVENTS = __CITE_EVENTS__;
   var CITE_TOTAL = Object.keys(CITATIONS).length;
 
+  /* runtime event id ("e<csv row>") -> the logbook anchor the static pages
+     and the published JSON use, so deep links survive the React handover.
+     computed at build time from the source rows; display language never
+     touches it. */
+  var EVENT_ANCHORS = __EVENT_ANCHORS__;
+
   /* V-Dem v16, India: one expert-coded score per year per lane, all on the
      same [0, 1] scale. The background curves and the Democracy Index track
      read it; the extract lives in src/data and the build validates it. */
@@ -62,6 +68,12 @@
       var m = /^\{(\w+)\}$/.exec(part);
       return m && vars && vars[m[1]] != null ? vars[m[1]] : part;
     });
+  }
+
+  function documentTitleFor(view) {
+    if (view === "overview") return T["overview-open"] + " | " + T["document-title"];
+    if (view === "register") return T["view-register"] + " | " + T["document-title"];
+    return T["document-title"];
   }
 
   /* dates ride Intl, so months, ordering and digits are whatever the
@@ -270,6 +282,38 @@
   var AXIS_BAND = 58;
   var CARD_CHROME = 23;          // fixed vertical chrome of a card, in px (meta row + padding)
   var REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india";
+  var SITE_ORIGIN = "https://hrw.thecontrarian.in";
+  var PAGE_DESCRIPTIONS = __PAGE_DESCRIPTIONS__;
+  var PAGE_JSONLD_NODES = __PAGE_JSONLD_NODES__;
+  /* the hosted site has three real HTML entry points. once one is loaded the
+     app keeps navigation client-side, but every view still has a canonical
+     URL a crawler, share sheet or reader can open directly. the portable
+     standalone file keeps the old inline behaviour because /overview/ and
+     /logbook/ do not exist beside it */
+  var MULTI_PAGE = __MULTI_PAGE__;
+  function normaliseView(v) {
+    return v === "overview" || v === "register" ? v : "timeline";
+  }
+  var PAGE_VIEW = normaliseView(document.documentElement.getAttribute("data-page-view"));
+  function pathForView(v) {
+    v = normaliseView(v);
+    return v === "overview" ? "/overview/" : v === "register" ? "/logbook/" : "/";
+  }
+  function viewFromPath(pathname) {
+    if (/\/overview\/?$/.test(pathname)) return "overview";
+    if (/\/logbook\/?$/.test(pathname)) return "register";
+    return "timeline";
+  }
+  function plainNavClick(e) {
+    return !e.defaultPrevented && (!e.button || e.button === 0) &&
+      !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+  }
+  function activateViewLink(e, next, onSetView, after) {
+    if (!plainNavClick(e)) return;
+    e.preventDefault();
+    onSetView(next);
+    if (after) after();
+  }
   function prefersReducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
@@ -2219,6 +2263,19 @@
       return on ? html`<span class="mmenu-tick" aria-hidden="true">\u00a0\u2713</span>` : null;
     }
     function flow(items) { return items; }
+    function menuViewItem(v, label) {
+      var current = props.view === v;
+      if (MULTI_PAGE) {
+        return html`<li key=${v} role="presentation"><a class=${"mmenu-link mmenu-view-btn" + (current ? " active" : "")}
+            href=${pathForView(v)} aria-current=${current ? "page" : undefined}
+            onClick=${function (e) { activateViewLink(e, v, props.onSetView, props.onClose); }}>
+          ${label}${tick(current)}</a></li>`;
+      }
+      return html`<li key=${v} role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (current ? " active" : "")}
+          role="radio" aria-checked=${current ? "true" : "false"}
+          onClick=${function () { props.onSetView(v); }}>
+        ${label}${tick(current)}</button></li>`;
+    }
     var themes = [["light", T["theme-light"]], ["dark", T["theme-dark"]], ["bw", T["theme-bw"]]];
     return html`
       <div class="mmenu-backdrop" onClick=${props.onClose}></div>
@@ -2236,19 +2293,10 @@
         <div class="mmenu-body">
           <div class="mmenu-sec">
             <h3 class="mmenu-title" id="mmenu-view-title">${T["menu-view"]}</h3>
-            <ul role="radiogroup" aria-labelledby="mmenu-view-title" class="mmenu-list" onKeyDown=${radioGroupKey}>
-              <li role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (props.view === "timeline" ? " active" : "")}
-                  role="radio" aria-checked=${props.view === "timeline" ? "true" : "false"}
-                  onClick=${function () { props.onSetView("timeline"); }}>
-                ${T["timeline-open"]}${tick(props.view === "timeline")}</button></li>
-              ${props.overviewAvailable && html`<li role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (props.view === "overview" ? " active" : "")}
-                  role="radio" aria-checked=${props.view === "overview" ? "true" : "false"}
-                  onClick=${function () { props.onSetView("overview"); }}>
-                ${T["overview-open"]}${tick(props.view === "overview")}</button></li>`}
-              <li role="presentation"><button class=${"mmenu-link mmenu-view-btn" + (props.view === "register" ? " active" : "")}
-                  role="radio" aria-checked=${props.view === "register" ? "true" : "false"}
-                  onClick=${function () { props.onSetView("register"); }}>
-                ${T["view-register"]}${tick(props.view === "register")}</button></li>
+            <ul role=${MULTI_PAGE ? undefined : "radiogroup"} aria-labelledby="mmenu-view-title" class="mmenu-list" onKeyDown=${MULTI_PAGE ? undefined : radioGroupKey}>
+              ${menuViewItem("timeline", T["timeline-open"])}
+              ${props.overviewAvailable ? menuViewItem("overview", T["overview-open"]) : null}
+              ${menuViewItem("register", T["view-register"])}
             </ul>
           </div>
           <div class="mmenu-sec">
@@ -2361,6 +2409,15 @@
       }
       byYear[year].events.push(ev);
     });
+    useEffect(function () {
+      /* the static fallback resolves a fragment before React replaces it, but
+         the handover drops the target element — land the reader on the
+         interactive copy of the same anchor once it exists */
+      var hash = window.location.hash.slice(1);
+      if (!hash) return;
+      var el = document.getElementById(hash);
+      if (el && el.scrollIntoView) el.scrollIntoView();
+    }, []);
     return html`<main id="event-list" class="event-list" aria-labelledby="event-list-title" ref=${props.listRef}>
       <div class="event-list-inner">
         <h2 class="event-list-title" id="event-list-title" tabIndex=${-1}>${T["register-title"]}</h2>
@@ -2378,7 +2435,8 @@
             <ol role="list" class="event-items">
               ${group.events.map(function (ev) {
                 var cat = CATMAP[ev.category] || { plain: ev.category, ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)", color: "var(--c-cites)" };
-                return html`<li class=${"event-item" + (props.selectedId === ev.id ? " selected" : "")} key=${ev.id}>
+                return html`<li id=${EVENT_ANCHORS[ev.id] || undefined}
+                  class=${"event-item" + (props.selectedId === ev.id ? " selected" : "")} key=${ev.id}>
                   <div class="event-meta">
                     <time class="event-time" dateTime=${ev.date}>${ev._disp || ev.date}</time>
                     <span class="badge" style=${{ color: cat.ink, background: cat.tint, borderColor: "color-mix(in srgb, " + cat.color + " 25%, transparent)" }}>${cat.plain}</span>
@@ -2437,6 +2495,27 @@
     }
 
 function TopBar(props) {
+    /* the hosted view switch is navigation between real pages; inside the
+       portable file it remains an inline radio control because sibling URLs
+       do not exist there */
+    function viewControl(v, label, tip, extraClass) {
+      var current = props.view === v;
+      if (MULTI_PAGE) {
+        return html`<a key=${v} class=${"reset-btn view-btn" + (extraClass ? " " + extraClass : "")}
+            href=${pathForView(v)} aria-current=${current ? "page" : undefined}
+            onClick=${function (e) { activateViewLink(e, v, props.onSetView); }} title=${tip}>
+          ${label}</a>`;
+      }
+      return html`<button key=${v} class=${"reset-btn view-btn" + (extraClass ? " " + extraClass : "")}
+          role="radio" aria-checked=${current ? "true" : "false"}
+          onClick=${function () { props.onSetView(v); }} title=${tip}>
+        ${label}</button>`;
+    }
+    var controls = [
+      viewControl("timeline", T["timeline-open"], T["view-timeline-tip"]),
+      props.overviewAvailable ? viewControl("overview", T["overview-open"], T["overview-tip"], "overview-btn") : null,
+      viewControl("register", T["view-register"], T["view-register-tip"])
+    ];
     /* the open Citations panel is a reading surface of its own: the header
        offers its sort order, not a miniature of a record the reader has
        stepped out of. the exit toggle stays while the overview holds the
@@ -2448,18 +2527,9 @@ function TopBar(props) {
             <span class="masthead-span">· ${props.span}</span></h1>
         </div>
         <div class="tools">
-          <div class="view-switch" role="radiogroup" aria-label=${T["menu-view"]} onKeyDown=${radioGroupKey}>
-            <button class="reset-btn view-btn" role="radio" aria-checked=${props.view === "timeline" ? "true" : "false"}
-                onClick=${function () { props.onSetView("timeline"); }} title=${T["view-timeline-tip"]}>
-              ${T["timeline-open"]}</button>
-            ${props.overviewAvailable && html`<button class="reset-btn view-btn overview-btn"
-                role="radio" aria-checked=${props.view === "overview" ? "true" : "false"}
-                onClick=${function () { props.onSetView("overview"); }} title=${T["overview-tip"]}>
-              ${T["overview-open"]}</button>`}
-            <button class="reset-btn view-btn" role="radio" aria-checked=${props.view === "register" ? "true" : "false"}
-                onClick=${function () { props.onSetView("register"); }} title=${T["view-register-tip"]}>
-              ${T["view-register"]}</button>
-          </div>
+          ${MULTI_PAGE
+            ? html`<nav class="view-switch" aria-label=${T["menu-view"]}>${controls}</nav>`
+            : html`<div class="view-switch" role="radiogroup" aria-label=${T["menu-view"]} onKeyDown=${radioGroupKey}>${controls}</div>`}
           <button class="reset-btn theme-btn" onClick=${props.onCycleTheme}
               title=${T["theme-tip"]}>
             ${props.theme === "light" ? T["theme-light"] : props.theme === "dark" ? T["theme-dark"] : T["theme-bw"]}</button>
@@ -2551,6 +2621,7 @@ function TopBar(props) {
     var coverRef = useRef(null);
     var closeTimer = useRef(null);
     var sView = useState(function () {
+      if (MULTI_PAGE) return PAGE_VIEW;
       try {
         var saved = localStorage.getItem("hrw-view");
         return saved === "list" || saved === "register" ? "register" : "timeline";
@@ -2587,16 +2658,57 @@ function TopBar(props) {
     }
 
     useEffect(function () {
+      document.documentElement.removeAttribute("data-static-fallback");
+    }, []);
+
+    useEffect(function () {
       document.documentElement.setAttribute("data-view", view);
     }, [view]);
 
     useEffect(function () {
-      var title = T["document-title"];
-      if (lang !== "en" && title === STR_EN["document-title"]) {
-        title = T["masthead-title"] + " — " + T["timeline-open"] + " | Human Rights Watch";
-      }
-      document.title = title;
-    }, [lang]);
+      document.title = documentTitleFor(view);
+    }, [lang, view]);
+
+    useEffect(function () {
+      if (!MULTI_PAGE) return;
+      var canonical = SITE_ORIGIN + pathForView(view);
+      var link = document.querySelector('link[rel="canonical"]');
+      if (link) link.setAttribute("href", canonical);
+      var og = document.querySelector('meta[property="og:url"]');
+      if (og) og.setAttribute("content", canonical);
+      var ogTitle = document.querySelector('meta[property="og:title"]');
+      if (ogTitle) ogTitle.setAttribute("content", documentTitleFor(view));
+      var twitterTitle = document.querySelector('meta[name="twitter:title"]');
+      if (twitterTitle) twitterTitle.setAttribute("content", documentTitleFor(view));
+      var description = PAGE_DESCRIPTIONS[view] || PAGE_DESCRIPTIONS.timeline;
+      var metaDescription = document.querySelector('meta[name="description"]');
+      if (metaDescription) metaDescription.setAttribute("content", description);
+      var ogDescription = document.querySelector('meta[property="og:description"]');
+      if (ogDescription) ogDescription.setAttribute("content", description);
+      var twitterDescription = document.querySelector('meta[name="twitter:description"]');
+      if (twitterDescription) twitterDescription.setAttribute("content", description);
+    }, [lang, view]);
+
+    /* the initial HTML carries the structured data for its own canonical URL.
+       when navigation becomes client-side, replace only the page-specific node;
+       the shared person, project, report and dataset identities remain intact */
+    useEffect(function () {
+      if (!MULTI_PAGE) return;
+      var nodes = PAGE_JSONLD_NODES[view];
+      var script = document.getElementById("structured-data");
+      if (!nodes || !script) return;
+      try {
+        var data = JSON.parse(script.textContent);
+        if (!data || !Array.isArray(data["@graph"])) return;
+        data["@graph"] = data["@graph"].filter(function (node) {
+          var id = node && node["@id"] || "";
+          return id.indexOf("#webpage") === -1 && id.indexOf("#event-logbook") === -1;
+        });
+        data["@graph"].push(nodes.webpage);
+        (nodes.extra || []).forEach(function (node) { data["@graph"].push(node); });
+        script.textContent = JSON.stringify(data).replace(/</g, "\\u003c");
+      } catch (e) {}
+    }, [view]);
 
     useEffect(function () {
       function onFocus(e) {
@@ -2659,10 +2771,14 @@ function TopBar(props) {
        transient=true is the width retirement, which spends no setting */
     function dismissOverview(refocus, transient) {
       if (!overviewRef.current) return;
-      /* a pick spends the snapshot; a second dismissal arriving in the same
-         breath (focus chasing the pick, a stray press) must not overwrite the
-         restoration with an empty one */
-      if (!ovSave.current) return;
+      /* a direct /overview/ entry has no earlier timeline position to restore;
+         leaving the view is still ordinary navigation. a spent snapshot simply
+         produces the same state change a second time, harmlessly */
+      if (!ovSave.current) {
+        setOverview(false);
+        if (!transient) saveView("timeline");
+        return;
+      }
       var save = ovSave.current;
       ovSave.current = null;
       ovRestore.current = {
@@ -2775,7 +2891,7 @@ function TopBar(props) {
       ovRestored.current = true;
       var saved = null;
       try { saved = localStorage.getItem("hrw-view"); } catch (e) {}
-      if (saved === "overview") enterOverview();
+      if (!MULTI_PAGE && saved === "overview") enterOverview();
     }, [layout]);
 
     var metrics = useMemo(function () {
@@ -2996,7 +3112,7 @@ function TopBar(props) {
       announce(fill(T["lang-loading"], { lang: meta ? meta.name : code }));
       var packSrc = EMBEDDED_PACKS[code]
         ? Promise.resolve(EMBEDDED_PACKS[code])
-        : fetch("i18n/" + code + ".json?v=" + I18N_V)
+        : fetch("/i18n/" + code + ".json?v=" + I18N_V)
             .then(function (r) { if (!r.ok) throw new Error("pack status " + r.status); return r.json(); });
       packSrc
         .then(function (pack) {
@@ -3601,6 +3717,35 @@ function TopBar(props) {
       setView(next);
       saveView(next);
     }
+
+    /* direct HTML entry points make the view a real URL; once the app is
+       running, the same paths are kept in sync client-side. the transient
+       timeline render used when crossing from Logbook to Overview is not a
+       navigation and must never become a history entry of its own */
+    var routeBoot = useRef(true);
+    useEffect(function () {
+      if (!MULTI_PAGE) return;
+      if (view === "timeline" && pendingOverviewEntry.current) return;
+      var path = pathForView(view);
+      if (window.location.pathname === path) {
+        routeBoot.current = false;
+        return;
+      }
+      var state = { hrwView: view };
+      if (routeBoot.current) window.history.replaceState(state, "", path);
+      else window.history.pushState(state, "", path);
+      routeBoot.current = false;
+    }, [view]);
+
+    useEffect(function () {
+      if (!MULTI_PAGE) return;
+      function onPop() {
+        var next = viewFromPath(window.location.pathname);
+        if (next !== viewRef.current) switchView(next);
+      }
+      window.addEventListener("popstate", onPop);
+      return function () { window.removeEventListener("popstate", onPop); };
+    });
 
     /* the ledger runs ahead of the writing: a few future years are printed
        in the jump lists, disabled, as a standing promise that the timeline
