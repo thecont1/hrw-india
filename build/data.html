@@ -4,13 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Data | India's Authoritarian Playbook — Interactive Timeline</title>
-<meta name="description" content="Machine-readable data behind the independent HRW India timeline: 186 documented events and the report's 458 endnotes as structured JSON, with licenses and field documentation." />
+<meta name="description" content="Machine-readable data behind the independent HRW India timeline: __EVENT_COUNT__ documented events and the report's __CITATION_COUNT__ endnotes as structured JSON, with licenses and field documentation." />
 <meta name="author" content="Mahesh Shantaram" />
 <link rel="canonical" href="https://hrw.thecontrarian.in/data/" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="India's Authoritarian Playbook Timeline" />
 <meta property="og:title" content="Data | India's Authoritarian Playbook — Interactive Timeline" />
-<meta property="og:description" content="Machine-readable data behind the independent HRW India timeline: 186 documented events and the report's 458 endnotes as structured JSON." />
+<meta property="og:description" content="Machine-readable data behind the independent HRW India timeline: __EVENT_COUNT__ documented events and the report's __CITATION_COUNT__ endnotes as structured JSON." />
 <meta property="og:url" content="https://hrw.thecontrarian.in/data/" />
 <style>
 @font-face{font-family:'Fraunces';font-style:normal;font-weight:400 700;font-display:swap;
@@ -137,8 +137,8 @@ footer p{margin:.35rem 0}
   <dl class="fields">
     <div><dt>id</dt><dd>Stable identifier, identical to the event’s anchor in the <a href="/logbook/">logbook page</a></dd></div>
     <div><dt>url</dt><dd>Canonical deep link to the event in the logbook</dd></div>
-    <div><dt>date</dt><dd>ISO date of the event. When <code>datePrecision</code> is <code>Month</code>, the day is always <code>01</code> padding and carries no meaning</dd></div>
-    <div><dt>datePrecision</dt><dd><code>Exact</code> or <code>Month</code> — how much of the date is meaningful</dd></div>
+    <div><dt>date</dt><dd>ISO date of the event. When <code>datePrecision</code> is <code>Month</code> or <code>Year</code>, the day is always <code>01</code> padding and carries no meaning; a <code>Year</code>-precision date is meaningful only to its year</dd></div>
+    <div><dt>datePrecision</dt><dd><code>Exact</code>, <code>Month</code> or <code>Year</code> — how much of the date is meaningful</dd></div>
     <div><dt>title</dt><dd>Short factual title of the event</dd></div>
     <div><dt>category</dt><dd>The timeline’s category for the event, one of seven</dd></div>
     <div><dt>keyEntities</dt><dd>People, institutions and organisations involved, as an array</dd></div>
@@ -149,7 +149,7 @@ footer p{margin:.35rem 0}
       record — __EVENT_COUNT__ events. Sixteen earlier background rows exist only in the
       <a href="https://github.com/thecont1/hrw-india">hrw-india source repository on GitHub</a>. Date precision matters for
       politically sensitive material: a <code>Month</code>-precision event happened sometime in that month,
-      and quoting the padded day as fact is a misquote.</p>
+      a <code>Year</code>-precision event sometime in that year — quoting the padded day as fact is a misquote.</p>
   </div>
   <div class="note">
     <p><strong>No summaries, by design.</strong> The events file deliberately excludes the summaries shown
@@ -159,16 +159,18 @@ footer p{margin:.35rem 0}
   </div>
 
   <h2>Reading <code>citations.json</code></h2>
-  <p>The endnotes of the report, verbatim and unmodified, keyed by their original numbers — the same
-    numbers the events reference. Every endnote carries these fields:</p>
+  <p>The file is a JSON object with provenance metadata — license, attribution — whose
+    <code>citations</code> key holds an array of endnote records, verbatim and unmodified. Match records
+    by their <code>number</code> field: these are the report’s original endnote numbers, the same numbers
+    the events reference. Every endnote record carries these fields:</p>
   <dl class="fields">
     <div><dt>number</dt><dd>The endnote’s number in the report</dd></div>
     <div><dt>text</dt><dd>The endnote text, verbatim and unmodified</dd></div>
     <div><dt>urls</dt><dd>URLs appearing in the endnote text, in order of appearance — the primary sources</dd></div>
     <div><dt>resolvesTo</dt><dd>Present only on <em>Ibid</em> entries: the number of the endnote the ibid refers to</dd></div>
   </dl>
-  <p>__IBID_COUNT__ endnotes are ibids. To resolve one, look up its <code>resolvesTo</code> number in the
-    same file — the chains are already walked for you.</p>
+  <p>__IBID_COUNT__ endnotes are ibids. To resolve one, find the record in the <code>citations</code>
+    array whose <code>number</code> matches <code>resolvesTo</code> — the chains are already walked for you.</p>
 
   <h2>Licenses and provenance</h2>
   <p>The events dataset — the facts, their compilation and arrangement — is © Mahesh Shantaram, licensed

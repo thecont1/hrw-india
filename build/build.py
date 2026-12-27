@@ -1220,8 +1220,9 @@ def build_timeline_data(events):
         "fields": {
             "id": "Stable identifier, identical to the event's anchor in the logbook page",
             "url": "Canonical deep link to the event in the logbook",
-            "date": "ISO date of the event; when datePrecision is Month the day is always 01 padding",
-            "datePrecision": "Exact or Month — how much of the date is meaningful",
+            "date": ("ISO date of the event; when datePrecision is Month or Year the day is always 01 "
+                     "padding, and a Year-precision date is meaningful only to its year"),
+            "datePrecision": "Exact, Month or Year — how much of the date is meaningful",
             "title": "Short factual title of the event",
             "category": "The timeline's category for the event",
             "keyEntities": "People, institutions and organisations involved, as an array",
@@ -1578,7 +1579,7 @@ def check_data_endpoints(timeline_text, citations_text, data_page, events, notes
             if not isinstance(rec.get("keyEntities"), list) or not isinstance(rec.get("citations"), list):
                 problems.add("data", "keyEntities and citations must be arrays")
                 break
-            if rec.get("datePrecision") not in ("Exact", "Month"):
+            if rec.get("datePrecision") not in PRECISIONS:
                 problems.add("data", "an event carries unexpected datePrecision %r" % rec.get("datePrecision"))
                 break
 
@@ -1750,6 +1751,8 @@ def run(check_only=False):
 
     # the data endpoints stand apart from the app pages: they depend only on the
     # source tables, and their validation compares them against those tables directly
+    if not static_events(events):
+        problems.add("data", "no events fall on or after %s — the interactive record is empty" % MIN_DATE)
     timeline_data = citations_data = data_page = None
     if not len(problems):
         timeline_data = data_json_text(build_timeline_data(events))

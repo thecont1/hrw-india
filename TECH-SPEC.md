@@ -540,6 +540,7 @@ Interactive timeline © Mahesh Shantaram. The published events dataset
 (`/data/timeline.json`) is licensed CC BY-SA 4.0 as the project's own factual
 compilation; the published endnotes (`/data/citations.json`) remain © Human
 Rights Watch under CC BY-NC-ND 3.0 US, reproduced verbatim. Event summaries
-are condensed from the report's expression, are not licensed for adaptation,
-and are therefore never redistributed in machine-readable form — see
-"Machine-readable data endpoints" above.
+are condensed from the report's expression and are not licensed for
+adaptation, so `/data/timeline.json` excludes them — see "Machine-readable
+data endpoints" above. They do remain in the Markdown export and in the
+source CSV embedded in the standalone HTML, which mirror the source table.
