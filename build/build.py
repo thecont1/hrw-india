@@ -55,6 +55,10 @@ PUBLIC_DIR = os.path.join(ROOT, "public")
 PUBLIC_HTML = os.path.join(PUBLIC_DIR, "index.html")   # what the Worker serves at /
 PUBLIC_OVERVIEW_HTML = os.path.join(PUBLIC_DIR, "overview", "index.html")
 PUBLIC_LOGBOOK_HTML = os.path.join(PUBLIC_DIR, "logbook", "index.html")
+PUBLIC_DATA_HTML = os.path.join(PUBLIC_DIR, "data", "index.html")
+PUBLIC_TIMELINE_JSON = os.path.join(PUBLIC_DIR, "data", "timeline.json")
+PUBLIC_CITATIONS_JSON = os.path.join(PUBLIC_DIR, "data", "citations.json")
+DATA_TEMPLATE = os.path.join(BUILD, "data.html")
 BASE_URL = "https://hrw.thecontrarian.in"
 REPORT_URL = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india"
 SITE_NAME = "India's Authoritarian Playbook Timeline"
@@ -68,6 +72,12 @@ OG_IMAGE_URL = BASE_URL + "/og.png"
 OG_IMAGE_ALT = ("“So What’s This Democracy We’re Talking About?” — independent interactive "
                 "timeline by Mahesh Shantaram, based on the Human Rights Watch report.")
 MIN_DATE = "2014-04-01"
+DATA_URL = BASE_URL + "/data/"
+TIMELINE_JSON_URL = DATA_URL + "timeline.json"
+CITATIONS_JSON_URL = DATA_URL + "citations.json"
+EVENTS_DATA_LICENSE = "https://creativecommons.org/licenses/by-sa/4.0/"
+ENDNOTES_DATA_LICENSE = "https://creativecommons.org/licenses/by-nc-nd/3.0/us/"
+HRW_PERMISSIONS_URL = "https://www.hrw.org/permissions"
 
 EVENT_COLUMNS = ["Date", "Date Precision", "Event Title", "Category",
                   "Key Entities", "Event Summary", "Citation Numbers"]
@@ -145,6 +155,8 @@ def parse_events(problems):
             problems.add(where, "has %d fields, expected %d" % (len(r), len(EVENT_COLUMNS)))
             continue
         rec = dict(zip(EVENT_COLUMNS, r))
+        for col in ("Date", "Date Precision", "Category"):
+            rec[col] = rec[col].strip()
         m = DATE_RE.match(rec["Date"].strip())
         if not m:
             problems.add(where, "date %r is not YYYY-MM-DD" % rec["Date"])
@@ -347,7 +359,7 @@ def parse_vdem(problems):
     return json.dumps(doc, ensure_ascii=False, sort_keys=True)
 
 
-def build_html(events_raw, notes, cite_meta, vdem_json, problems):
+def build_html(events, events_raw, notes, cite_meta, vdem_json, problems):
     """Assemble the single-file page from the template, the vendored assets and the data."""
     if not os.path.exists(TEMPLATE):
         problems.add("build", "missing template %s" % TEMPLATE)
@@ -439,12 +451,19 @@ def build_html(events_raw, notes, cite_meta, vdem_json, problems):
     if "</scr" in cite_events_json.lower():
         problems.add("build", "the citation events contain '</scr'")
 
+    # the interactive logbook deep-links exactly like the static one: every
+    # runtime event id joins to the same anchor the published JSON advertises
+    anchor_ids_json = json.dumps(static_anchor_ids(events), ensure_ascii=False)
+    if "</scr" in anchor_ids_json.lower():
+        problems.add("build", "the event anchor map contains '</scr'")
+
     out = template
     for slot, body in assets.items():
         out = out.replace(slot, body, 1)
     out = out.replace("__APP__", app, 1)
     out = out.replace("__CITATIONS__", cites_json, 1)
     out = out.replace("__CITE_EVENTS__", cite_events_json, 1)
+    out = out.replace("__EVENT_ANCHORS__", anchor_ids_json, 1)
     out = out.replace("__CSV__", events_raw, 1)
     out = out.replace("__VDEM__", vdem_json, 1)
     out = out.replace("__STR_EN__", strings_json, 1)
@@ -507,14 +526,30 @@ MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
 STATIC_URL_RE = re.compile(r"https?://[^\s<>\"”]+")
 
 
-def static_events(events):
-    """Events in the interactive record: real events at or after the timeline crop."""
+def static_events_indexed(events):
+    """The interactive record as (source row index, record) pairs, in display order."""
     chosen = []
     for i, rec in enumerate(events):
         if rec["Date"] >= MIN_DATE:
             chosen.append((rec["Date"], i, rec))
     chosen.sort()
-    return [rec for _, _, rec in chosen]
+    return [(i, rec) for _, i, rec in chosen]
+
+
+def static_events(events):
+    """Events in the interactive record: real events at or after the timeline crop."""
+    return [rec for _, rec in static_events_indexed(events)]
+
+
+def static_anchor_ids(events):
+    """Interactive event id ("e<csv row>") to logbook anchor, for the embedded runtime.
+
+    The app indexes its parsed rows from 1 (the header row is 0), so the source
+    row at Python index i carries the runtime id "e" + str(i + 1).
+    """
+    pairs = static_events_indexed(events)
+    anchors = static_anchors([rec for _, rec in pairs])
+    return {"e%d" % (i + 1): anchor for (i, _), anchor in zip(pairs, anchors)}
 
 
 def json_for_script(value, indent=None):
@@ -823,13 +858,20 @@ def static_anchor_date(rec):
 
 def static_anchors(events):
     """Stable, human-readable event anchors, unique within the logbook."""
-    seen = {}
+    counts = {}
+    used = set()
     out = []
     for rec in events:
         base = "event-%s-%s" % (static_anchor_date(rec), slugify(rec["Event Title"]))
-        n = seen.get(base, 0) + 1
-        seen[base] = n
-        out.append(base if n == 1 else "%s-%d" % (base, n))
+        n = counts.get(base, 0) + 1
+        counts[base] = n
+        candidate = base if n == 1 else "%s-%d" % (base, n)
+        while candidate in used:
+            n += 1
+            counts[base] = n
+            candidate = "%s-%d" % (base, n)
+        used.add(candidate)
+        out.append(candidate)
     return out
 
 
@@ -1134,6 +1176,167 @@ def static_fallbacks(events, notes, vdem_json):
     }
 
 
+# ------------------------------------------------------------- machine-readable data
+# The data endpoints are a deliberate licensing split. The events file carries
+# only facts — dates, titles, categories, entities, citation references — which
+# copyright does not protect, plus the project's own compilation and arrangement,
+# licensed CC BY-SA 4.0. Event summaries are NOT in the data: measured against
+# the report corpus they are condensations of Human Rights Watch's expression,
+# and CC BY-NC-ND grants no adaptation rights, so they cannot be relicensed.
+# The endnotes file is verbatim report text, unmodified, which the license does
+# permit for non-commercial redistribution with attribution.
+
+
+def parse_entity_list(raw):
+    """Key Entities as a list: semicolon-separated in the source, an array in the data."""
+    return [part.strip() for part in str(raw or "").split(";") if part.strip()]
+
+
+def parse_citation_numbers(raw):
+    """Citation Numbers as a list of integers; an empty cell stays an empty array."""
+    return [int(part.strip()) for part in str(raw or "").split(";") if part.strip().isdigit()]
+
+
+def extract_urls(text):
+    """URLs inside a text, trimmed of trailing punctuation the prose wrapped around them."""
+    urls = []
+    for match in STATIC_URL_RE.finditer(str(text or "")):
+        url, _trail = trim_static_url(match.group(0))
+        if url:
+            urls.append(url)
+    return urls
+
+
+def build_timeline_data(events):
+    """The facts-only events dataset: every record deep-links to its logbook anchor."""
+    evs = static_events(events)
+    anchors = static_anchors(evs)
+    records = []
+    for rec, anchor in zip(evs, anchors):
+        records.append({
+            "id": anchor,
+            "url": BASE_URL + "/logbook/#" + anchor,
+            "date": rec["Date"],
+            "datePrecision": rec["Date Precision"],
+            "title": rec["Event Title"],
+            "category": rec["Category"],
+            "keyEntities": parse_entity_list(rec.get("Key Entities")),
+            "citations": parse_citation_numbers(rec.get("Citation Numbers")),
+        })
+    count = len(records)
+    return {
+        "name": "India's Authoritarian Playbook — timeline events",
+        "description": ("Structured factual records for the %d events in the interactive timeline "
+                        "at hrw.thecontrarian.in, an independent visual companion to Human Rights "
+                        "Watch's report on India's authoritarian turn. Facts only by design: dates, "
+                        "titles, categories, key entities and endnote references — event summaries "
+                        "are not part of this dataset." % count),
+        "homepage": DATA_URL,
+        "license": EVENTS_DATA_LICENSE,
+        "attribution": ("Mahesh Shantaram — India's Authoritarian Playbook Timeline "
+                        "(" + BASE_URL + "/)"),
+        "creator": {"name": "Mahesh Shantaram", "url": PERSON_URL},
+        "basedOn": {
+            "type": "Report",
+            "name": "“So What’s This Democracy We’re Talking About?”: Modi’s Authoritarian Playbook in India",
+            "url": REPORT_URL,
+            "author": "Human Rights Watch",
+        },
+        "coverage": {
+            "start": records[0]["date"],
+            "end": records[-1]["date"],
+            "note": ("Events from April 2014 onward, matching the interactive record. Sixteen "
+                     "earlier background rows exist only in the source repository."),
+        },
+        "count": count,
+        "fields": {
+            "id": "Stable identifier, identical to the event's anchor in the logbook page",
+            "url": "Canonical deep link to the event in the logbook",
+            "date": ("ISO date of the event; when datePrecision is Month or Year the day is always 01 "
+                     "padding, and a Year-precision date is meaningful only to its year"),
+            "datePrecision": "Exact, Month or Year — how much of the date is meaningful",
+            "title": "Short factual title of the event",
+            "category": "The timeline's category for the event",
+            "keyEntities": "People, institutions and organisations involved, as an array",
+            "citations": "Numbers of the report endnotes attached to the event; empty when the report cites none",
+        },
+        "events": records,
+    }
+
+
+def build_citations_data(notes):
+    """The verbatim endnotes dataset, with ibid resolution and extracted source URLs."""
+    records = []
+    for n in sorted(notes):
+        text = notes[n]
+        entry = {"number": n, "text": text, "urls": extract_urls(text)}
+        if is_static_ibid(text):
+            resolved = resolve_static_ibid(n, notes)
+            if resolved is not None:
+                entry["resolvesTo"] = resolved["target"]
+        records.append(entry)
+    count = len(records)
+    return {
+        "name": "Endnotes of “So What’s This Democracy We’re Talking About?”",
+        "description": ("The %d endnotes of the Human Rights Watch report, verbatim and "
+                        "unmodified, redistributed non-commercially under CC BY-NC-ND 3.0 US "
+                        "with attribution. Ibid entries carry resolvesTo, the number of the "
+                        "endnote they refer to." % count),
+        "homepage": DATA_URL,
+        "license": ENDNOTES_DATA_LICENSE,
+        "usageInfo": HRW_PERMISSIONS_URL,
+        "attribution": "Human Rights Watch",
+        "creator": {"name": "Human Rights Watch", "url": "https://www.hrw.org/"},
+        "isBasedOn": {
+            "type": "Report",
+            "name": "“So What’s This Democracy We’re Talking About?”: Modi’s Authoritarian Playbook in India",
+            "url": REPORT_URL,
+        },
+        "count": count,
+        "fields": {
+            "number": "The endnote's number in the report; events reference these in timeline.json",
+            "text": "The endnote text, verbatim and unmodified",
+            "urls": "URLs appearing in the endnote text, in order of appearance",
+            "resolvesTo": "Present only on Ibid entries: the number of the endnote the ibid refers to",
+        },
+        "citations": records,
+    }
+
+
+def data_json_text(doc):
+    """Serialize a data endpoint deterministically — no timestamps, stable key order."""
+    return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+
+
+def human_size(n):
+    if n < 1024:
+        return "%d bytes" % n
+    return "%.0f KB" % (n / 1024.0)
+
+
+def render_data_page(events, notes, timeline_json, citations_json):
+    """The /data/ documentation page: what the data is, its caveats and its licenses."""
+    evs = static_events(events)
+    ibid_count = sum(1 for n in notes if is_static_ibid(notes[n]))
+    first, last = evs[0], evs[-1]
+    coverage = "%s %d – %s %d" % (MONTH_NAMES[int(first["Date"][5:7]) - 1], int(first["Date"][:4]),
+                                  MONTH_NAMES[int(last["Date"][5:7]) - 1], int(last["Date"][:4]))
+    slots = {
+        "__EVENT_COUNT__": str(len(evs)),
+        "__CITATION_COUNT__": str(len(notes)),
+        "__IBID_COUNT__": str(ibid_count),
+        "__COVERAGE__": coverage,
+        "__TIMELINE_JSON_SIZE__": human_size(len(timeline_json.encode("utf-8"))),
+        "__CITATIONS_JSON_SIZE__": human_size(len(citations_json.encode("utf-8"))),
+    }
+    if not os.path.exists(DATA_TEMPLATE):
+        return None
+    page = read(DATA_TEMPLATE)
+    for slot, value in slots.items():
+        page = page.replace(slot, value)
+    return page
+
+
 def render_page(base, key, fallback, multi_page, embedded_packs, page_jsonld, jsonld_nodes):
     """Fill page-specific metadata, structured data, route state and static HTML."""
     meta = PAGE_META[key]
@@ -1353,11 +1556,123 @@ def check_structured_data(parser, problems):
         problems.add("output", "the webpage's main entity is not the interactive timeline project")
 
 
+def check_data_endpoints(timeline_text, citations_text, data_page, events, notes, problems):
+    """The machine-readable endpoints must agree with the sources they serialize."""
+    evs = static_events(events)
+    anchors = static_anchors(evs)
+
+    def broken_json(where, text):
+        try:
+            return json.loads(text)
+        except ValueError as exc:
+            problems.add("data", "%s does not parse as JSON: %s" % (where, exc))
+            return None
+
+    forbidden_keys = {"generated", "generatedat", "timestamp", "datemodified", "buildtime"}
+
+    def no_timestamps(value, where):
+        """Nothing time-dependent may enter the data: --check byte-compares the output."""
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if str(key).lower() in forbidden_keys:
+                    problems.add("data", "%s carries the time-dependent key %r" % (where, key))
+                no_timestamps(child, where)
+        elif isinstance(value, list):
+            for child in value:
+                no_timestamps(child, where)
+
+    timeline = broken_json("timeline.json", timeline_text)
+    if timeline is not None:
+        no_timestamps(timeline, "timeline.json")
+        if timeline.get("license") != EVENTS_DATA_LICENSE:
+            problems.add("data", "timeline.json does not carry the CC BY-SA 4.0 license")
+        records = timeline.get("events")
+        if not isinstance(records, list):
+            problems.add("data", "timeline.json has no events array")
+            records = []
+        if timeline.get("count") != len(records) or len(records) != len(evs):
+            problems.add("data", "timeline.json count does not match the %d source events" % len(evs))
+        if [rec.get("id") for rec in records] != anchors:
+            problems.add("data", "timeline.json ids do not match the logbook anchors in order")
+        for rec in records:
+            keys = set(rec) if isinstance(rec, dict) else set()
+            expected = {"id", "url", "date", "datePrecision", "title", "category",
+                        "keyEntities", "citations"}
+            if keys != expected:
+                problems.add("data", "an event record has keys %s, expected exactly %s"
+                             % (sorted(keys), sorted(expected)))
+                break
+            if "summary" in keys or rec.get("summary"):
+                problems.add("data", "an event record carries a summary — the dataset is facts-only")
+                break
+            if rec.get("url") != BASE_URL + "/logbook/#" + str(rec.get("id")):
+                problems.add("data", "an event url does not derive from its id")
+                break
+            if not isinstance(rec.get("keyEntities"), list) or not isinstance(rec.get("citations"), list):
+                problems.add("data", "keyEntities and citations must be arrays")
+                break
+            if rec.get("datePrecision") not in PRECISIONS:
+                problems.add("data", "an event carries unexpected datePrecision %r" % rec.get("datePrecision"))
+                break
+
+    citations = broken_json("citations.json", citations_text)
+    if citations is not None:
+        no_timestamps(citations, "citations.json")
+        if citations.get("license") != ENDNOTES_DATA_LICENSE:
+            problems.add("data", "citations.json does not carry the CC BY-NC-ND 3.0 US license")
+        if citations.get("usageInfo") != HRW_PERMISSIONS_URL:
+            problems.add("data", "citations.json does not carry the HRW permissions link")
+        records = citations.get("citations")
+        if not isinstance(records, list):
+            problems.add("data", "citations.json has no citations array")
+            records = []
+        if [rec.get("number") for rec in records] != sorted(notes):
+            problems.add("data", "citations.json numbering does not match the source endnotes")
+        for rec in records:
+            if not isinstance(rec, dict):
+                problems.add("data", "a citation record is not an object")
+                break
+            text = notes.get(rec.get("number"), "")
+            if is_static_ibid(text):
+                resolved = resolve_static_ibid(rec["number"], notes)
+                if resolved is None:
+                    problems.add("data", "ibid endnote %d does not resolve" % rec["number"])
+                    break
+                if rec.get("resolvesTo") != resolved["target"]:
+                    problems.add("data", "ibid endnote %d resolves to the wrong target" % rec["number"])
+                    break
+            elif "resolvesTo" in rec:
+                problems.add("data", "endnote %d is not an ibid but carries resolvesTo" % rec.get("number"))
+                break
+            if rec.get("text") != text:
+                problems.add("data", "endnote %d text is not verbatim" % rec.get("number"))
+                break
+            if rec.get("urls") != extract_urls(text):
+                problems.add("data", "endnote %d urls do not match the extraction" % rec.get("number"))
+                break
+
+    for slot in re.findall(r"__[A-Z_]+__", data_page):
+        problems.add("data", "the data page carries unfilled slot %s" % slot)
+    if len(re.findall(r"<h1[\s>]", data_page)) != 1:
+        problems.add("data", "the data page does not have exactly one h1")
+    if data_page.count('rel="canonical"') != 1 or (DATA_URL) not in data_page:
+        problems.add("data", "the data page canonical is missing or wrong")
+    for needle in ('href="/data/timeline.json"', 'href="/data/citations.json"'):
+        if needle not in data_page:
+            problems.add("data", "the data page does not link %s" % needle)
+
+    headers_path = os.path.join(ASSETS, "_headers")
+    headers = read(headers_path) if os.path.exists(headers_path) else ""
+    cors_block = re.search(r"^/data/\*\s*\n(?:\s{2,}.+\n?)+", headers, re.M)
+    if not cors_block or "Access-Control-Allow-Origin: *" not in cors_block.group(0):
+        problems.add("data", "_headers has no /data/* block allowing cross-origin access")
+
+
 def check_output(html, problems):
     """The built page must be complete and syntactically valid."""
     if html is None:
         return
-    for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__CSV__",
+    for slot in list(SLOTS) + ["__APP__", "__CITATIONS__", "__CITE_EVENTS__", "__EVENT_ANCHORS__", "__CSV__",
                                "__VDEM__", "__STR_EN__", "__I18N_V__", "__LANGS__", "__EMBEDDED_PACKS__",
                                "__PAGE_VIEW__", "__PAGE_TITLE__", "__META_DESCRIPTION__",
                                "__CANONICAL_URL__", "__OG_URL__", "__OG_TITLE__", "__OG_DESCRIPTION__",
@@ -1418,7 +1733,7 @@ def run(check_only=False):
     standalone = None
     pages = {}
     if not len(problems):
-        base_html = build_html(events_raw, notes, cite_meta, vdem_json, problems)
+        base_html = build_html(events, events_raw, notes, cite_meta, vdem_json, problems)
         if base_html is not None:
             fallbacks = static_fallbacks(events, notes, vdem_json)
             jsonld_graphs, jsonld_nodes = structured_data(events)
@@ -1435,7 +1750,10 @@ def run(check_only=False):
                         packs_obj[name[:-5]] = json.loads(read(os.path.join(I18N, name)))
                     except ValueError:
                         pass
-            standalone = render_page(base_html, "timeline", fallbacks["timeline"], False,
+            # under file:// every root-relative link in the fallback is broken, so
+            # the standalone points its navigation and content links at the hosted site
+            standalone_fallback = fallbacks["timeline"].replace('href="/', 'href="' + BASE_URL + '/')
+            standalone = render_page(base_html, "timeline", standalone_fallback, False,
                                      json_for_script(packs_obj), jsonld_graphs["timeline"], jsonld_nodes)
             pages = {
                 "timeline": render_page(base_html, "timeline", fallbacks["timeline"], True, "{}",
@@ -1466,6 +1784,20 @@ def run(check_only=False):
         for key in ("timeline", "overview", "logbook"):
             check_output(pages.get(key), problems)
 
+    # the data endpoints stand apart from the app pages: they depend only on the
+    # source tables, and their validation compares them against those tables directly
+    if not static_events(events):
+        problems.add("data", "no events fall on or after %s — the interactive record is empty" % MIN_DATE)
+    timeline_data = citations_data = data_page = None
+    if not len(problems):
+        timeline_data = data_json_text(build_timeline_data(events))
+        citations_data = data_json_text(build_citations_data(notes))
+        data_page = render_data_page(events, notes, timeline_data, citations_data)
+        if data_page is None:
+            problems.add("data", "the template %s is missing" % os.path.relpath(DATA_TEMPLATE, ROOT))
+        else:
+            check_data_endpoints(timeline_data, citations_data, data_page, events, notes, problems)
+
     if len(problems):
         print("BUILD FAILED — %d problem(s):" % len(problems))
         problems.report()
@@ -1476,6 +1808,9 @@ def run(check_only=False):
         (PUBLIC_HTML, pages.get("timeline")),
         (PUBLIC_OVERVIEW_HTML, pages.get("overview")),
         (PUBLIC_LOGBOOK_HTML, pages.get("logbook")),
+        (PUBLIC_DATA_HTML, data_page),
+        (PUBLIC_TIMELINE_JSON, timeline_data),
+        (PUBLIC_CITATIONS_JSON, citations_data),
     )
 
     if check_only:

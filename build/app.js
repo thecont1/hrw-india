@@ -15,6 +15,12 @@
   var CITE_EVENTS = __CITE_EVENTS__;
   var CITE_TOTAL = Object.keys(CITATIONS).length;
 
+  /* runtime event id ("e<csv row>") -> the logbook anchor the static pages
+     and the published JSON use, so deep links survive the React handover.
+     computed at build time from the source rows; display language never
+     touches it. */
+  var EVENT_ANCHORS = __EVENT_ANCHORS__;
+
   /* V-Dem v16, India: one expert-coded score per year per lane, all on the
      same [0, 1] scale. The background curves and the Democracy Index track
      read it; the extract lives in src/data and the build validates it. */
@@ -2403,6 +2409,15 @@
       }
       byYear[year].events.push(ev);
     });
+    useEffect(function () {
+      /* the static fallback resolves a fragment before React replaces it, but
+         the handover drops the target element — land the reader on the
+         interactive copy of the same anchor once it exists */
+      var hash = window.location.hash.slice(1);
+      if (!hash) return;
+      var el = document.getElementById(hash);
+      if (el && el.scrollIntoView) el.scrollIntoView();
+    }, []);
     return html`<main id="event-list" class="event-list" aria-labelledby="event-list-title" ref=${props.listRef}>
       <div class="event-list-inner">
         <h2 class="event-list-title" id="event-list-title" tabIndex=${-1}>${T["register-title"]}</h2>
@@ -2420,7 +2435,8 @@
             <ol role="list" class="event-items">
               ${group.events.map(function (ev) {
                 var cat = CATMAP[ev.category] || { plain: ev.category, ink: "var(--c-cites-ink)", tint: "var(--c-cites-tint)", color: "var(--c-cites)" };
-                return html`<li class=${"event-item" + (props.selectedId === ev.id ? " selected" : "")} key=${ev.id}>
+                return html`<li id=${EVENT_ANCHORS[ev.id] || undefined}
+                  class=${"event-item" + (props.selectedId === ev.id ? " selected" : "")} key=${ev.id}>
                   <div class="event-meta">
                     <time class="event-time" dateTime=${ev.date}>${ev._disp || ev.date}</time>
                     <span class="badge" style=${{ color: cat.ink, background: cat.tint, borderColor: "color-mix(in srgb, " + cat.color + " 25%, transparent)" }}>${cat.plain}</span>
