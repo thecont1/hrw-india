@@ -293,22 +293,27 @@ def normalize_pack(pack, code):
 
 
 # template placeholders are translated *inside the braces* by sarvam —
-# "{cat}" comes back as "{ಬೆಕ್ಕು}" (the animal). Digits pass through
-# untouched, so placeholders travel as numeric sentinels and return
-# to braces after translation.
+# "{cat}" comes back as "{ಬೆಕ್ಕು}" (the animal). Alphabetically wrapped
+# digit tokens pass through untouched, so placeholders travel as sentinels
+# and return to braces after translation.
 PLACEHOLDERS = {"{n}": "770001", "{total}": "770002", "{cat}": "770003",
                 "{q}": "770004", "{min}": "770005", "{a}": "770006",
                 "{b}": "770007", "{y0}": "770008", "{y1}": "770009",
                 "{lang}": "770010", "{view}": "770011", "{start}": "770012",
                 "{end}": "770013", "{vdem}": "770014", "{index}": "770015",
-                "{hrw}": "770016", "{story}": "770017"}
+                "{hrw}": "770016", "{story}": "770017",
+                "{logbook}": "770018", "{overview}": "770019",
+                "{vdemlink}": "770020", "{cclicense}": "770021"}
 
 
 def shield(lines):
+    # bare digit sentinels read as quantities to the model — it reformats them
+    # (770020 came back as 7700020 in Assamese). Wrapping them in letters makes
+    # them opaque tokens, which survive verbatim like part numbers.
     out = []
     for line in lines:
         for ph, dig in PLACEHOLDERS.items():
-            line = line.replace(ph, dig)
+            line = line.replace(ph, "XQ" + dig + "QX")
         out.append(line)
     return out
 
@@ -317,7 +322,7 @@ def unshield(lines):
     out = []
     for line in lines:
         for ph, dig in PLACEHOLDERS.items():
-            line = line.replace(dig, ph)
+            line = line.replace("XQ" + dig + "QX", ph)
         out.append(line)
     return out
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-page-view="__PAGE_VIEW__" data-static-fallback="true">
+<html lang="__HTML_LANG__" dir="__HTML_DIR__" data-page-lang="__PAGE_LANG__" data-page-view="__PAGE_VIEW__" data-static-fallback="true">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,6 +8,7 @@
 <meta name="author" content="Mahesh Shantaram" />
 <link rel="author" href="https://thecontrarian.in/" />
 <link rel="canonical" href="__CANONICAL_URL__" />
+__HREFLANG_LINKS__
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
 <link rel="icon" href="/favicon-512.png" sizes="512x512" type="image/png" />
@@ -17,7 +18,7 @@
 <meta property="og:title" content="__OG_TITLE__" />
 <meta property="og:description" content="__OG_DESCRIPTION__" />
 <meta property="og:url" content="__OG_URL__" />
-<meta property="og:image" content="https://hrw.thecontrarian.in/og.png" />
+<meta property="og:image" content="__OG_IMAGE__" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="__OG_IMAGE_ALT__" />
@@ -26,7 +27,7 @@
 <meta name="twitter:creator" content="@thecontrarian" />
 <meta name="twitter:title" content="__OG_TITLE__" />
 <meta name="twitter:description" content="__OG_DESCRIPTION__" />
-<meta name="twitter:image" content="https://hrw.thecontrarian.in/og.png" />
+<meta name="twitter:image" content="__OG_IMAGE__" />
 <meta name="twitter:image:alt" content="__OG_IMAGE_ALT__" />
 <script type="application/ld+json" id="structured-data">__PAGE_JSONLD__</script>
 <script>
@@ -43,8 +44,41 @@ try {
   /* the reader's chosen direction of time is settled before the first
      layout, so a returning reader never watches the record turn around */
   var d = localStorage.getItem("hrw-time");
-  document.documentElement.setAttribute("data-time", d === "back" ? "back" : "fwd");
-} catch (e) { document.documentElement.setAttribute("data-time", "fwd"); }
+  document.documentElement.setAttribute("data-time", d === "fwd" ? "fwd" : "back");
+} catch (e) { document.documentElement.setAttribute("data-time", "back"); }
+try {
+  /* a language on the hosted site is a place, not a preference flag: once a
+     reader has chosen one, the unprefixed english pages are not theirs, and
+     the first byte spent on the wrong language is wasted. the redirect runs
+     before the pack prefetch and before paint; location.replace keeps the
+     redirecting page out of history so the back button is not trapped.
+     an explicit english choice is itself the preference and never redirects,
+     and a shared link into a language page always wins over the stored one */
+  if (__MULTI_PAGE__) {
+    var pl0 = document.documentElement.getAttribute("data-page-lang") || "en";
+    var saved0 = localStorage.getItem("hrw-lang");
+    if (pl0 === "en" && saved0 && saved0 !== "en" && /^[a-z]{2,3}$/.test(saved0)) {
+      var langs0 = __LANGS__, known0 = false;
+      for (var li0 = 0; li0 < langs0.length; li0++) {
+        if (langs0[li0].code === saved0) { known0 = true; break; }
+      }
+      if (known0) {
+        window.location.replace("/" + saved0 + window.location.pathname + window.location.hash);
+      }
+    }
+  }
+} catch (e) {}
+try {
+  /* a language page needs its pack before the interactive render, and the
+     download might as well start now — the fetch rides parallel with the
+     page's own scripts instead of queueing behind them */
+  var pageLang = document.documentElement.getAttribute("data-page-lang") || "en";
+  if (pageLang !== "en") {
+    window.__bootPackPromise = fetch("/i18n/" + pageLang + ".json?v=__I18N_V__")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+} catch (e) {}
 try {
   var pageView = document.documentElement.getAttribute("data-page-view") || "timeline";
   var multiPage = __MULTI_PAGE__;

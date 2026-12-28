@@ -57,6 +57,40 @@
     return (h >>> 0).toString(16);
   }
 
+  /* pack application is module state, not component state: T, the category
+     names and the date formatters are module-wide, so the boot sequence can
+     apply a pack before the first render — a language page never shows a
+     frame of english underneath the reader's own language */
+  function applyPack(pack) {
+    var merged = {};
+    var k;
+    for (k in STR_EN) if (k.charAt(0) !== "_") merged[k] = STR_EN[k];
+    if (pack && pack.ui) for (k in pack.ui) if (k.charAt(0) !== "_") merged[k] = pack.ui[k];
+    T = merged;
+    CATS.forEach(function (c) {
+      if (!c._en) c._en = { plain: c.plain, short: c.short, gloss: c.gloss };
+      var tr = pack && pack.cats ? pack.cats[c.key] : null;
+      c.plain = tr && tr.plain || c._en.plain;
+      c.short = tr && tr.short || c._en.short;
+      c.gloss = tr && tr.gloss || c._en.gloss;
+    });
+    setupFmt(pack ? pack.code : "en-GB");
+  }
+
+  function applyEventText(evs, pack) {
+    evs.forEach(function (ev) {
+      if (!ev._en) return;
+      var tr = pack && pack.events ? pack.events[ev._key] : null;
+      ev.title = tr && tr.t || ev._en.title;
+      ev.summary = tr && tr.s || ev._en.summary;
+      ev.entities = tr && tr.k || ev._en.entities;
+    });
+  }
+
+  /* the pack the boot sequence fetched for this page's own language, applied
+     before first render — null on english pages, the standalone, or failure */
+  var BOOT_PACK = null;
+
   function fill(tpl, vars) {
     return String(tpl == null ? "" : tpl).replace(/\{(\w+)\}/g, function (m, k) {
       return vars && vars[k] != null ? vars[k] : m;
@@ -295,9 +329,18 @@
     return v === "overview" || v === "register" ? v : "timeline";
   }
   var PAGE_VIEW = normaliseView(document.documentElement.getAttribute("data-page-view"));
-  function pathForView(v) {
+  /* the page's own language, baked into the document: on the hosted site a
+     language is a place, not a state — /hi/overview/ is hindi's overview,
+     and the prefix never changes within a page because switching languages
+     is a navigation, not a mutation */
+  var PAGE_LANG = document.documentElement.getAttribute("data-page-lang") || "en";
+  function pathForLangView(code, v) {
     v = normaliseView(v);
-    return v === "overview" ? "/overview/" : v === "register" ? "/logbook/" : "/";
+    var p = v === "overview" ? "/overview/" : v === "register" ? "/logbook/" : "/";
+    return (code === "en" ? "" : "/" + code) + p;
+  }
+  function pathForView(v) {
+    return pathForLangView(PAGE_LANG, v);
   }
   function viewFromPath(pathname) {
     if (/\/overview\/?$/.test(pathname)) return "overview";
@@ -323,9 +366,9 @@
   }
 
   /* ---- direction --------------------------------------------------- *
-     Time direction is the reader's choice, never the script's. Forward —
-     the default — opens on the oldest month and travels toward today;
-     Backward opens on the newest and travels into the past. The timeline and
+     Time direction is the reader's choice, never the script's. Backward —
+     the default — opens on the newest month and travels into the past;
+     Forward opens on the oldest month and travels toward today. The timeline and
      citations cover are LTR data surfaces in every language, so scrolling
      uses ordinary left-origin coordinates everywhere; script direction
      belongs to the text inside them, not to the chronology beneath them. */
@@ -2582,6 +2625,9 @@ function TopBar(props) {
         ev._en = { title: ev.title, summary: ev.summary, entities: ev.entities };
         ev._key = hkey(ev.date + "|" + ev.title);
       });
+      /* a language page applies its pack before the first paint: the events
+         are born translated, so there is no english frame to flash */
+      if (BOOT_PACK) applyEventText(evs, BOOT_PACK);
       return evs;
     });
     var allEvents = s0[0], setAllEvents = s0[1];
@@ -2611,9 +2657,9 @@ function TopBar(props) {
     var timeDir = sTime[0], setTimeDir = sTime[1];
     var timeFlip = useRef(null);
     var s11 = useState(false);  var coverClosing = s11[0], setCoverClosing = s11[1];
-    var s16 = useState("en");   var lang = s16[0], setLang = s16[1];
+    var s16 = useState(BOOT_PACK ? PAGE_LANG : "en");   var lang = s16[0], setLang = s16[1];
     var s17 = useState(false);  var langLoading = s17[0], setLangLoading = s17[1];
-    var appliedPack = useRef(null);
+    var appliedPack = useRef(BOOT_PACK);
     var langSeq = useRef(0);
     var dropRef = useRef(null);
     var railRef = useRef(null);
@@ -2687,6 +2733,17 @@ function TopBar(props) {
       if (ogDescription) ogDescription.setAttribute("content", description);
       var twitterDescription = document.querySelector('meta[name="twitter:description"]');
       if (twitterDescription) twitterDescription.setAttribute("content", description);
+      /* the hreflang cluster is static markup for the page's own route, but a
+         client-side view switch moves the conceptual page — the alternates
+         move with it, or the head would keep describing the view the reader
+         arrived on rather than the one they are looking at */
+      var suffix = view === "overview" ? "overview/" : view === "register" ? "logbook/" : "";
+      var alternates = document.querySelectorAll('link[rel="alternate"][hreflang]');
+      for (var ai = 0; ai < alternates.length; ai++) {
+        var hl = alternates[ai].getAttribute("hreflang");
+        alternates[ai].setAttribute("href", SITE_ORIGIN + "/" +
+          (hl === "x-default" || hl === "en" ? "" : hl + "/") + suffix);
+      }
     }, [lang, view]);
 
     /* the initial HTML carries the structured data for its own canonical URL.
@@ -3057,32 +3114,6 @@ function TopBar(props) {
        English is the baked default; a pack rewords everything in place
        and the events array is re-announced, so layout recomputes but
        geometry does not move — the reader keeps their place. */
-    function applyPack(pack) {
-      var merged = {};
-      var k;
-      for (k in STR_EN) if (k.charAt(0) !== "_") merged[k] = STR_EN[k];
-      if (pack && pack.ui) for (k in pack.ui) if (k.charAt(0) !== "_") merged[k] = pack.ui[k];
-      T = merged;
-      CATS.forEach(function (c) {
-        if (!c._en) c._en = { plain: c.plain, short: c.short, gloss: c.gloss };
-        var tr = pack && pack.cats ? pack.cats[c.key] : null;
-        c.plain = tr && tr.plain || c._en.plain;
-        c.short = tr && tr.short || c._en.short;
-        c.gloss = tr && tr.gloss || c._en.gloss;
-      });
-      setupFmt(pack ? pack.code : "en-GB");
-    }
-
-    function applyEventText(evs, pack) {
-      evs.forEach(function (ev) {
-        if (!ev._en) return;
-        var tr = pack && pack.events ? pack.events[ev._key] : null;
-        ev.title = tr && tr.t || ev._en.title;
-        ev.summary = tr && tr.s || ev._en.summary;
-        ev.entities = tr && tr.k || ev._en.entities;
-      });
-    }
-
     var loadLang = useCallback(function (code) {
       var meta = null;
       LANGS.forEach(function (l) { if (l.code === code) meta = l; });
@@ -3138,10 +3169,52 @@ function TopBar(props) {
         });
     }, [allEvents]);
 
-    var onLang = useCallback(function (e) { loadLang(e.target.value); }, [loadLang]);
+    /* the event anchor nearest the top of the logbook — anchors are derived
+       from the english source text, so the very same id exists in every
+       language's page, and the hop can carry it in the url fragment */
+    function currentEventAnchor() {
+      /* dated anchors only — "event-2019-…" or the year headings — never the
+         list container itself, whose box spans the whole viewport and would
+         always win a document-order search */
+      var els = document.querySelectorAll('[id^="event-2"], [id^="event-year-"]');
+      for (var i = 0; i < els.length; i++) {
+        var r = els[i].getBoundingClientRect();
+        if (r.bottom > 90) return els[i].id;
+      }
+      return null;
+    }
 
-    /* a returning reader gets the language they left in */
+    var onLang = useCallback(function (e) {
+      var code = e.target.value;
+      if (!MULTI_PAGE) { loadLang(code); return; }
+      if (code === lang) return;
+      /* on the hosted site switching language is a navigation: the reader
+         keeps their place — the timeline's scroll offset crosses in
+         session storage, the logbook's position as the fragment of the
+         url itself, exactly the way a shared link would carry it */
+      try {
+        localStorage.setItem("hrw-lang", code);
+        if (view === "timeline" && scrollRef.current) {
+          sessionStorage.setItem("hrw-lang-hop", JSON.stringify({
+            view: view, sl: vGet(scrollRef.current), top: scrollRef.current.scrollTop, when: Date.now()
+          }));
+        }
+      } catch (e2) {}
+      var url = pathForLangView(code, view);
+      if (view === "register") {
+        var anchor = currentEventAnchor();
+        if (anchor) url += "#" + anchor;
+      }
+      window.location.href = url;
+    }, [loadLang, lang, view]);
+
+    /* a returning reader gets the language they left in — but only in the
+       standalone file, where language is a state. on the hosted site a
+       language is a place: the boot script has already redirected the
+       english root to the reader's preferred language before anything
+       rendered, and within a page the language never mutates */
     useEffect(function () {
+      if (MULTI_PAGE) return;
       var saved = null;
       try { saved = localStorage.getItem("hrw-lang"); } catch (e) {}
       if (saved && saved !== "en") {
@@ -3569,6 +3642,22 @@ function TopBar(props) {
       var measuredRail = railRef.current ? railRef.current.offsetWidth : railW;
       if (Math.abs(measuredRail - railW) > 1) return;
       openingComposed.current = true;
+      /* a language hop carries its scroll offset across the navigation:
+         positions on the timeline derive from dates, not words, so the same
+         offset is the same moment of the record in every language. it
+         displaces the opening composition entirely — the reader resuming
+         their place has no use for the guided first screen */
+      var hop = null;
+      try {
+        var rawHop = sessionStorage.getItem("hrw-lang-hop");
+        sessionStorage.removeItem("hrw-lang-hop");
+        if (rawHop) hop = JSON.parse(rawHop);
+      } catch (e) {}
+      if (hop && hop.view === "timeline" && typeof hop.sl === "number" && Date.now() - hop.when < 60000) {
+        vSet(el, hop.sl);
+        el.scrollTop = hop.top || 0;
+        return;
+      }
       var readingW = Math.max(0, el.clientWidth - measuredRail);
       var lead = readingW >= CARD_W + 64 ? 32 : Math.max(0, (readingW - CARD_W) / 2);
       var openingEvent = visible.reduce(function (a, ev) { return ev._x < a._x ? ev : a; }, visible[0]);
@@ -4134,5 +4223,34 @@ function TopBar(props) {
     `;
   }
 
-  ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);
+  function mountApp() {
+    ReactDOM.createRoot(document.getElementById("root")).render(html`<${App} />`);
+  }
+
+  /* a language page does not render its interactive tree in english first:
+     the pack the head script already started downloading is awaited, applied
+     to the module state, and only then does the app mount — the static
+     fallback underneath is already in the page's language, so the wait is
+     invisible however long it takes. failure degrades to an english
+     interactive tree rather than no tree at all. */
+  if (MULTI_PAGE && PAGE_LANG !== "en") {
+    var bootSrc = window.__bootPackPromise;
+    if (!bootSrc) {
+      bootSrc = fetch("/i18n/" + PAGE_LANG + ".json?v=" + I18N_V)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    bootSrc.then(function (pack) {
+      if (pack && pack.ui) {
+        BOOT_PACK = pack;
+        applyPack(pack);
+        document.documentElement.setAttribute("lang", PAGE_LANG);
+      } else if (window.console && console.warn) {
+        console.warn("language pack for " + PAGE_LANG + " unavailable — rendering english");
+      }
+      mountApp();
+    });
+  } else {
+    mountApp();
+  }
 })();
