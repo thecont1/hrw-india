@@ -43,8 +43,8 @@ try {
   /* the reader's chosen direction of time is settled before the first
      layout, so a returning reader never watches the record turn around */
   var d = localStorage.getItem("hrw-time");
-  document.documentElement.setAttribute("data-time", d === "back" ? "back" : "fwd");
-} catch (e) { document.documentElement.setAttribute("data-time", "fwd"); }
+  document.documentElement.setAttribute("data-time", d === "fwd" ? "fwd" : "back");
+} catch (e) { document.documentElement.setAttribute("data-time", "back"); }
 try {
   var pageView = document.documentElement.getAttribute("data-page-view") || "timeline";
   var multiPage = __MULTI_PAGE__;

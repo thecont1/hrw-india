@@ -317,9 +317,9 @@
   }
 
   /* ---- direction --------------------------------------------------- *
-     Time direction is the reader's choice, never the script's. Forward —
-     the default — opens on the oldest month and travels toward today;
-     Backward opens on the newest and travels into the past. The timeline and
+     Time direction is the reader's choice, never the script's. Backward —
+     the default — opens on the newest month and travels into the past;
+     Forward opens on the oldest month and travels toward today. The timeline and
      citations cover are LTR data surfaces in every language, so scrolling
      uses ordinary left-origin coordinates everywhere; script direction
      belongs to the text inside them, not to the chronology beneath them. */

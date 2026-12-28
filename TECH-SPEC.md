@@ -221,8 +221,8 @@ constants.
 ### Which way time runs
 
 Time direction is the reader's choice, independent of the way the page reads.
-**Forward** (the default) opens on the oldest month and travels toward today;
-**Backward** opens on the newest and travels into the past. The option sits in the
+**Backward** (the default) opens on the newest month and travels into the past;
+**Forward** opens on the oldest month and travels toward today. The option sits in the
 menu between Language and Jump to a year, as two plain labelled buttons with the
 same tick and `aria-pressed` treatment as Theme — no new CSS, no explanatory
 copy, and no end labels on the axis: the years themselves say which way time

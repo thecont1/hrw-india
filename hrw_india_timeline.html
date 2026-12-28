@@ -380,8 +380,8 @@ try {
   /* the reader's chosen direction of time is settled before the first
      layout, so a returning reader never watches the record turn around */
   var d = localStorage.getItem("hrw-time");
-  document.documentElement.setAttribute("data-time", d === "back" ? "back" : "fwd");
-} catch (e) { document.documentElement.setAttribute("data-time", "fwd"); }
+  document.documentElement.setAttribute("data-time", d === "fwd" ? "fwd" : "back");
+} catch (e) { document.documentElement.setAttribute("data-time", "back"); }
 try {
   var pageView = document.documentElement.getAttribute("data-page-view") || "timeline";
   var multiPage = false;
@@ -2407,9 +2407,9 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   }
 
   /* ---- direction --------------------------------------------------- *
-     Time direction is the reader's choice, never the script's. Forward —
-     the default — opens on the oldest month and travels toward today;
-     Backward opens on the newest and travels into the past. The timeline and
+     Time direction is the reader's choice, never the script's. Backward —
+     the default — opens on the newest month and travels into the past;
+     Forward opens on the oldest month and travels toward today. The timeline and
      citations cover are LTR data surfaces in every language, so scrolling
      uses ordinary left-origin coordinates everywhere; script direction
      belongs to the text inside them, not to the chronology beneath them. */
