@@ -53,8 +53,12 @@ build/
   data.html                the standalone /data/ documentation page template —
                            deliberately outside the React app: a few KB of
                            semantic HTML for machines and researchers
-  og.html                  OpenGraph image source (1200×630) — render it in
-                           a browser and save the capture as assets/og.png
+  og.html                  OpenGraph image template (1200×630) with slots for
+                           the kicker, report title and footer lines
+  render_og.py             fills the template per language and captures it with
+                           the playwright CLI — assets/og.png for English,
+                           assets/og/<code>.png for the twelve translations,
+                           all committed artifacts
   assets/                  files served from the site root — favicon.svg + PNG
                            fallbacks, apple-touch-icon.png, og.png — copied
                            into public/ on every build
@@ -467,7 +471,49 @@ March 2027.
 
 ### i18n
 
-`strings.en.json` plus twelve packs keyed by content hash. Language switching
+`strings.en.json` plus twelve packs keyed by content hash. **A language is a
+place, not a state**: each supported language is a full set of static pages
+under its own prefix — `/hi/`, `/hi/overview/`, `/hi/logbook/` — with English
+unprefixed at the root. Every page carries its own `<html lang>`/`dir` (Urdu
+is `rtl`), a self-canonical, a 14-entry hreflang cluster covering every
+language plus `x-default`, translated title/description/og metadata, JSON-LD
+with the correct `inLanguage` and canonical, a translated static fallback
+(dates composed with the same `Intl`-derived month names and ordering the
+interactive app will render — Latin digits everywhere, a deliberate design
+decision mirrored in the build-time harvest), and a per-language OpenGraph
+image at `/og/<code>.png`. The sitemap is generated, not maintained: 3 routes
+× the supported languages, each entry annotated with the full alternate
+cluster. Language packs under `/i18n/` are content-versioned and cache
+immutable.
+
+Boot and navigation follow from the place-not-state principle:
+
+- the head bootstrap redirects an unprefixed English page to the reader's
+  stored language choice (validated against the baked language list), before
+  the pack prefetch and before paint; an explicit English choice is itself
+  the preference and never redirects, and a shared link into a language page
+  always wins over the stored one
+- a language page's head starts the pack fetch immediately; the app mounts
+  only after it arrives and applies, so the interactive tree is born in the
+  page's language — the correct-language static fallback underneath makes
+  the wait invisible (zero-flash). Failure degrades to an English tree,
+  never to no tree
+- the language menu **navigates** to the same view in the chosen language
+  rather than swapping in place, and records the choice. The reader's place
+  crosses the navigation: the timeline's scroll offset through
+  sessionStorage (positions derive from dates, so the same offset is the
+  same moment in every language, displacing the opening composition), the
+  logbook's position as the URL fragment itself — anchors derive from the
+  English source text, so the same id exists in every language, and the
+  browser's native fragment scroll plus the post-mount re-resolution land
+  on the same event
+- client-side view switches rewrite the canonical, og:url **and the hreflang
+  cluster** to stay inside the language prefix
+- the standalone file keeps the old in-place switching: languages make no
+  sense as places beside a file opened from disk, and its packs are embedded
+  anyway
+
+In-place switching therefore survives only in the standalone. There it still
 commits atomically — text and script direction flip together only after the
 pack arrives, and the preference persists only on success. RTL (Urdu) changes
 chrome and text direction but never reverses chronology or scroll semantics;

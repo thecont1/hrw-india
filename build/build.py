@@ -405,7 +405,7 @@ def build_html(events, events_raw, notes, cite_meta, vdem_json, problems):
             problems.add("build", "strings.en.json is not valid JSON: %s" % exc)
     if os.path.isdir(I18N):
         for name in sorted(os.listdir(I18N)):
-            if name == "strings.en.json" or not name.endswith(".json"):
+            if name in ("strings.en.json", "date-formats.json") or not name.endswith(".json"):
                 continue
             path = os.path.join(I18N, name)
             try:
@@ -429,12 +429,6 @@ def build_html(events, events_raw, notes, cite_meta, vdem_json, problems):
     if "</scr" in strings_json.lower():
         problems.add("build", "the UI strings contain '</scr'")
 
-    LANG_META = [
-        ("as", "অসমীয়া", "ltr"), ("bn", "বাংলা", "ltr"), ("gu", "ગુજરાતી", "ltr"),
-        ("hi", "हिन्दी", "ltr"), ("kn", "ಕನ್ನಡ", "ltr"), ("ml", "മലയാളം", "ltr"),
-        ("mr", "मराठी", "ltr"), ("or", "ଓଡ଼ିଆ", "ltr"), ("pa", "ਪੰਜਾਬੀ", "ltr"),
-        ("ta", "தமிழ்", "ltr"), ("te", "తెలుగు", "ltr"), ("ur", "اردو", "rtl"),
-    ]
     have = {name[:-5] for name, _ in packs}   # strip .json
     langs_menu = [{"code": "en", "name": "English", "dir": "ltr"}]
     for code, native, direction in LANG_META:
@@ -467,9 +461,33 @@ def build_html(events, events_raw, notes, cite_meta, vdem_json, problems):
     out = out.replace("__CSV__", events_raw, 1)
     out = out.replace("__VDEM__", vdem_json, 1)
     out = out.replace("__STR_EN__", strings_json, 1)
-    out = out.replace("__I18N_V__", i18n_version, 1)
-    out = out.replace("__LANGS__", langs_json, 1)
+    out = out.replace("__I18N_V__", i18n_version)
+    out = out.replace("__LANGS__", langs_json)
     return out
+
+
+def build_sitemap(lang_ctxs):
+    """The sitemap with full hreflang annotation: every route in every language,
+    each entry carrying the whole alternate cluster, so crawlers can serve a
+    searcher the language of the page they actually read."""
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
+             '        xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for key in ("timeline", "overview", "logbook"):
+        path = PAGE_META[key]["path"]
+        for ctx in lang_ctxs:
+            loc = BASE_URL + ctx["prefix"] + path
+            lines.append("  <url>")
+            lines.append("    <loc>%s</loc>" % hesc(loc))
+            for other in lang_ctxs:
+                href = BASE_URL + other["prefix"] + path
+                lines.append('    <xhtml:link rel="alternate" hreflang="%s" href="%s" />'
+                             % (other["code"], hesc(href)))
+            lines.append('    <xhtml:link rel="alternate" hreflang="x-default" href="%s" />'
+                         % hesc(BASE_URL + path))
+            lines.append("  </url>")
+    lines.append("</urlset>")
+    return "\n".join(lines) + "\n"
 
 
 def build_markdown(events, problems):
@@ -523,6 +541,110 @@ STATIC_CATMAP = {key: {"plain": plain, "token": token}
                  for key, plain, token in STATIC_CATS}
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
                "July", "August", "September", "October", "November", "December"]
+
+# the supported language versions, in menu order — English is the unprefixed
+# original and does not appear here. direction feeds the html dir attribute.
+LANG_META = [
+    ("as", "অসমীয়া", "ltr"), ("bn", "বাংলা", "ltr"), ("gu", "ગુજરાતી", "ltr"),
+    ("hi", "हिन्दी", "ltr"), ("kn", "ಕನ್ನಡ", "ltr"), ("ml", "മലയാളം", "ltr"),
+    ("mr", "मराठी", "ltr"), ("or", "ଓଡ଼ିଆ", "ltr"), ("pa", "ਪੰਜਾਬੀ", "ltr"),
+    ("ta", "தமிழ்", "ltr"), ("te", "తెలుగు", "ltr"), ("ur", "اردو", "rtl"),
+]
+
+# ------------------------------------------------------------- locale machinery
+# Everything the static renderer needs to emit one language, gathered into a
+# single context: the merged UI strings, translated category names, translated
+# event text keyed by content hash, and a date composer that mirrors the
+# browser's Intl output exactly (harvested from node — see harvest_dates.js).
+
+def load_date_formats(problems):
+    path = os.path.join(I18N, "date-formats.json")
+    try:
+        return json.loads(read(path))
+    except Exception as exc:
+        problems.add("build", "date-formats.json missing or invalid (%s) — regenerate with: node build/harvest_dates.js > build/i18n/date-formats.json" % exc)
+        return {"en": {"months": MONTH_NAMES,
+                       "full": [{"t": "day"}, {"t": "literal", "v": " "}, {"t": "month"}, {"t": "literal", "v": " "}, {"t": "year"}],
+                       "monthYear": [{"t": "month"}, {"t": "literal", "v": " "}, {"t": "year"}]}}
+
+
+def hkey(text):
+    """FNV-1a, bit-identical to the hkey() the page runs in JavaScript."""
+    h = 0x811c9dc5
+    for ch in text:
+        h ^= ord(ch)
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    return format(h, "x")
+
+
+def compose_date(fmtdef, y, m, d, precision):
+    """A localized display date in the page's language, part-ordering and literals
+    exactly as the interactive app's Intl formatter will render the same date."""
+    if precision == "Year":
+        return str(y)
+    tmpl = fmtdef["monthYear"] if precision == "Month" else fmtdef["full"]
+    values = {"day": str(d), "month": fmtdef["months"][m - 1], "year": str(y)}
+    return "".join(part["v"] if part["t"] == "literal" else values[part["t"]] for part in tmpl)
+
+
+def make_locale_ctx(code, direction, strings_en, pack, date_formats):
+    """The static renderer's view of one language. English is the null context:
+    source strings, source event text, identity categories."""
+    ui = {k: v for k, v in strings_en.items() if not k.startswith("_")}
+    cats = {}
+    events = {}
+    if pack:
+        for k, v in pack.get("ui", {}).items():
+            if not k.startswith("_"):
+                ui[k] = v
+        cats = pack.get("cats", {})
+        events = pack.get("events", {})
+    fmtdef = date_formats.get(code) or date_formats["en"]
+
+    def tr(key, **subs):
+        """A UI string in the page language with {placeholders} substituted."""
+        text = ui.get(key, key)
+        for name, value in subs.items():
+            text = text.replace("{" + name + "}", value)
+        return text
+
+    def trh(key, **htmlsubs):
+        """tr() for substitutions that carry generated HTML: the translated
+        template is escaped first, then the HTML values take their places —
+        so pack text can never inject markup, and links still render."""
+        text = hesc(ui.get(key, key))
+        for name, value in htmlsubs.items():
+            text = text.replace("{" + name + "}", value)
+        return text
+
+    def event_text(rec):
+        """(title, entities, summary) in the page language, falling back to source."""
+        if not events:
+            return rec["Event Title"], rec.get("Key Entities", ""), rec["Event Summary"]
+        entry = events.get(hkey(rec["Date"] + "|" + rec["Event Title"]))
+        if not entry:
+            return rec["Event Title"], rec.get("Key Entities", ""), rec["Event Summary"]
+        return (entry.get("t") or rec["Event Title"],
+                entry.get("k") or rec.get("Key Entities", ""),
+                entry.get("s") or rec["Event Summary"])
+
+    def cat_plain(full_name):
+        if cats and full_name in cats:
+            return cats[full_name].get("plain") or STATIC_CATMAP.get(full_name, {"plain": full_name})["plain"]
+        return STATIC_CATMAP.get(full_name, {"plain": full_name})["plain"]
+
+    return {
+        "code": code,
+        "dir": direction,
+        "ui": ui,
+        "tr": tr,
+        "trh": trh,
+        "event_text": event_text,
+        "cat_plain": cat_plain,
+        "fmtdef": fmtdef,
+        # the url prefix this language lives under — empty for English
+        "prefix": "" if code == "en" else "/" + code,
+    }
 STATIC_URL_RE = re.compile(r"https?://[^\s<>\"”]+")
 
 
@@ -567,7 +689,22 @@ def json_for_script(value, indent=None):
                 .replace(chr(0x2029), "\\u2029"))
 
 
-def structured_data(events):
+def page_title_description(ctx, key):
+    """The page's <title> and meta description in the page language."""
+    ui = ctx["ui"]
+    if key == "timeline":
+        return ui["document-title"], ui["meta-desc-timeline"]
+    section = ui["overview-open"] if key == "overview" else ui["register-title"]
+    desc = ui["meta-desc-overview"] if key == "overview" else ui["meta-desc-logbook"]
+    return section + " | " + ui["document-title"], desc
+
+
+def og_image_for(code):
+    """The share graphic for one language — English keeps the original canonical path."""
+    return OG_IMAGE_URL if code == "en" else BASE_URL + "/og/" + code + ".png"
+
+
+def structured_data(events, ctx):
     """Build schema.org entities that keep the project and its sources distinct."""
     person_id = PERSON_URL + "#mahesh-shantaram"
     hrw_id = "https://www.hrw.org/"
@@ -672,7 +809,7 @@ def structured_data(events):
     image = {
         "@type": "ImageObject",
         "@id": image_id,
-        "url": OG_IMAGE_URL,
+        "url": og_image_for(ctx["code"]),
         "width": 1200,
         "height": 630,
         "representativeOfPage": True,
@@ -747,8 +884,9 @@ def structured_data(events):
     listed_events = static_events(events)
     event_count = len(listed_events)
     event_anchors = static_anchors(listed_events)
+    prefix = ctx["prefix"]
     for key, meta in PAGE_META.items():
-        canonical = BASE_URL + meta["path"]
+        canonical = BASE_URL + prefix + meta["path"]
         sources = list(source_refs) if key in ("timeline", "overview") else [report_ref]
         about = [project_ref, report_ref, india_ref]
         if key == "overview":
@@ -770,18 +908,19 @@ def structured_data(events):
                         "@type": "ListItem",
                         "position": index + 1,
                         "url": canonical + "#" + anchor,
-                        "name": rec["Event Title"],
+                        "name": ctx["event_text"](rec)[0],
                     }
                     for index, (rec, anchor) in enumerate(zip(listed_events, event_anchors))
                 ],
             }]
+        page_name, page_desc = page_title_description(ctx, key)
         webpage = {
             "@type": "CollectionPage" if key == "logbook" else "WebPage",
             "@id": canonical + "#webpage",
             "url": canonical,
-            "name": meta["title"],
-            "description": meta["description"],
-            "inLanguage": "en",
+            "name": page_name,
+            "description": page_desc,
+            "inLanguage": ctx["code"],
             "isPartOf": site_ref,
             "about": about,
             "mainEntity": main_entity,
@@ -805,14 +944,9 @@ def structured_data(events):
     return graphs, page_nodes
 
 
-def static_display_date(rec):
+def static_display_date(ctx, rec):
     y, m, d = int(rec["Date"][:4]), int(rec["Date"][5:7]), int(rec["Date"][8:10])
-    precision = rec.get("Date Precision", "Year")
-    if precision == "Year":
-        return str(y)
-    if precision == "Month":
-        return "%s %d" % (MONTH_NAMES[m - 1], y)
-    return "%d %s %d" % (d, MONTH_NAMES[m - 1], y)
+    return compose_date(ctx["fmtdef"], y, m, d, rec.get("Date Precision", "Year"))
 
 
 def static_datetime(rec):
@@ -824,7 +958,7 @@ def static_datetime(rec):
     return rec["Date"]
 
 
-def static_time_html(rec):
+def static_time_html(ctx, rec):
     """Machine-readable time markup without inventing false precision.
 
     HTML <time> has a year-month form but no year-only form, so a year-precision
@@ -832,7 +966,7 @@ def static_time_html(rec):
     January or first-of-month date.
     """
     precision = rec.get("Date Precision", "Year")
-    label = hesc(static_display_date(rec))
+    label = hesc(static_display_date(ctx, rec))
     if precision == "Year":
         return '<span class="event-time" data-precision="Year">%s</span>' % label
     return '<time class="event-time" datetime="%s" data-precision="%s">%s</time>' % (
@@ -899,73 +1033,79 @@ def linkify_static(text):
     return "".join(out)
 
 
-def render_static_nav(current):
-    items = (("timeline", "Timeline", "/"),
-             ("overview", "Overview", "/overview/"),
-             ("logbook", "Logbook", "/logbook/"))
+def render_static_nav(ctx, current):
+    prefix = ctx["prefix"]
+    items = (("timeline", ctx["ui"]["timeline-open"], prefix + "/"),
+             ("overview", ctx["ui"]["overview-open"], prefix + "/overview/"),
+             ("logbook", ctx["ui"]["register-title"], prefix + "/logbook/"))
     links = []
     for key, label, href in items:
         current_attr = ' aria-current="page"' if key == current else ""
         active = " active" if key == current else ""
         links.append('<li><a class="static-nav-link%s" href="%s"%s>%s</a></li>'
                      % (active, href, current_attr, hesc(label)))
-    return ('<nav class="static-nav" aria-label="Primary views"><ul>'
-            + "".join(links) + "</ul></nav>")
+    return ('<nav class="static-nav" aria-label="%s"><ul>'
+            % hesc(ctx["ui"]["static-nav-aria"]) + "".join(links) + "</ul></nav>")
 
 
-def static_shell(current, body):
+def static_shell(ctx, current, body):
     report = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india"
+    ui = ctx["ui"]
     return (
-        '<a class="skip-link" href="#static-main">Skip to content</a>'
+        '<a class="skip-link" href="#static-main">' + hesc(ui["static-skip"]) + '</a>'
         '<div class="static-fallback">'
         '<header class="static-header">'
-        '<p class="static-kicker">An independent public-service project</p>'
-        + render_static_nav(current) +
+        '<p class="static-kicker">' + hesc(ui["static-kicker"]) + '</p>'
+        + render_static_nav(ctx, current) +
         '</header>'
         '<main class="static-main" id="static-main">'
         + body +
         '</main>'
         '<footer class="static-footer">'
-        '<p>Interactive timeline © Mahesh Shantaram / '
+        '<p>' + hesc(ui["cr-label"]) + ' © Mahesh Shantaram / '
         '<a href="https://thecontrarian.in">thecontrarian.in</a>. '
-        'Report © Human Rights Watch / '
-        '<a href="' + report + '">read the original report</a>.</p>'
-        '<p>This project is not affiliated with or endorsed by Human Rights Watch or V-Dem.</p>'
+        + hesc(ui["cr-report"]) + ' © Human Rights Watch / '
+        '<a href="' + report + '">' + hesc(ui["static-read-report"]) + '</a>.</p>'
+        '<p>' + hesc(ui["cr-public-service"]) + '</p>'
         '</footer>'
         '</div>'
     )
 
 
-def render_static_home(events, notes):
+def render_static_home(ctx, events, notes):
     evs = static_events(events)
     report = "https://www.hrw.org/report/2026/11/23/so-whats-this-democracy-were-talking-about/modis-authoritarian-playbook-in-india"
+    tr, ui, prefix = ctx["tr"], ctx["ui"], ctx["prefix"]
+    trh = ctx["trh"]
+    story = "<em>" + hesc(ui["og-report-title"]) + "</em>"
+    logbook_link = ('<a href="%s/logbook/">%s</a>' % (prefix, hesc(ui["register-title"])))
+    overview_link = ('<a href="%s/overview/">%s</a>' % (prefix, hesc(ui["overview-open"])))
+    lede = trh("static-home-lede", story=story)
+    explainer = (hesc(ui["static-home-needs-js"]) + " "
+                 + trh("static-home-explainer", logbook=logbook_link, overview=overview_link))
     body = (
-        '<h1>The Modi Years</h1>'
-        '<p class="static-lede">An independent interactive timeline visualising '
-        '<em>“So What’s This Democracy We’re Talking About?”</em>, Human Rights Watch’s '
-        'report on India’s authoritarian turn.</p>'
+        '<h1>' + hesc(ui["masthead-title"]) + '</h1>'
+        '<p class="static-lede">' + lede + '</p>'
         '<ul class="static-facts">'
-        '<li><strong>' + str(len(evs)) + '</strong> timeline events since April 2014</li>'
-        '<li><strong>' + str(len(notes)) + '</strong> numbered report endnotes</li>'
+        '<li>' + trh("static-home-fact-events", n="<strong>%d</strong>" % len(evs)) + '</li>'
+        '<li>' + trh("static-home-fact-endnotes", n="<strong>%d</strong>" % len(notes)) + '</li>'
         '</ul>'
-        '<p>The interactive visual timeline needs JavaScript. The interactive chronology '
-        'remains readable without it in the <a href="/logbook/">Logbook</a>, while the '
-        '<a href="/overview/">Overview</a> carries static tables of event distribution '
-        'and democratic-health scores.</p>'
+        '<p>' + explainer + '</p>'
         '<p class="static-actions">'
-        '<a class="static-primary" href="/logbook/">Read the complete logbook</a>'
-        '<a class="static-secondary" href="' + report + '">Read the original HRW report</a>'
+        '<a class="static-primary" href="' + prefix + '/logbook/">' + hesc(ui["static-home-action-logbook"]) + '</a>'
+        '<a class="static-secondary" href="' + report + '">' + hesc(ui["static-home-action-report"]) + '</a>'
         '</p>'
     )
-    return static_shell("timeline", body)
+    return static_shell(ctx, "timeline", body)
 
 
-def static_event_counts_table(events):
+def static_event_counts_table(ctx, events):
+    ui = ctx["ui"]
     years = sorted({int(rec["Date"][:4]) for rec in events})
     counts = {year: {key: 0 for key, _, _ in STATIC_CATS} for year in years}
     for rec in events:
         counts[int(rec["Date"][:4])][rec["Category"]] += 1
-    head = "".join('<th scope="col">%s</th>' % hesc(STATIC_CATMAP[key]["plain"])
+    head = "".join('<th scope="col">%s</th>' % hesc(ctx["cat_plain"](key))
                    for key, _, _ in STATIC_CATS)
     rows = []
     for year in years:
@@ -974,13 +1114,13 @@ def static_event_counts_table(events):
         rows.append('<tr><th scope="row">%d</th>%s<td class="static-total">%d</td></tr>'
                     % (year, cells, total))
     return (
-        '<h2>Event distribution</h2>'
-        '<p>This table is the text equivalent of the overview’s event distribution: '
-        'how many documented events fall in each year and category.</p>'
+        '<h2>' + hesc(ui["static-dist-title"]) + '</h2>'
+        '<p>' + hesc(ui["static-dist-explainer"]) + '</p>'
         '<div class="static-table-wrap" role="region" aria-labelledby="static-event-counts-caption" tabindex="0">'
         '<table class="static-table">'
-        '<caption id="static-event-counts-caption">Documented events by year and category</caption>'
-        '<thead><tr><th scope="col">Year</th>' + head + '<th scope="col">Total</th></tr></thead>'
+        '<caption id="static-event-counts-caption">' + hesc(ui["static-dist-caption"]) + '</caption>'
+        '<thead><tr><th scope="col">' + hesc(ui["vdem-year"]) + '</th>' + head
+        + '<th scope="col">' + hesc(ui["static-total"]) + '</th></tr></thead>'
         '<tbody>' + "".join(rows) + '</tbody>'
         '</table></div>'
     )
@@ -991,14 +1131,26 @@ def format_score(value):
     return text if text else "0"
 
 
-def static_vdem_table(vdem_json):
+VDEM_LANE_UI_KEYS = {
+    "laws-parliament": "vdem-idx-laws-parliament",
+    "investigations": "vdem-idx-investigations",
+    "courts": "vdem-idx-courts",
+    "elections": "vdem-idx-elections",
+    "rights-groups": "vdem-idx-rights-groups",
+    "media-speech": "vdem-idx-media-speech",
+    "religious-minorities": "vdem-idx-religious-minorities",
+}
+
+
+def static_vdem_table(ctx, vdem_json):
+    ui = ctx["ui"]
     doc = json.loads(vdem_json)
     lane_order = ["laws-parliament", "investigations", "courts", "elections",
                   "rights-groups", "media-speech", "religious-minorities"]
     lanes = doc.get("lanes", {})
     years = sorted({int(year) for key in lane_order
                     for year in lanes.get(key, {}).get("values", {})})
-    head = "".join('<th scope="col">%s</th>' % hesc(lanes[key]["label"])
+    head = "".join('<th scope="col">%s</th>' % hesc(ui.get(VDEM_LANE_UI_KEYS[key], lanes[key]["label"]))
                    for key in lane_order if key in lanes)
     rows = []
     for year in years:
@@ -1007,38 +1159,35 @@ def static_vdem_table(vdem_json):
                         if ys in lanes[key]["values"] else '<td>—</td>'
                         for key in lane_order if key in lanes)
         rows.append('<tr><th scope="row">%d</th>%s</tr>' % (year, cells))
+    explainer = ctx["trh"]("static-vdem-explainer",
+                           vdemlink='<a href="https://v-dem.net">Varieties of Democracy</a>')
+    note = ctx["trh"]("static-vdem-note",
+                      cclicense='<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>')
     return (
-        '<h2>V-Dem democratic health scores</h2>'
-        '<p>Annual expert-coded scores for India from the '
-        '<a href="https://v-dem.net">Varieties of Democracy</a> dataset, on a 0–1 scale '
-        'where higher values indicate stronger democratic institutions. The interactive '
-        'overview draws these series as background curves.</p>'
+        '<h2>' + hesc(ui["static-vdem-title"]) + '</h2>'
+        '<p>' + explainer + '</p>'
         '<div class="static-table-wrap" role="region" aria-labelledby="static-vdem-caption" tabindex="0">'
         '<table class="static-table">'
-        '<caption id="static-vdem-caption">V-Dem annual index values for India</caption>'
-        '<thead><tr><th scope="col">Year</th>' + head + '</tr></thead>'
+        '<caption id="static-vdem-caption">' + hesc(ui["static-vdem-caption"]) + '</caption>'
+        '<thead><tr><th scope="col">' + hesc(ui["vdem-year"]) + '</th>' + head + '</tr></thead>'
         '<tbody>' + "".join(rows) + '</tbody>'
         '</table></div>'
-        '<p class="static-note">V-Dem Dataset v16 (March 2026), licensed '
-        '<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. '
-        'Scores for 2026 are released with the following dataset.</p>'
+        '<p class="static-note">' + note + '</p>'
     )
 
 
-def render_static_overview(events, vdem_json):
+def render_static_overview(ctx, events, vdem_json):
     evs = static_events(events)
+    ui, prefix = ctx["ui"], ctx["prefix"]
     body = (
-        '<h1>Timeline overview</h1>'
-        '<p class="static-lede">The overview compresses the whole record into one annual '
-        'chart: documented events by category, set against V-Dem’s annual democratic-health '
-        'scores for India. Its static equivalent below keeps the underlying distribution '
-        'readable without JavaScript.</p>'
-        '<p><a href="/logbook/">Read the event-by-event logbook</a> for dates, summaries, '
-        'key entities and citations.</p>'
-        + static_event_counts_table(evs)
-        + static_vdem_table(vdem_json)
+        '<h1>' + hesc(ui["static-overview-title"]) + '</h1>'
+        '<p class="static-lede">' + hesc(ui["static-overview-lede"]) + '</p>'
+        '<p><a href="' + prefix + '/logbook/">' + hesc(ui["static-overview-logbook-link"]) + '</a> '
+        + hesc(ui["static-overview-logbook-trail"]) + '</p>'
+        + static_event_counts_table(ctx, evs)
+        + static_vdem_table(ctx, vdem_json)
     )
-    return static_shell("overview", body)
+    return static_shell(ctx, "overview", body)
 
 
 def is_static_ibid(text):
@@ -1090,30 +1239,31 @@ def static_citation_groups(raw, notes):
     return nums, entries
 
 
-def render_static_citations(raw, notes):
+def render_static_citations(ctx, raw, notes):
+    ui = ctx["ui"]
     nums, entries = static_citation_groups(raw, notes)
     if not nums:
-        return '<p class="static-no-cites">No specific endnote cited in the report.</p>'
+        return '<p class="static-no-cites">' + hesc(ui["cite-no-endnote"]) + '</p>'
     items = []
     for entry in entries:
         nums_label = ", ".join(str(n) for n in entry["nums"])
         if entry["missing"]:
-            body = '<span class="cite-text">Citation text not present in the report endnotes.</span>'
+            body = '<span class="cite-text">' + hesc(ui["cite-missing"]) + '</span>'
         elif entry["unresolved"]:
-            body = ('<span class="cite-text"><em>Ibid.</em> — refers to an endnote '
-                    'that could not be resolved.</span>')
+            body = '<span class="cite-text">' + hesc(ui["static-ibid-unresolved"]) + '</span>'
         else:
             body = '<span class="cite-text">' + linkify_static(entry["text"]) + '</span>'
         items.append('<li><span class="cite-num">[%s]</span> %s</li>' % (hesc(nums_label), body))
     return (
         '<details class="event-citations">'
-        '<summary>Sources &amp; citations (' + str(len(nums)) + ')</summary>'
+        '<summary>' + hesc(ui["cite-sources-label"]) + ' (' + str(len(nums)) + ')</summary>'
         '<ol class="static-cite-list">' + "".join(items) + '</ol>'
         '</details>'
     )
 
 
-def render_static_logbook(events, notes):
+def render_static_logbook(ctx, events, notes):
+    ui = ctx["ui"]
     evs = static_events(events)
     anchors = static_anchors(evs)
     groups = {}
@@ -1132,21 +1282,22 @@ def render_static_logbook(events, notes):
             badge_style = ("color:var(--c-%s-ink);background:var(--c-%s-tint);"
                            "border-color:color-mix(in srgb, var(--c-%s) 25%%, transparent)"
                            % (token, token, token))
+            title, entities_text, summary = ctx["event_text"](rec)
             entities = ""
-            if rec.get("Key Entities", "").strip():
-                entities = ('<p class="event-entities"><span>Key entities:</span> '
-                            + hesc(rec["Key Entities"]) + '</p>')
+            if entities_text.strip():
+                entities = ('<p class="event-entities"><span>' + hesc(ui["static-key-entities"]) + '</span> '
+                            + hesc(entities_text) + '</p>')
             items.append(
                 '<li class="event-item"><article class="static-event" id="%s">' % hesc(anchor)
                 + '<div class="event-meta">'
-                + static_time_html(rec)
-                + '<span class="badge" style="%s">%s</span>' % (badge_style, hesc(cat["plain"]))
+                + static_time_html(ctx, rec)
+                + '<span class="badge" style="%s">%s</span>' % (badge_style, hesc(ctx["cat_plain"](rec["Category"])))
                 + '</div>'
                 + '<h3 class="event-title"><a class="event-anchor" href="#%s">%s</a></h3>'
-                  % (hesc(anchor), hesc(rec["Event Title"]))
-                + '<p class="event-summary">' + hesc(rec["Event Summary"]) + '</p>'
+                  % (hesc(anchor), hesc(title))
+                + '<p class="event-summary">' + hesc(summary) + '</p>'
                 + entities
-                + render_static_citations(rec.get("Citation Numbers", ""), notes)
+                + render_static_citations(ctx, rec.get("Citation Numbers", ""), notes)
                 + '</article></li>'
             )
         sections.append(
@@ -1156,23 +1307,21 @@ def render_static_logbook(events, notes):
             + '</section>'
         )
     body = (
-        '<h1>Logbook</h1>'
-        '<p class="static-lede">Every event in the interactive record in chronological order, '
-        'with its date, category, key entities, summary and the report endnotes attached '
-        'to it. This page is complete HTML before JavaScript runs.</p>'
-        '<p class="event-list-count">' + str(len(evs)) + ' events</p>'
-        '<nav class="event-year-nav" aria-label="Jump to a year"><ul role="list">'
+        '<h1>' + hesc(ui["register-title"]) + '</h1>'
+        '<p class="static-lede">' + hesc(ui["static-logbook-lede"]) + '</p>'
+        '<p class="event-list-count">' + hesc(ctx["tr"]("register-count", n=str(len(evs)))) + '</p>'
+        '<nav class="event-year-nav" aria-label="' + hesc(ui["event-year-nav"]) + '"><ul role="list">'
         + year_links + '</ul></nav>'
         + "".join(sections)
     )
-    return static_shell("logbook", body)
+    return static_shell(ctx, "logbook", body)
 
 
-def static_fallbacks(events, notes, vdem_json):
+def static_fallbacks(ctx, events, notes, vdem_json):
     return {
-        "timeline": render_static_home(events, notes),
-        "overview": render_static_overview(events, vdem_json),
-        "logbook": render_static_logbook(events, notes),
+        "timeline": render_static_home(ctx, events, notes),
+        "overview": render_static_overview(ctx, events, vdem_json),
+        "logbook": render_static_logbook(ctx, events, notes),
     }
 
 
@@ -1337,34 +1486,67 @@ def render_data_page(events, notes, timeline_json, citations_json):
     return page
 
 
-def render_page(base, key, fallback, multi_page, embedded_packs, page_jsonld, jsonld_nodes):
+def hreflang_cluster(ctx, key, lang_ctxs):
+    """Every language version of this route, plus x-default pointing at English —
+    the standards-based mechanism by which search engines serve the right language."""
+    path = PAGE_META[key]["path"]
+    links = []
+    for other in lang_ctxs:
+        href = BASE_URL + other["prefix"] + path
+        links.append('<link rel="alternate" hreflang="%s" href="%s" />' % (other["code"], hesc(href)))
+    links.append('<link rel="alternate" hreflang="x-default" href="%s" />' % hesc(BASE_URL + path))
+    return "\n".join(links)
+
+
+def render_page(base, key, fallback, multi_page, embedded_packs, page_jsonld, jsonld_nodes,
+                ctx=None, lang_ctxs=None):
     """Fill page-specific metadata, structured data, route state and static HTML."""
     meta = PAGE_META[key]
-    canonical = BASE_URL + meta["path"]
+    if ctx is None:   # the standalone file is always English
+        ctx = {"code": "en", "dir": "ltr", "prefix": "", "ui": {}, "tr": None}
+        title, description = meta["title"], meta["description"]
+        og_alt = OG_IMAGE_ALT
+    else:
+        title, description = page_title_description(ctx, key)
+        og_alt = ctx["ui"]["og-image-alt"]
+    canonical = BASE_URL + ctx["prefix"] + meta["path"]
+    og_image = og_image_for(ctx["code"])
     if multi_page:
         embedded_nodes = jsonld_nodes
     else:
         embedded_nodes = {"timeline": jsonld_nodes["timeline"]}
     replacements = {
+        "__HTML_LANG__": ctx["code"] if ctx["code"] != "en" else "en",
+        "__HTML_DIR__": ctx["dir"],
+        "__PAGE_LANG__": ctx["code"],
+        "__HREFLANG_LINKS__": hreflang_cluster(ctx, key, lang_ctxs) if lang_ctxs else "",
         "__PAGE_VIEW__": meta["view"],
-        "__PAGE_TITLE__": hesc(meta["title"]),
-        "__META_DESCRIPTION__": hesc(meta["description"]),
+        "__PAGE_TITLE__": hesc(title),
+        "__META_DESCRIPTION__": hesc(description),
         "__CANONICAL_URL__": hesc(canonical),
         "__OG_URL__": hesc(canonical),
-        "__OG_TITLE__": hesc(meta["title"]),
-        "__OG_DESCRIPTION__": hesc(meta["description"]),
-        "__OG_IMAGE_ALT__": hesc(OG_IMAGE_ALT),
+        "__OG_TITLE__": hesc(title),
+        "__OG_DESCRIPTION__": hesc(description),
+        "__OG_IMAGE__": hesc(og_image),
+        "__OG_IMAGE_ALT__": hesc(og_alt),
         "__PAGE_JSONLD__": json_for_script(page_jsonld, indent=2),
         "__PAGE_JSONLD_NODES__": json_for_script(embedded_nodes),
         "__STATIC_FALLBACK__": fallback,
         "__MULTI_PAGE__": "true" if multi_page else "false",
-        "__PAGE_DESCRIPTIONS__": json_for_script({meta["view"]: meta["description"] for meta in PAGE_META.values()}),
+        "__PAGE_DESCRIPTIONS__": json_for_script(page_descriptions_for(ctx)),
         "__EMBEDDED_PACKS__": embedded_packs,
     }
     out = base
     for token, value in replacements.items():
         out = out.replace(token, value)
     return out
+
+
+def page_descriptions_for(ctx):
+    """The runtime view-switcher's meta descriptions, in the page language."""
+    if ctx.get("tr") is None:
+        return {meta["view"]: meta["description"] for meta in PAGE_META.values()}
+    return {PAGE_META[key]["view"]: page_title_description(ctx, key)[1] for key in PAGE_META}
 
 
 # --------------------------------------------------------------------- checking
@@ -1735,34 +1917,51 @@ def run(check_only=False):
     if not len(problems):
         base_html = build_html(events, events_raw, notes, cite_meta, vdem_json, problems)
         if base_html is not None:
-            fallbacks = static_fallbacks(events, notes, vdem_json)
-            jsonld_graphs, jsonld_nodes = structured_data(events)
-            # the standalone file is the whole paper in one document: fonts
-            # travel inside it as data, and every advertised language pack is
-            # embedded, so it opens from disk with no network at all. the
-            # hosted copies stay lean and fetch packs once per switch
+            # ---- the language loop: every supported language gets its own set
+            # of pages, English at the unprefixed root, the rest under /<code>/.
+            # Each renders its static fallback, head metadata and structured
+            # data in its own language, so a reader without JavaScript — or a
+            # search crawler — meets a complete page in that language.
+            strings_en = json.loads(read(os.path.join(I18N, "strings.en.json")))
+            date_formats = load_date_formats(problems)
+            pack_texts = {}
             packs_obj = {}
             if os.path.isdir(I18N):
                 for name in sorted(os.listdir(I18N)):
-                    if name == "strings.en.json" or not name.endswith(".json"):
+                    if name in ("strings.en.json", "date-formats.json") or not name.endswith(".json"):
                         continue
                     try:
                         packs_obj[name[:-5]] = json.loads(read(os.path.join(I18N, name)))
                     except ValueError:
                         pass
+            lang_ctxs = [make_locale_ctx("en", "ltr", strings_en, None, date_formats)]
+            for code, _native, direction in LANG_META:
+                if code in packs_obj:
+                    lang_ctxs.append(make_locale_ctx(code, direction, strings_en, packs_obj[code], date_formats))
+
+            en_ctx = lang_ctxs[0]
+            en_fallbacks = static_fallbacks(en_ctx, events, notes, vdem_json)
+            en_jsonld_graphs, en_jsonld_nodes = structured_data(events, en_ctx)
+            # the standalone file is the whole paper in one document: fonts
+            # travel inside it as data, and every advertised language pack is
+            # embedded, so it opens from disk with no network at all. the
+            # hosted copies stay lean and fetch packs once per switch
             # under file:// every root-relative link in the fallback is broken, so
             # the standalone points its navigation and content links at the hosted site
-            standalone_fallback = fallbacks["timeline"].replace('href="/', 'href="' + BASE_URL + '/')
+            standalone_fallback = en_fallbacks["timeline"].replace('href="/', 'href="' + BASE_URL + '/')
             standalone = render_page(base_html, "timeline", standalone_fallback, False,
-                                     json_for_script(packs_obj), jsonld_graphs["timeline"], jsonld_nodes)
-            pages = {
-                "timeline": render_page(base_html, "timeline", fallbacks["timeline"], True, "{}",
-                                        jsonld_graphs["timeline"], jsonld_nodes),
-                "overview": render_page(base_html, "overview", fallbacks["overview"], True, "{}",
-                                        jsonld_graphs["overview"], jsonld_nodes),
-                "logbook": render_page(base_html, "logbook", fallbacks["logbook"], True, "{}",
-                                       jsonld_graphs["logbook"], jsonld_nodes),
-            }
+                                     json_for_script(packs_obj), en_jsonld_graphs["timeline"],
+                                     en_jsonld_nodes)
+            for ctx in lang_ctxs:
+                if ctx["code"] == "en":
+                    fallbacks, jsonld_graphs, jsonld_nodes = en_fallbacks, en_jsonld_graphs, en_jsonld_nodes
+                else:
+                    fallbacks = static_fallbacks(ctx, events, notes, vdem_json)
+                    jsonld_graphs, jsonld_nodes = structured_data(events, ctx)
+                for key in ("timeline", "overview", "logbook"):
+                    pages[(ctx["code"], key)] = render_page(
+                        base_html, key, fallbacks[key], True, "{}",
+                        jsonld_graphs[key], jsonld_nodes, ctx=ctx, lang_ctxs=lang_ctxs)
             for fn in ("fraunces.woff2", "dm-sans.woff2", "jetbrains-mono.woff2"):
                 fp = os.path.join(ASSETS, fn)
                 if not os.path.isfile(fp):
@@ -1781,8 +1980,35 @@ def run(check_only=False):
                 standalone = standalone.replace('src="/vdem-logo.png"', 'src="%s"' % uri)
             standalone = re.sub(r'<link rel="preload" href="/[a-z-]+\.woff2"[^>]*/>\n?', "", standalone)
         check_output(standalone, problems)
-        for key in ("timeline", "overview", "logbook"):
-            check_output(pages.get(key), problems)
+        for page_key in sorted(pages):
+            check_output(pages.get(page_key), problems)
+
+    # the sitemap is generated rather than maintained: 3 routes times the
+    # supported languages, each fully annotated with the alternate cluster
+    sitemap = None
+    if not len(problems) and base_html is not None:
+        sitemap = build_sitemap(lang_ctxs)
+        try:
+            import xml.etree.ElementTree as ET
+            root = ET.fromstring(sitemap)
+            ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+            entries = root.findall(ns + "url")
+            expected = 3 * len(lang_ctxs)
+            if len(entries) != expected:
+                problems.add("output", "the sitemap has %d entries, expected %d"
+                             % (len(entries), expected))
+        except Exception as exc:
+            problems.add("output", "the sitemap is not well-formed XML: %s" % exc)
+
+    # every advertised language must carry its share graphic — the pages already
+    # reference /og/<code>.png, so a missing render is a broken card in every
+    # share sheet, invisible to the html validation above
+    if not len(problems) and base_html is not None:
+        for ctx in lang_ctxs:
+            og_rel = "og.png" if ctx["code"] == "en" else "og/%s.png" % ctx["code"]
+            if not os.path.isfile(os.path.join(ASSETS, og_rel)):
+                problems.add("output", "the %s share graphic assets/%s is missing — render it with: python3 build/render_og.py %s"
+                             % (ctx["code"], og_rel, ctx["code"]))
 
     # the data endpoints stand apart from the app pages: they depend only on the
     # source tables, and their validation compares them against those tables directly
@@ -1803,15 +2029,22 @@ def run(check_only=False):
         problems.report()
         return 1
 
-    outputs = (
+    route_file = {"timeline": "index.html", "overview": "overview/index.html",
+                  "logbook": "logbook/index.html"}
+    outputs = [
         (OUT_HTML, standalone),
-        (PUBLIC_HTML, pages.get("timeline")),
-        (PUBLIC_OVERVIEW_HTML, pages.get("overview")),
-        (PUBLIC_LOGBOOK_HTML, pages.get("logbook")),
+        (os.path.join(PUBLIC_DIR, "sitemap.xml"), sitemap),
         (PUBLIC_DATA_HTML, data_page),
         (PUBLIC_TIMELINE_JSON, timeline_data),
         (PUBLIC_CITATIONS_JSON, citations_data),
-    )
+    ]
+    for (code, key), body in sorted(pages.items()):
+        if code == "en":
+            page_path = os.path.join(PUBLIC_DIR, route_file[key])
+        else:
+            page_path = os.path.join(PUBLIC_DIR, code, route_file[key])
+        outputs.append((page_path, body))
+    outputs = tuple(outputs)
 
     if check_only:
         stale = []
@@ -1854,6 +2087,16 @@ def run(check_only=False):
             src = os.path.join(ASSETS, name)
             if os.path.isfile(src):
                 shutil.copyfile(src, os.path.join(PUBLIC_DIR, name))
+        # the per-language share graphics live one level down, mirrored to /og/
+        og_src = os.path.join(ASSETS, "og")
+        if os.path.isdir(og_src):
+            og_out = os.path.join(PUBLIC_DIR, "og")
+            if not os.path.isdir(og_out):
+                os.makedirs(og_out)
+            for name in sorted(os.listdir(og_src)):
+                src = os.path.join(og_src, name)
+                if os.path.isfile(src):
+                    shutil.copyfile(src, os.path.join(og_out, name))
     # language packs are served from /i18n/ and fetched once per switch
     if os.path.isdir(I18N):
         pack_dir = os.path.join(PUBLIC_DIR, "i18n")
@@ -1861,7 +2104,7 @@ def run(check_only=False):
             os.makedirs(pack_dir)
         for name in sorted(os.listdir(I18N)):
             src = os.path.join(I18N, name)
-            if name == "strings.en.json" or not name.endswith(".json") or not os.path.isfile(src):
+            if name in ("strings.en.json", "date-formats.json") or not name.endswith(".json") or not os.path.isfile(src):
                 continue
             shutil.copyfile(src, os.path.join(pack_dir, name))
     print("wrote %s (%d bytes)" % (os.path.relpath(OUT_HTML, ROOT), len(standalone)))

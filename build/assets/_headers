@@ -4,3 +4,6 @@
 /data/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600
+
+/i18n/*
+  Cache-Control: public, max-age=31536000, immutable
